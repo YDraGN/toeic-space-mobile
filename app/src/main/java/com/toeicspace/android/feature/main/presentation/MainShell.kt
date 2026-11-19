@@ -1,7 +1,6 @@
 package com.toeicspace.android.feature.main.presentation
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,13 +36,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.toeicspace.android.R
 import com.toeicspace.android.core.analytics.TrackScreenViews
 import com.toeicspace.android.core.ui.components.BottomNavBar
 import com.toeicspace.android.core.ui.components.BottomNavTab
-import com.toeicspace.android.core.ui.components.ComingSoonState
 import com.toeicspace.android.core.ui.components.NavigationMenuButton
-import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicNavigationRail
 import com.toeicspace.android.core.ui.components.oceanBackground
 import com.toeicspace.android.core.ui.components.rememberComingSoonAction
@@ -62,6 +57,8 @@ import com.toeicspace.android.feature.main.navigation.navigateToTab
 import com.toeicspace.android.feature.main.navigation.route
 import com.toeicspace.android.feature.main.navigation.startTab
 import com.toeicspace.android.feature.main.navigation.toTab
+import com.toeicspace.android.feature.practice.presentation.PracticeHub
+import com.toeicspace.android.feature.practice.presentation.practiceGames
 import com.toeicspace.android.feature.profile.presentation.ProfileTab
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.presentation.home.VocabularyTab
@@ -84,6 +81,9 @@ internal fun MainRoute(
     onNavigateToMyClasses: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
+    // --- Dictation (DICTATION) ---
+    onNavigateToDictation: () -> Unit = {},
+    onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,6 +106,8 @@ internal fun MainRoute(
                 onMyClassesClick = onNavigateToMyClasses,
                 onVocabularySetClick = onNavigateToVocabularySet,
                 onStartReview = onNavigateToReview,
+                onDictationClick = onNavigateToDictation,
+                onDictationStageClick = onNavigateToDictationStage,
                 modifier = modifier,
             )
         // The session is read from local storage, so this lasts a frame or two.
@@ -131,6 +133,9 @@ internal fun MainShell(
     onMyClassesClick: () -> Unit = {},
     onVocabularySetClick: (setId: String) -> Unit = {},
     onStartReview: (source: ReviewSource) -> Unit = {},
+    // --- Dictation (DICTATION) ---
+    onDictationClick: () -> Unit = {},
+    onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -258,6 +263,8 @@ internal fun MainShell(
                         onMyClassesClick = onMyClassesClick,
                         onVocabularySetClick = onVocabularySetClick,
                         onStartReview = onStartReview,
+                        onDictationClick = onDictationClick,
+                        onDictationStageClick = onDictationStageClick,
                         onSignOutClick = onSignOutClick,
                         onComingSoon = onComingSoon,
                         snackbarHostState = snackbarHostState,
@@ -301,6 +308,8 @@ private fun MainTabsNavHost(
     onMyClassesClick: () -> Unit,
     onVocabularySetClick: (setId: String) -> Unit,
     onStartReview: (source: ReviewSource) -> Unit,
+    onDictationClick: () -> Unit,
+    onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit,
     onSignOutClick: () -> Unit,
     onComingSoon: () -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -319,22 +328,22 @@ private fun MainTabsNavHost(
                     onSignUpClick = onSignUpClick,
                     onSignInClick = onSignInClick,
                     onExploreClick = { onTabSelected(BottomNavTab.EXPLORE) },
+                    // --- Home today (HOME) ---
+                    onCourseClick = onCourseClick,
+                    onStartReview = onStartReview,
+                    onMyClassesClick = onMyClassesClick,
+                    onDictationStageClick = onDictationStageClick,
+                    onPracticeClick = { onTabSelected(BottomNavTab.PRACTICE) },
                 )
             }
         }
         composable<ExploreTabRoute> {
             ExploreTab(onCourseClick = onCourseClick)
         }
+        // --- Practice hub (DICTATION) --- Guests can play too; the games save progress for members.
         composable<PracticeTabRoute> {
             ReadableWidth {
-                MemberOnlyTab(
-                    viewer = viewer,
-                    titleRes = R.string.common_label_tab_practice,
-                    guestTitleRes = R.string.main_title_practice_locked,
-                    guestBodyRes = R.string.main_body_practice_locked,
-                    onSignUpClick = onSignUpClick,
-                    onSignInClick = onSignInClick,
-                )
+                PracticeHub(games = practiceGames(onDictationClick = onDictationClick))
             }
         }
         // Guests can study too; the tab lays itself out on wide screens, like Explore.
@@ -375,27 +384,5 @@ private fun MainTabsNavHost(
 private fun ReadableWidth(content: @Composable () -> Unit) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Box(modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxSize()) { content() }
-    }
-}
-
-/** Practice: a sign-in prompt for guests, "coming soon" until its features are built. */
-@Composable
-private fun MemberOnlyTab(
-    viewer: Viewer,
-    @StringRes titleRes: Int,
-    @StringRes guestTitleRes: Int,
-    @StringRes guestBodyRes: Int,
-    onSignUpClick: () -> Unit,
-    onSignInClick: () -> Unit,
-) {
-    when (viewer) {
-        Viewer.Guest ->
-            SignInRequiredState(
-                title = stringResource(id = guestTitleRes),
-                body = stringResource(id = guestBodyRes),
-                onSignUpClick = onSignUpClick,
-                onSignInClick = onSignInClick,
-            )
-        is Viewer.Member -> ComingSoonState(title = stringResource(id = titleRes))
     }
 }

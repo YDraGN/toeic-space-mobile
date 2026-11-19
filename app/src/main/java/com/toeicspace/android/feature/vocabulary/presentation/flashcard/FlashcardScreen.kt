@@ -576,7 +576,7 @@ private fun FlipCard(
 
 /** A cream notebook page: faint rules, a coral margin line and a soft shadow. */
 @Composable
-private fun NotebookPage(
+internal fun NotebookPage(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {

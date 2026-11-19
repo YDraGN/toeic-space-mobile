@@ -50,11 +50,16 @@ fun NavGraphBuilder.mainScreen(
     onNavigateToMyClasses: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
+    // --- Dictation (DICTATION) ---
+    onNavigateToDictation: () -> Unit = {},
+    onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
 ) {
     composable<MainDestination> {
         MainRoute(
             onNavigateToVocabularySet = onNavigateToVocabularySet,
             onNavigateToReview = onNavigateToReview,
+            onNavigateToDictation = onNavigateToDictation,
+            onNavigateToDictationStage = onNavigateToDictationStage,
             onNavigateToSignIn = onNavigateToSignIn,
             onNavigateToSignUp = onNavigateToSignUp,
             onNavigateToAccountInfo = onNavigateToAccountInfo,

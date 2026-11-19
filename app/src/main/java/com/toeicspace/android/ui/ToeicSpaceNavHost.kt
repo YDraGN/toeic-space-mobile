@@ -21,6 +21,9 @@ import com.toeicspace.android.feature.course.navigation.courseDetailScreen
 import com.toeicspace.android.feature.course.navigation.navigateToCourseDetail
 import com.toeicspace.android.feature.course.navigation.navigateToRelatedCourse
 import com.toeicspace.android.feature.course.navigation.returnToCourseAfterSignIn
+import com.toeicspace.android.feature.dictation.navigation.dictationScreens
+import com.toeicspace.android.feature.dictation.navigation.navigateToDictation
+import com.toeicspace.android.feature.dictation.navigation.navigateToDictationStage
 import com.toeicspace.android.feature.enrollment.navigation.myCoursesScreen
 import com.toeicspace.android.feature.enrollment.navigation.navigateToMyCourses
 import com.toeicspace.android.feature.lesson.navigation.lessonScreen
@@ -42,8 +45,8 @@ import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
 
 /**
  * Root navigation graph: Splash → Onboarding → Auth / Main shell (tabs) → Account info, Change
- * password, Course detail, Checkout, My courses, Lesson, My classes, Vocabulary set, flashcards
- * and review session.
+ * password, Course detail, Checkout, My courses, Lesson, My classes, Vocabulary set, flashcards,
+ * review session and the dictation game.
  */
 @Composable
 fun ToeicSpaceNavHost(
@@ -106,6 +109,10 @@ fun ToeicSpaceNavHost(
             onNavigateToMyClasses = { navController.navigateToMyClasses() },
             onNavigateToVocabularySet = { navController.navigateToVocabularySet(it) },
             onNavigateToReview = { navController.navigateToReviewSession(it) },
+            onNavigateToDictation = { navController.navigateToDictation() },
+            onNavigateToDictationStage = { level, stage, courseId ->
+                navController.navigateToDictationStage(level, stage, courseId)
+            },
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(
@@ -119,6 +126,14 @@ fun ToeicSpaceNavHost(
             onOpenSet = { navController.navigateToVocabularySet(it) },
         )
         reviewSessionScreen(onBack = { navController.popBackStack() })
+        // --- Dictation (DICTATION) ---
+        dictationScreens(
+            onBack = { navController.popBackStack() },
+            onSignInClick = { navController.navigateToSignIn() },
+            onPlayStage = { level, stage, courseId, mode ->
+                navController.navigateToDictationStage(level, stage, courseId, mode)
+            },
+        )
         courseDetailScreen(
             onBack = { navController.popBackStack() },
             onSignInRequired = { navController.navigateToSignIn() },
