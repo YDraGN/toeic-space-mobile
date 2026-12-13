@@ -611,7 +611,7 @@
     <string name="vocab_body_review_empty">Bạn đã ôn đủ rồi. Quay lại vào ngày mai hoặc học thêm bài mới nhé.</string>
     <string name="vocab_action_back_to_vocabulary">Về trang từ vựng</string>
     <string name="vocab_msg_review_offline">Đang ngoại tuyến · Câu trả lời được lưu trên máy và gửi khi có mạng.</string>
-    <string name="vocab_label_pick_word">CHỌN TỪ ĐÚNG NGHĨA</string>
+    <string name="vocab_label_pick_word">Chọn từ đúng nghĩa</string>
     <string name="vocab_state_option_correct">đáp án đúng</string>
     <string name="vocab_state_option_wrong">bạn đã chọn, chưa đúng</string>
     <string name="vocab_msg_answer_correct">Chính xác!</string>
@@ -724,9 +724,13 @@
     <string name="dictation_body_finish">%1$d/%2$d câu đúng ngay lần đầu · %3$d phút</string>
     <string name="dictation_action_play_again">Chơi lại</string>
     <string name="dictation_cd_voice">Đổi giọng đọc</string>
-    <string name="dictation_label_voice">%1$s · %2$s %3$s</string>
     <string name="dictation_cd_stars">%1$d trên 3 sao</string>
     <string name="dictation_cd_sentence">Câu %1$d</string>
+    <string name="dictation_label_voice_kicker">Giọng đọc</string>
+    <string name="dictation_title_voice_sheet">Chọn giọng đọc</string>
+    <string name="dictation_body_voice_sheet">Bấm biểu tượng loa để nghe thử câu đang làm bằng giọng đó.</string>
+    <string name="dictation_label_voice_group">Giọng %1$s</string>
+    <string name="dictation_cd_preview_voice">Nghe thử giọng %1$s</string>
     <string name="dictation_cd_listen_word">Nghe từ %1$s</string>
 
     <!-- Home today (HOME) -->

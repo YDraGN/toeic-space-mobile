@@ -364,6 +364,17 @@ class DictationPlayViewModelTest {
     }
 
     @Test
+    fun `previewing a voice plays the sentence in it without switching or saving`() {
+        val vm = viewModel()
+
+        vm.onVoicePreview("emma")
+
+        assertEquals("https://audio.test/1?voice=emma", audio.plays.last().first)
+        assertEquals("andrew", vm.uiState.value.voice)
+        assertTrue(repository.savedStates.isEmpty())
+    }
+
+    @Test
     fun `changing the voice replays the sentence and saves it for members`() {
         val vm = viewModel()
 

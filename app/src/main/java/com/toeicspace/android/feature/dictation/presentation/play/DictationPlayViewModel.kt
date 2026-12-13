@@ -342,6 +342,12 @@ class DictationPlayViewModel
             )
         }
 
+        /** Plays the current sentence in [key] without switching to it. */
+        fun onVoicePreview(key: String) {
+            val slot = _uiState.value.current ?: return
+            audio.play(url = repository.audioUrl(slot.id, key), speed = DictationAudio.NORMAL_SPEED)
+        }
+
         fun onVoiceSelect(key: String) {
             if (key == _uiState.value.voice) return
             _uiState.update { it.copy(voice = key) }

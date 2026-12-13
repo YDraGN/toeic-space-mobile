@@ -82,7 +82,6 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
-import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -111,7 +110,6 @@ import com.toeicspace.android.feature.dictation.domain.DictationMode
 import com.toeicspace.android.feature.dictation.domain.DictationNote
 import com.toeicspace.android.feature.dictation.domain.DictationSkeleton
 import com.toeicspace.android.feature.dictation.domain.DictationVocabWord
-import com.toeicspace.android.feature.dictation.domain.DictationVoice
 import com.toeicspace.android.feature.dictation.domain.HintMode
 import com.toeicspace.android.feature.dictation.domain.SkeletonWord
 import com.toeicspace.android.feature.dictation.domain.WordStatus
@@ -149,6 +147,7 @@ data class DictationPlayActions(
     val onSentenceSelect: (Int) -> Unit = {},
     val onInterludeDone: () -> Unit = {},
     val onVoiceSelect: (String) -> Unit = {},
+    val onVoicePreview: (String) -> Unit = {},
     val onPlayAgain: () -> Unit = {},
 )
 
@@ -194,6 +193,7 @@ internal fun DictationPlayRoute(
                 onSentenceSelect = viewModel::onSentenceSelect,
                 onInterludeDone = viewModel::onInterludeDone,
                 onVoiceSelect = viewModel::onVoiceSelect,
+                onVoicePreview = viewModel::onVoicePreview,
                 onPlayAgain = viewModel::onPlayAgain,
             ),
     )
@@ -225,7 +225,12 @@ internal fun DictationPlayScreen(
                     onBackClick = actions.onBackClick,
                     trailing = {
                         if (state.voices.isNotEmpty()) {
-                            VoiceMenu(state.voices, state.voice, actions.onVoiceSelect)
+                            VoicePicker(
+                                voices = state.voices,
+                                selected = state.voice,
+                                onSelect = actions.onVoiceSelect,
+                                onPreview = actions.onVoicePreview.takeIf { state.current != null },
+                            )
                         }
                     },
                 )
@@ -384,60 +389,6 @@ private fun GuestBanner(onSignInClick: () -> Unit) {
         )
         TextButton(onClick = onSignInClick) {
             Text(stringResource(R.string.dictation_action_sign_in))
-        }
-    }
-}
-
-@Composable
-private fun VoiceMenu(
-    voices: List<DictationVoice>,
-    selected: String,
-    onSelect: (String) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        ToeicIconButton(
-            onClick = { open = true },
-            contentDescription = stringResource(R.string.dictation_cd_voice),
-        ) {
-            Icon(painter = painterResource(R.drawable.ic_headphones), contentDescription = null)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            voices.forEach { voice ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.dictation_label_voice,
-                                    voice.name,
-                                    voice.genderLabel,
-                                    voice.accentLabel,
-                                ),
-                            fontWeight =
-                                if (voice.key ==
-                                    selected
-                                ) {
-                                    FontWeight.Bold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                        )
-                    },
-                    leadingIcon = {
-                        if (voice.key == selected) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                            )
-                        }
-                    },
-                    onClick = {
-                        open = false
-                        onSelect(voice.key)
-                    },
-                )
-            }
         }
     }
 }
