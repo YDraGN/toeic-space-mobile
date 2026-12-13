@@ -22,7 +22,8 @@ val localProperties =
 android {
     namespace = "com.toeicspace.android"
     compileSdk {
-        version = release(37)
+        // Compose 1.13 (BOM 2026.11) needs the 37.1 minor SDK to compile against.
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
