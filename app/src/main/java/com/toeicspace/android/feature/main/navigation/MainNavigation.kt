@@ -1,5 +1,7 @@
 package com.toeicspace.android.feature.main.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -50,11 +52,21 @@ fun NavGraphBuilder.mainScreen(
     onNavigateToMyClasses: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
+    // --- Dictation (DICTATION) ---
+    onNavigateToDictation: () -> Unit = {},
+    onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
 ) {
-    composable<MainDestination> {
+    composable<MainDestination> { entry ->
+        val requestedTab by entry.savedStateHandle
+            .getStateFlow<String?>(KEY_REQUESTED_TAB, null)
+            .collectAsStateWithLifecycle()
         MainRoute(
+            requestedTab = requestedTab?.toBottomNavTab(),
+            onTabRequestHandled = { entry.savedStateHandle[KEY_REQUESTED_TAB] = null },
             onNavigateToVocabularySet = onNavigateToVocabularySet,
             onNavigateToReview = onNavigateToReview,
+            onNavigateToDictation = onNavigateToDictation,
+            onNavigateToDictationStage = onNavigateToDictationStage,
             onNavigateToSignIn = onNavigateToSignIn,
             onNavigateToSignUp = onNavigateToSignUp,
             onNavigateToAccountInfo = onNavigateToAccountInfo,
@@ -65,6 +77,25 @@ fun NavGraphBuilder.mainScreen(
             onNavigateToMyClasses = onNavigateToMyClasses,
         )
     }
+}
+
+private const val KEY_REQUESTED_TAB = "requested_tab"
+
+private fun String.toBottomNavTab(): BottomNavTab? =
+    BottomNavTab.entries.firstOrNull { it.name == this }
+
+/**
+ * Leaves a full-screen page for the shell, opened on [tab]: "Về trang từ vựng" after a review lands
+ * on the Vocabulary tab even when the review was started from Home.
+ */
+fun NavController.returnToMainTab(tab: BottomNavTab) {
+    val main = runCatching { getBackStackEntry<MainDestination>() }.getOrNull()
+    if (main == null) {
+        popBackStack()
+        return
+    }
+    main.savedStateHandle[KEY_REQUESTED_TAB] = tab.name
+    popBackStack<MainDestination>(inclusive = false)
 }
 
 internal val BottomNavTab.route: Any
