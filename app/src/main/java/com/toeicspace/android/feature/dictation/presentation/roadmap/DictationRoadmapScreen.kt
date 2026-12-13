@@ -7,16 +7,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,7 +51,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -99,23 +99,23 @@ import java.util.Locale
 
 private val MapMaxWidth = 720.dp
 private val NodeSize = 64.dp
-private val NodeRowHeight = 112.dp
-private val LabelWidth = 150.dp
+private val NodeRowMinHeight = 96.dp
+private val CardMaxWidth = 360.dp
+private val LockIconSize = 14.dp
 private val WashiWidth = 96.dp
 private val WashiHeight = 22.dp
 private val HeaderMascot = 88.dp
 private val PathStroke = 3.dp
 private val RowGap = Spacing.smd
 
-/** The stars under a tile and the gap above them. */
-private val StarsBand = 18.dp
 private const val PATH_DASH = 10f
 private const val PATH_ALPHA = 0.55f
 
-/** Node positions across the width, so the stages wind down the page like a level map. */
-private val Lanes = listOf(0.5f, 0.72f, 0.82f, 0.68f, 0.45f, 0.26f, 0.18f, 0.32f)
+/** Title line height as a multiple of its font size: two lines stay compact. */
+private const val TITLE_LINE_HEIGHT = 1.3f
 
-private fun laneOf(index: Int): Float = Lanes[index % Lanes.size]
+/** Distances of the tiles from their edge, in turn. */
+private val TileIndents = listOf(Spacing.xs, Spacing.xl, Spacing.lg + Spacing.xl)
 
 data class DictationRoadmapActions(
     val onBackClick: () -> Unit = {},
@@ -248,8 +248,8 @@ private fun RoadmapContent(
         itemsIndexed(level.stages, key = { _, stage -> "stage-${stage.number}" }) { index, stage ->
             StageNodeRow(
                 stage = stage,
-                lane = laneOf(index),
-                previousLane = if (index == 0) null else laneOf(index - 1),
+                index = index,
+                isLast = index == level.stages.lastIndex,
                 onClick = { actions.onStageClick(stage) },
             )
         }
@@ -417,158 +417,214 @@ private fun StageState.colors(): NodeColors =
     }
 
 /**
- * One stage on the map: a pixel tile on its lane, a dashed sea path from the previous stage, and
- * its title on the roomier side.
+ * One stage on the map: a pixel tile and its name card side by side. Tiles alternate sides and
+ * step in and out a little, joined by a dashed sea path, so the stages wind down like a level map.
+ * The card takes the rest of the row, so long names and large fonts get room.
  */
 @Composable
 private fun StageNodeRow(
     stage: DictationStage,
-    lane: Float,
-    previousLane: Float?,
+    index: Int,
+    isLast: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = stage.state.colors()
+    val tileOnLeft = isTileOnLeft(index)
     val pathColor = WaveFoam.copy(alpha = PATH_ALPHA)
-    BoxWithConstraints(
+    val description = stringResource(R.string.dictation_label_stage, stage.number)
+    Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(NodeRowHeight)
+                .heightIn(min = NodeRowMinHeight)
                 .drawBehind {
-                    if (previousLane != null) {
-                        // From under the previous tile (and its stars) down to the top of this one.
-                        val previousBottom =
-                            -(size.height + RowGap.toPx()) + (NodeSize + StarsBand).toPx()
+                    // Each row draws its half of the path to the rows above and below, meeting
+                    // in the gap between them, so rows of any height stay joined.
+                    val x = tileCenterX(index, size.width)
+                    val top = (size.height - NodeSize.toPx()) / 2
+                    val bottom = top + NodeSize.toPx()
+                    val gap = RowGap.toPx() / 2
+                    val effect = PathEffect.dashPathEffect(floatArrayOf(PATH_DASH, PATH_DASH))
+                    if (index > 0) {
                         drawLine(
                             color = pathColor,
-                            start = Offset(size.width * previousLane, previousBottom),
-                            end = Offset(size.width * lane, 0f),
+                            start = Offset((x + tileCenterX(index - 1, size.width)) / 2, -gap),
+                            end = Offset(x, top),
                             strokeWidth = PathStroke.toPx(),
                             cap = StrokeCap.Square,
-                            pathEffect =
-                                PathEffect.dashPathEffect(
-                                    floatArrayOf(PATH_DASH, PATH_DASH),
-                                ),
+                            pathEffect = effect,
                         )
                     }
-                },
+                    if (!isLast) {
+                        drawLine(
+                            color = pathColor,
+                            start = Offset(x, bottom),
+                            end =
+                                Offset(
+                                    (x + tileCenterX(index + 1, size.width)) / 2,
+                                    size.height + gap,
+                                ),
+                            strokeWidth = PathStroke.toPx(),
+                            cap = StrokeCap.Square,
+                            pathEffect = effect,
+                        )
+                    }
+                }.clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
+        horizontalArrangement = if (tileOnLeft) Arrangement.Start else Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val nodeX: Dp = maxWidth * lane - NodeSize / 2
-        val leftSpace = nodeX - Spacing.sm
-        val rightSpace = maxWidth - nodeX - NodeSize - Spacing.sm
-        val labelOnLeft = leftSpace > rightSpace
-        val labelWidth = minOf(LabelWidth, if (labelOnLeft) leftSpace else rightSpace)
-        val shape = PixelShape(step = 4.dp)
-        Column(
-            modifier = Modifier.offset(x = nodeX),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
+        val indent = indentOf(index)
+        // The card fills the row up to a readable width; on tablets the rest stays open sea.
+        val card = Modifier.weight(1f).widthIn(max = CardMaxWidth)
+        if (tileOnLeft) {
+            Spacer(modifier = Modifier.width(indent))
+            StageTile(stage)
+            Spacer(modifier = Modifier.width(Spacing.smd))
+            StageCard(stage, card)
+        } else {
+            StageCard(stage, card)
+            Spacer(modifier = Modifier.width(Spacing.smd))
+            StageTile(stage)
+            Spacer(modifier = Modifier.width(indent))
+        }
+    }
+}
+
+/** Tiles switch sides every stage. */
+private fun isTileOnLeft(index: Int): Boolean = index % 2 == 0
+
+/** How far a tile sits from its edge, so the path weaves instead of zig-zagging flat. */
+private fun indentOf(index: Int): Dp = TileIndents[(index / 2) % TileIndents.size]
+
+private fun androidx.compose.ui.unit.Density.tileCenterX(
+    index: Int,
+    width: Float,
+): Float {
+    val fromEdge = (indentOf(index) + NodeSize / 2).toPx()
+    return if (isTileOnLeft(index)) fromEdge else width - fromEdge
+}
+
+@Composable
+private fun StageTile(stage: DictationStage) {
+    val colors = stage.state.colors()
+    val shape = PixelShape(step = 4.dp)
+    Box(
+        modifier =
+            Modifier
+                .size(NodeSize)
+                .background(colors.fill, shape)
+                .border(BorderStroke(3.dp, colors.border), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (stage.state == StageState.LOCKED) {
+            Icon(
+                painter = painterResource(R.drawable.ic_lock),
+                contentDescription = null,
+                tint = colors.content,
                 modifier =
                     Modifier
-                        .size(NodeSize)
-                        .background(colors.fill, shape)
-                        .border(BorderStroke(3.dp, colors.border), shape)
-                        .clickable(role = Role.Button, onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (stage.state == StageState.LOCKED) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_lock),
-                        contentDescription = null,
-                        tint = colors.content,
-                        modifier =
-                            Modifier
-                                .size(
-                                    Dimens.iconSm,
-                                ).align(Alignment.TopEnd)
-                                .padding(top = Spacing.xs, end = Spacing.xs),
-                    )
-                }
-                Text(
-                    text = stage.number.toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.content,
-                )
-            }
-            Spacer(modifier = Modifier.height(Spacing.xs))
-            PixelStars(count = stage.stars, size = 12.dp)
+                        .align(Alignment.TopEnd)
+                        .padding(top = Spacing.xs, end = Spacing.xs)
+                        .size(LockIconSize),
+            )
         }
-        val labelX =
-            if (labelOnLeft) nodeX - labelWidth - Spacing.sm else nodeX + NodeSize + Spacing.sm
-        StageLabel(
-            stage = stage,
-            alignEnd = labelOnLeft,
-            modifier =
-                Modifier
-                    .width(labelWidth)
-                    .offset(x = labelX)
-                    .padding(top = Spacing.xs)
-                    .clickable(onClick = onClick),
+        Text(
+            text = stage.number.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.content,
         )
     }
 }
 
+/**
+ * The stage's name card: "Màn 1" with its state in a pill, the title in two lines at most, then
+ * the sentences passed and the stars. Text always starts at the left edge of the card.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StageLabel(
+private fun StageCard(
     stage: DictationStage,
-    alignEnd: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val align = if (alignEnd) TextAlign.End else TextAlign.Start
+    val titleStyle = MaterialTheme.typography.titleSmall
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = PearlPaper.copy(alpha = 0.92f),
+        color = PearlPaper,
+        border = BorderStroke(Dimens.borderHairline, CardBorder),
     ) {
-        Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
-            Text(
-                text =
-                    stringResource(R.string.dictation_label_stage, stage.number) + " · " +
-                        stage.stateLabel(),
-                style = AppTextStyles.KickerLabel,
-                color = if (stage.state == StageState.CURRENT) CoralBadge else InkSoft,
-                textAlign = align,
-                modifier = Modifier.fillMaxWidth(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Column(
+            modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            // A pill wraps to the next line instead of being cut off on narrow cards.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.space2),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.dictation_label_stage, stage.number),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (stage.state == StageState.CURRENT) CoralBadge else InkSoft,
+                )
+                StatePill(stage.state)
+            }
             Text(
                 text = stage.title,
-                style = MaterialTheme.typography.labelLarge,
+                style = titleStyle.copy(lineHeight = titleStyle.fontSize * TITLE_LINE_HEIGHT),
                 color = OceanicInk,
-                textAlign = align,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                text =
-                    stringResource(
-                        R.string.dictation_label_sentences_progress,
-                        stage.passedCount,
-                        stage.itemCount,
-                    ),
-                style = AppTextStyles.Caption,
-                color = InkSoft,
-                textAlign = align,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.dictation_label_sentences_progress,
+                            stage.passedCount,
+                            stage.itemCount,
+                        ),
+                    style = AppTextStyles.Caption,
+                    color = InkSoft,
+                    modifier = Modifier.weight(1f),
+                )
+                PixelStars(count = stage.stars, size = 12.dp)
+            }
         }
     }
 }
 
 @Composable
-private fun DictationStage.stateLabel(): String =
-    stringResource(
+private fun StatePill(state: StageState) {
+    val tone =
         when (state) {
-            StageState.DONE -> R.string.dictation_state_done
-            StageState.CURRENT -> R.string.dictation_state_current
-            StageState.LOCKED -> R.string.dictation_state_locked
-        },
-    ).uppercase(Locale.forLanguageTag("vi"))
+            StageState.DONE -> MintTone
+            StageState.CURRENT -> PeachTone
+            StageState.LOCKED -> SkyTone
+        }
+    val label =
+        stringResource(
+            when (state) {
+                StageState.DONE -> R.string.dictation_state_done
+                StageState.CURRENT -> R.string.dictation_state_current
+                StageState.LOCKED -> R.string.dictation_state_locked
+            },
+        )
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = tone.content,
+        maxLines = 1,
+        modifier =
+            Modifier
+                .background(tone.container, PixelShape(step = 2.dp))
+                .padding(horizontal = Spacing.sm, vertical = Spacing.space2),
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -760,7 +816,11 @@ internal fun previewRoadmap(authenticated: Boolean = true): DictationRoadmap {
                 number = n,
                 courseId = n,
                 title =
-                    listOf("Đồ ăn được làm ở đâu", "Miêu tả ngoại hình", "Mệt, chán và lo lắng")[
+                    listOf(
+                        "Chuyên đề: Đồ ăn được làm ở đâu",
+                        "Miêu tả đặc điểm ngoại hình & đồ vật",
+                        "Chuyên đề: Mệt, chán và lo lắng",
+                    )[
                         n %
                             3,
                     ],
@@ -821,6 +881,17 @@ private fun DictationRoadmapPhonePreview() {
 @Preview(name = "Tablet", widthDp = 1024, heightDp = 768)
 @Composable
 private fun DictationRoadmapTabletPreview() {
+    ToeicSpaceTheme {
+        DictationRoadmapScreen(
+            state = DictationRoadmapUiState(isLoading = false, roadmap = previewRoadmap()),
+            actions = DictationRoadmapActions(),
+        )
+    }
+}
+
+@Preview(name = "Phone large font", widthDp = 360, heightDp = 820, fontScale = 1.5f)
+@Composable
+private fun DictationRoadmapLargeFontPreview() {
     ToeicSpaceTheme {
         DictationRoadmapScreen(
             state = DictationRoadmapUiState(isLoading = false, roadmap = previewRoadmap()),
