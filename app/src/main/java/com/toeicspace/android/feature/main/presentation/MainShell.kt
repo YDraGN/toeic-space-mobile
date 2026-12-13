@@ -84,6 +84,8 @@ internal fun MainRoute(
     // --- Dictation (DICTATION) ---
     onNavigateToDictation: () -> Unit = {},
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
+    requestedTab: BottomNavTab? = null,
+    onTabRequestHandled: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,6 +110,8 @@ internal fun MainRoute(
                 onStartReview = onNavigateToReview,
                 onDictationClick = onNavigateToDictation,
                 onDictationStageClick = onNavigateToDictationStage,
+                requestedTab = requestedTab,
+                onTabRequestHandled = onTabRequestHandled,
                 modifier = modifier,
             )
         // The session is read from local storage, so this lasts a frame or two.
@@ -136,6 +140,8 @@ internal fun MainShell(
     // --- Dictation (DICTATION) ---
     onDictationClick: () -> Unit = {},
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
+    requestedTab: BottomNavTab? = null,
+    onTabRequestHandled: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -147,6 +153,12 @@ internal fun MainShell(
     val currentTab = backStackEntry?.destination.toTab() ?: startTab
     val onTabSelected: (BottomNavTab) -> Unit = { tab ->
         if (tab != currentTab) navController.navigateToTab(tab)
+    }
+    // A page above the shell asked to come back on a given tab.
+    LaunchedEffect(requestedTab) {
+        val tab = requestedTab ?: return@LaunchedEffect
+        onTabSelected(tab)
+        onTabRequestHandled()
     }
 
     val snackbarHostState = remember { SnackbarHostState() }

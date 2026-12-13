@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
+import com.toeicspace.android.core.ui.components.BottomNavTab
 import com.toeicspace.android.feature.auth.navigation.SignInDestination
 import com.toeicspace.android.feature.auth.navigation.authScreens
 import com.toeicspace.android.feature.auth.navigation.changePasswordScreen
@@ -30,6 +31,7 @@ import com.toeicspace.android.feature.lesson.navigation.lessonScreen
 import com.toeicspace.android.feature.lesson.navigation.navigateToLesson
 import com.toeicspace.android.feature.main.navigation.mainScreen
 import com.toeicspace.android.feature.main.navigation.navigateToMain
+import com.toeicspace.android.feature.main.navigation.returnToMainTab
 import com.toeicspace.android.feature.onboarding.navigation.OnboardingDestination
 import com.toeicspace.android.feature.onboarding.navigation.navigateToOnboarding
 import com.toeicspace.android.feature.onboarding.navigation.onboardingScreen
@@ -125,7 +127,10 @@ fun ToeicSpaceNavHost(
             },
             onOpenSet = { navController.navigateToVocabularySet(it) },
         )
-        reviewSessionScreen(onBack = { navController.popBackStack() })
+        reviewSessionScreen(
+            onBack = { navController.popBackStack() },
+            onBackToVocabulary = { navController.returnToMainTab(BottomNavTab.VOCABULARY) },
+        )
         // --- Dictation (DICTATION) ---
         dictationScreens(
             onBack = { navController.popBackStack() },

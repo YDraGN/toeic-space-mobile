@@ -53,12 +53,23 @@ data class HomeUiState(
     val showReview: Boolean
         get() = review != null && (review.due > 0 || review.reviewedToday > 0)
 
+    /**
+     * Today's review is ticked off once nothing is due or the daily goal is met with no quiz left
+     * half-way. Due can stay above zero after a full session: a deck holds more words than one
+     * session, and the words answered wrong come back the same day.
+     */
+    val reviewDone: Boolean
+        get() =
+            review != null &&
+                review.activeReview == null &&
+                (review.due == 0 || review.reviewedToday >= review.dailyGoal)
+
     /** Rows still to do today, for the chip in the page header. */
     val openTasks: Int
         get() =
             listOfNotNull(
                 course,
-                review?.takeIf { it.due > 0 },
+                review?.takeUnless { reviewDone },
                 classes.firstOrNull(),
                 dictation,
             ).size

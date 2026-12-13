@@ -518,7 +518,7 @@ private fun TodayRows(
     }
     val review = state.review
     if (state.showReview && review != null) {
-        val done = review.due == 0
+        val done = state.reviewDone
         TodayRow(
             title = stringResource(id = R.string.home_title_due_words),
             body =

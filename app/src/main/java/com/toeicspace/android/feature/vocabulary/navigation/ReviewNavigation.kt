@@ -21,6 +21,11 @@ data class ReviewSessionDestination(
 fun NavController.navigateToReviewSession(source: ReviewSource) =
     navigate(ReviewSessionDestination(source.name), navOptions { launchSingleTop = true })
 
-fun NavGraphBuilder.reviewSessionScreen(onBack: () -> Unit) {
-    composable<ReviewSessionDestination> { ReviewSessionRoute(onBackClick = onBack) }
+fun NavGraphBuilder.reviewSessionScreen(
+    onBack: () -> Unit,
+    onBackToVocabulary: () -> Unit,
+) {
+    composable<ReviewSessionDestination> {
+        ReviewSessionRoute(onBackClick = onBack, onBackToVocabulary = onBackToVocabulary)
+    }
 }

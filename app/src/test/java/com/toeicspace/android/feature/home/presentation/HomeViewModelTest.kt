@@ -6,7 +6,9 @@ import com.toeicspace.android.core.model.AuthUser
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.dictation.domain.StageState
+import com.toeicspace.android.feature.vocabulary.domain.ActiveReview
 import com.toeicspace.android.feature.vocabulary.domain.Fetched
+import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSummary
 import com.toeicspace.android.testing.FakeDictationRepository
 import com.toeicspace.android.testing.FakeEnrollmentRepository
@@ -120,6 +122,42 @@ class HomeViewModelTest {
 
         assertTrue(state.showReview)
         assertEquals(0, state.openTasks)
+    }
+
+    @Test
+    fun `a full session meets the daily goal and ticks the row even with words still due`() {
+        // 30 words were due; one 20-question session meets the goal of 20 and leaves 10 due.
+        review.summary = AppResult.Success(Fetched(summary(due = 10, reviewedToday = 20)))
+        enrollment.myCourses = emptyList()
+
+        val state = viewModel().uiState.value
+
+        assertTrue(state.showReview)
+        assertTrue(state.reviewDone)
+        assertEquals(0, state.openTasks)
+    }
+
+    @Test
+    fun `a quiz left half-way keeps the row open`() {
+        val paused = ActiveReview(id = "r1", source = ReviewSource.DUE, position = 12, total = 20)
+        review.summary =
+            AppResult.Success(
+                Fetched(summary(due = 8, reviewedToday = 25).copy(activeReview = paused)),
+            )
+        enrollment.myCourses = emptyList()
+
+        val state = viewModel().uiState.value
+
+        assertFalse(state.reviewDone)
+        assertEquals(1, state.openTasks)
+    }
+
+    @Test
+    fun `below the daily goal with words due the row stays open`() {
+        review.summary = AppResult.Success(Fetched(summary(due = 15, reviewedToday = 5)))
+        enrollment.myCourses = emptyList()
+
+        assertFalse(viewModel().uiState.value.reviewDone)
     }
 
     @Test
