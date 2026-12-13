@@ -61,7 +61,7 @@ fun NavGraphBuilder.mainScreen(
             .getStateFlow<String?>(KEY_REQUESTED_TAB, null)
             .collectAsStateWithLifecycle()
         MainRoute(
-            requestedTab = requestedTab?.let { name -> BottomNavTab.entries.firstOrNull { it.name == name } },
+            requestedTab = requestedTab?.toBottomNavTab(),
             onTabRequestHandled = { entry.savedStateHandle[KEY_REQUESTED_TAB] = null },
             onNavigateToVocabularySet = onNavigateToVocabularySet,
             onNavigateToReview = onNavigateToReview,
@@ -80,6 +80,9 @@ fun NavGraphBuilder.mainScreen(
 }
 
 private const val KEY_REQUESTED_TAB = "requested_tab"
+
+private fun String.toBottomNavTab(): BottomNavTab? =
+    BottomNavTab.entries.firstOrNull { it.name == this }
 
 /**
  * Leaves a full-screen page for the shell, opened on [tab]: "Về trang từ vựng" after a review lands
