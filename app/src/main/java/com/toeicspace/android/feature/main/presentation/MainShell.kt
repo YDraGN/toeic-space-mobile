@@ -89,6 +89,7 @@ internal fun MainRoute(
     onTabRequestHandled: () -> Unit = {},
     // --- Practice exam (EXAM) ---
     exam: ExamEntry = ExamEntry(),
+    onNavigateToGrammar: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -116,6 +117,7 @@ internal fun MainRoute(
                 requestedTab = requestedTab,
                 onTabRequestHandled = onTabRequestHandled,
                 exam = exam,
+                onGrammarClick = onNavigateToGrammar,
                 modifier = modifier,
             )
         // The session is read from local storage, so this lasts a frame or two.
@@ -148,6 +150,7 @@ internal fun MainShell(
     onTabRequestHandled: () -> Unit = {},
     // --- Practice exam (EXAM) ---
     exam: ExamEntry = ExamEntry(),
+    onGrammarClick: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -284,6 +287,7 @@ internal fun MainShell(
                         onDictationClick = onDictationClick,
                         onDictationStageClick = onDictationStageClick,
                         exam = exam,
+                        onGrammarClick = onGrammarClick,
                         onSignOutClick = onSignOutClick,
                         onComingSoon = onComingSoon,
                         snackbarHostState = snackbarHostState,
@@ -330,6 +334,7 @@ private fun MainTabsNavHost(
     onDictationClick: () -> Unit,
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit,
     exam: ExamEntry,
+    onGrammarClick: () -> Unit,
     onSignOutClick: () -> Unit,
     onComingSoon: () -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -360,7 +365,7 @@ private fun MainTabsNavHost(
         composable<ExploreTabRoute> {
             ExploreTab(onCourseClick = onCourseClick)
         }
-        // --- Practice hub (DICTATION, EXAM) --- Guests can play too; the games save progress for members.
+        // --- Practice hub (DICTATION, EXAM, GRAMMAR) --- Guests can play too; the games save progress for members.
         composable<PracticeTabRoute> {
             ReadableWidth {
                 PracticeHub(
@@ -368,6 +373,7 @@ private fun MainTabsNavHost(
                         practiceGames(
                             onDictationClick = onDictationClick,
                             onExamClick = exam.onHomeClick,
+                            onGrammarClick = onGrammarClick,
                         ),
                 )
             }

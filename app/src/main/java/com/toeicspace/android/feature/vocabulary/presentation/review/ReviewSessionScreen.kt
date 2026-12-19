@@ -56,10 +56,12 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -85,14 +87,12 @@ import com.toeicspace.android.feature.vocabulary.domain.ReviewResult
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSession
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
-import com.toeicspace.android.feature.vocabulary.presentation.components.ToneLabel
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabOfflineNote
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
-import com.toeicspace.android.feature.vocabulary.presentation.flashcard.NotebookPage
 
 private val ColumnMaxWidth = 640.dp
 private val ResultMascotSize = 140.dp

@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,9 +47,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -81,23 +76,21 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.CoralBadge
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.PlayfairDisplay
 import com.toeicspace.android.core.ui.theme.QuietFill
@@ -105,10 +98,8 @@ import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
-import com.toeicspace.android.feature.vocabulary.presentation.components.ToneLabel
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
@@ -133,14 +124,6 @@ private const val STAMP_TILT_DEGREES = 12f
 private const val NEXT_CARD_SCALE = 0.94f
 private val NextCardDrop = 14.dp
 
-// The notebook page: faint ink rules and a coral margin, like the journal cards on Home.
-private val RuleSpacing = 32.dp
-private val RuleTop = 72.dp
-private val MarginLineX = 28.dp
-private val RuleStroke = 1.dp
-private val MarginStroke = 1.5.dp
-private const val RULE_ALPHA = 0.08f
-private const val MARGIN_ALPHA = 0.55f
 private val WashiWidth = 104.dp
 private val WashiHeight = 28.dp
 private const val WASHI_TILT_DEGREES = -4f
@@ -571,50 +554,6 @@ private fun FlipCard(
         ) {
             if (showBack) CardBack(word) else CardFront(word, mark, onSpeak)
         }
-    }
-}
-
-/** A cream notebook page: faint rules, a coral margin line and a soft shadow. */
-@Composable
-internal fun NotebookPage(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val shape = MaterialTheme.shapes.medium
-    val ruleColor = InkSoft.copy(alpha = RULE_ALPHA)
-    val marginColor = CoralBadge.copy(alpha = MARGIN_ALPHA)
-    Surface(
-        modifier = modifier.softShadow(shape),
-        shape = shape,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val step = RuleSpacing.toPx()
-                        var y = RuleTop.toPx()
-                        while (y < size.height) {
-                            drawLine(
-                                color = ruleColor,
-                                start = Offset(0f, y),
-                                end = Offset(size.width, y),
-                                strokeWidth = RuleStroke.toPx(),
-                            )
-                            y += step
-                        }
-                        val x = MarginLineX.toPx()
-                        drawLine(
-                            color = marginColor,
-                            start = Offset(x, 0f),
-                            end = Offset(x, size.height),
-                            strokeWidth = MarginStroke.toPx(),
-                        )
-                    },
-            content = content,
-        )
     }
 }
 

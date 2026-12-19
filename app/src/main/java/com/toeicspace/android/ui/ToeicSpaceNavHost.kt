@@ -29,6 +29,11 @@ import com.toeicspace.android.feature.enrollment.navigation.myCoursesScreen
 import com.toeicspace.android.feature.enrollment.navigation.navigateToMyCourses
 import com.toeicspace.android.feature.exam.navigation.examEntry
 import com.toeicspace.android.feature.exam.navigation.examScreens
+import com.toeicspace.android.feature.grammar.navigation.grammarScreens
+import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarMistakes
+import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarQuiz
+import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarRoadmap
+import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarTopic
 import com.toeicspace.android.feature.lesson.navigation.lessonScreen
 import com.toeicspace.android.feature.lesson.navigation.navigateToLesson
 import com.toeicspace.android.feature.main.navigation.mainScreen
@@ -50,7 +55,8 @@ import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
 /**
  * Root navigation graph: Splash → Onboarding → Auth / Main shell (tabs) → Account info, Change
  * password, Course detail, Checkout, My courses, Lesson, My classes, Vocabulary set, flashcards,
- * review session, the dictation game and practice exams (test, practice set, exam paper, result).
+ * review session, the dictation game, practice exams (test, practice set, exam paper, result)
+ * and the grammar roadmap (roadmap, topic, quiz, mistake book).
  */
 @Composable
 fun ToeicSpaceNavHost(
@@ -119,6 +125,7 @@ fun ToeicSpaceNavHost(
             },
             // --- Practice exam (EXAM) ---
             exam = navController.examEntry(),
+            onNavigateToGrammar = { navController.navigateToGrammarRoadmap() },
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(
@@ -146,6 +153,14 @@ fun ToeicSpaceNavHost(
         // --- Practice exam (EXAM) ---
         examScreens(
             navController = navController,
+            onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
+        )
+        grammarScreens(
+            onBack = { navController.popBackStack() },
+            onOpenTopic = { topic, part -> navController.navigateToGrammarTopic(topic, part) },
+            onOpenQuiz = { navController.navigateToGrammarQuiz(it) },
+            onOpenMistakes = { navController.navigateToGrammarMistakes() },
             onSignInClick = { navController.navigateToSignIn() },
             onSignUpClick = { navController.navigateToSignUp() },
         )

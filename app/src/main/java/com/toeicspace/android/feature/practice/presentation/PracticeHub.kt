@@ -102,6 +102,7 @@ internal fun PracticeHub(
 internal fun practiceGames(
     onDictationClick: () -> Unit,
     onExamClick: () -> Unit = {},
+    onGrammarClick: () -> Unit = {},
 ): List<PracticeGame> =
     listOf(
         PracticeGame(
@@ -121,6 +122,15 @@ internal fun practiceGames(
             mascotRes = R.drawable.oy2_determined,
             iconRes = R.drawable.ic_file_text,
             onClick = onExamClick,
+        ),
+        PracticeGame(
+            key = "grammar",
+            titleRes = R.string.practice_title_grammar,
+            taglineRes = R.string.practice_tagline_grammar,
+            bodyRes = R.string.practice_body_grammar,
+            mascotRes = R.drawable.oy2_reading,
+            iconRes = R.drawable.ic_book_open,
+            onClick = onGrammarClick,
         ),
     )
 
