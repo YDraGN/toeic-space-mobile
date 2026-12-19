@@ -16,4 +16,39 @@ interface ClassroomApiService {
     suspend fun getMyClass(
         @Path("id") id: String,
     ): StudentClassDetailDto
+
+    // region Class sessions (SESSIONS)
+
+    /** A student only gets sessions of classes they are actively enrolled in. Times are UTC ISO. */
+    @GET("classroom/api/v1/class-sessions")
+    suspend fun getSessions(
+        @Query("classId") classId: String,
+        @Query("from") from: String,
+        @Query("to") to: String,
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int,
+    ): ClassSessionPageDto
+
+    @GET("classroom/api/v1/class-sessions/{id}/meet/status")
+    suspend fun getMeetStatus(
+        @Path("id") sessionId: String,
+    ): MeetStatusDto
+
+    @GET("classroom/api/v1/class-sessions/{id}/meet/link")
+    suspend fun getMeetLink(
+        @Path("id") sessionId: String,
+    ): MeetLinkDto
+
+    @GET("classroom/api/v1/students/me/attendance")
+    suspend fun getMyAttendance(): List<AttendanceRecordDto>
+
+    @GET("classroom/api/v1/students/me/schedule-conflicts")
+    suspend fun getMyScheduleConflicts(
+        @Query("from") from: String,
+        @Query("to") to: String,
+        @Query("detailsPage") detailsPage: Int,
+        @Query("detailsPageSize") detailsPageSize: Int,
+    ): StudentConflictPreviewDto
+
+    // endregion
 }
