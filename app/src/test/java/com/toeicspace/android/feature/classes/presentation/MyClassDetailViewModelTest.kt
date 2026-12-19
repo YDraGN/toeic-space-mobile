@@ -5,6 +5,7 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.feature.classes.navigation.MyClassDetailDestination
 import com.toeicspace.android.feature.classes.presentation.detail.MyClassDetailViewModel
+import com.toeicspace.android.testing.FakeClassSessionRepository
 import com.toeicspace.android.testing.FakeStudentClassRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.testClass
@@ -36,6 +37,8 @@ class MyClassDetailViewModelTest {
                     mapOf(MyClassDetailDestination.ARG_CLASS_ID to "c1"),
                 ),
             repository = repository,
+            sessionRepository = FakeClassSessionRepository(),
+            clock = { 0L },
         )
 
     private fun TestScope.started(): MyClassDetailViewModel = viewModel().also { runCurrent() }

@@ -1,5 +1,7 @@
 package com.toeicspace.android.feature.classes.presentation.detail
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,26 +16,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
@@ -51,26 +59,48 @@ import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.classes.domain.ClassSession
+import com.toeicspace.android.feature.classes.domain.MeetState
+import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
+import com.toeicspace.android.feature.classes.presentation.components.AttendanceCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassCodeText
 import com.toeicspace.android.feature.classes.presentation.components.ClassMascot
 import com.toeicspace.android.feature.classes.presentation.components.ClassStatusTag
 import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
 import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
+import com.toeicspace.android.feature.classes.presentation.components.PreviewAttendance
 import com.toeicspace.android.feature.classes.presentation.components.PreviewClasses
+import com.toeicspace.android.feature.classes.presentation.components.PreviewConflicts
+import com.toeicspace.android.feature.classes.presentation.components.PreviewNow
+import com.toeicspace.android.feature.classes.presentation.components.PreviewSessions
+import com.toeicspace.android.feature.classes.presentation.components.ScheduleConflictNotice
+import com.toeicspace.android.feature.classes.presentation.components.SessionCard
+import com.toeicspace.android.feature.classes.presentation.components.SessionCardActions
+import com.toeicspace.android.feature.classes.presentation.components.SessionCardState
+import com.toeicspace.android.feature.classes.presentation.components.SessionsKicker
 import com.toeicspace.android.feature.classes.presentation.components.classDateText
 import com.toeicspace.android.feature.classes.presentation.components.classMessageRes
+import com.toeicspace.android.feature.classes.presentation.components.sessionMessageRes
 import com.toeicspace.android.feature.classes.presentation.components.staleBannerError
 import com.toeicspace.android.feature.classes.presentation.components.teacherText
 
 private val SidePaneWidth = 360.dp
+private const val PAST_SESSIONS_FOLDED = 3
 private val NoteIconSize = 16.dp
 
 data class MyClassDetailActions(
     val onBackClick: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    // region Class sessions (SESSIONS)
+    val onRetrySessions: () -> Unit = {},
+    val onSessionClick: (sessionId: String) -> Unit = {},
+    val onTogglePastSessions: () -> Unit = {},
+    val onJoinMeet: () -> Unit = {},
+    val onCheckMeet: () -> Unit = {},
+    // endregion
 )
 
 @Composable
@@ -80,6 +110,20 @@ internal fun MyClassDetailRoute(
     viewModel: MyClassDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is MyClassDetailEvent.OpenMeet ->
+                    try {
+                        // The Meet app takes the link when installed, the browser otherwise.
+                        context.startActivity(Intent(Intent.ACTION_VIEW, event.url.toUri()))
+                    } catch (_: ActivityNotFoundException) {
+                        viewModel.onMeetLinkNotOpened()
+                    }
+            }
+        }
+    }
     MyClassDetailScreen(
         state = state,
         actions =
@@ -87,6 +131,11 @@ internal fun MyClassDetailRoute(
                 onBackClick = onBackClick,
                 onRefresh = viewModel::onRefresh,
                 onRetry = viewModel::onRetry,
+                onRetrySessions = viewModel::onRetrySessions,
+                onSessionClick = viewModel::onSessionClick,
+                onTogglePastSessions = viewModel::onTogglePastSessions,
+                onJoinMeet = viewModel::onJoinMeet,
+                onCheckMeet = viewModel::onCheckMeet,
             ),
         windowWidth = currentWindowWidth(),
         modifier = modifier,
@@ -94,9 +143,9 @@ internal fun MyClassDetailRoute(
 }
 
 /**
- * One class: code, name and status on top, then the teacher and dates and the description. Tablets
- * in landscape put the facts in a side column. Classroom has no schedule or sessions yet, so there
- * is no timetable section.
+ * One class: code, name and status on top, then its sessions (the next one highlighted, with the
+ * Google Meet room of an online session), the student's attendance, the teacher and dates and the
+ * description. Tablets in landscape put the facts and attendance in a side column.
  */
 @Composable
 internal fun MyClassDetailScreen(
@@ -192,12 +241,14 @@ private fun SinglePaneContent(
     ) {
         staleBanner(state = state, onRetry = actions.onRetry)
         item(key = "hero") { HeroCard(studentClass = studentClass) }
+        sessionItems(state = state, actions = actions)
+        attendanceItem(state = state)
         item(key = "facts") { FactsSection(studentClass = studentClass) }
         item(key = "description") { DescriptionCard(description = studentClass.description) }
     }
 }
 
-/** Tablets in landscape: the class on the left, its facts in a column on the right. */
+/** Tablets in landscape: the class and its sessions on the left, facts and attendance on the right. */
 @Composable
 private fun TwoPaneContent(
     studentClass: StudentClass,
@@ -215,13 +266,16 @@ private fun TwoPaneContent(
         ) {
             staleBanner(state = state, onRetry = actions.onRetry)
             item(key = "hero") { HeroCard(studentClass = studentClass) }
-            item(key = "description") { DescriptionCard(description = studentClass.description) }
+            sessionItems(state = state, actions = actions)
         }
         LazyColumn(
             modifier = Modifier.width(SidePaneWidth).fillMaxHeight(),
             contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             item(key = "facts") { FactsSection(studentClass = studentClass) }
+            attendanceItem(state = state)
+            item(key = "description") { DescriptionCard(description = studentClass.description) }
         }
     }
 }
@@ -235,6 +289,148 @@ private fun LazyListScope.staleBanner(
         item(key = "stale") { OfflineBanner(error = error.staleBannerError, onRetry = onRetry) }
     }
 }
+
+// region Class sessions (SESSIONS)
+
+/** Conflict notice, then upcoming sessions (earliest first) and past ones (latest first, folded). */
+private fun LazyListScope.sessionItems(
+    state: MyClassDetailUiState,
+    actions: MyClassDetailActions,
+) {
+    val classConflicts = state.classConflicts
+    if (classConflicts.isNotEmpty()) {
+        item(key = "conflicts") { ScheduleConflictNotice(conflicts = classConflicts) }
+    }
+    val sessions = state.sessions
+    val sessionsError = state.sessionsError
+    when {
+        sessions == null && sessionsError != null ->
+            item(key = "sessions-error") {
+                ErrorState(
+                    error = sessionsError,
+                    onRetry = actions.onRetrySessions,
+                    fullScreen = false,
+                    title = stringResource(R.string.sessions_title_error),
+                    body = stringResource(sessionsError.sessionMessageRes()),
+                )
+            }
+        sessions == null ->
+            item(key = "sessions-loading") {
+                LoadingState(
+                    message = stringResource(R.string.sessions_label_loading),
+                    fullScreen = false,
+                )
+            }
+        else -> {
+            // The class itself already shows a banner when the whole page is stale.
+            if (sessionsError != null && !state.isStale) {
+                item(key = "sessions-stale") {
+                    OfflineBanner(
+                        error = sessionsError.staleBannerError,
+                        onRetry = actions.onRetrySessions,
+                    )
+                }
+            }
+            if (sessions.isEmpty()) {
+                item(key = "sessions-empty") {
+                    EmptyState(
+                        title = stringResource(R.string.sessions_title_empty),
+                        body = stringResource(R.string.sessions_body_empty),
+                        fullScreen = false,
+                        mascotResId = R.drawable.oy2_waiting,
+                    )
+                }
+            } else {
+                sessionList(state = state, actions = actions)
+            }
+        }
+    }
+}
+
+private fun LazyListScope.sessionList(
+    state: MyClassDetailUiState,
+    actions: MyClassDetailActions,
+) {
+    val upcoming = state.upcomingSessions
+    val past = state.pastSessions
+    val nextId = state.nextSession?.id
+    val attendance = state.attendanceBySession
+    val cardState = { session: ClassSession ->
+        SessionCardState(
+            session = session,
+            now = state.now,
+            attendance = attendance[session.id],
+            isNext = session.id == nextId,
+            isSelected = session.id == state.selectedSessionId,
+            meet = state.meet?.takeIf { it.sessionId == session.id },
+        )
+    }
+    val cardActions = { session: ClassSession ->
+        SessionCardActions(
+            onClick = { actions.onSessionClick(session.id) },
+            onJoinMeet = actions.onJoinMeet,
+            onCheckMeet = actions.onCheckMeet,
+        )
+    }
+    item(key = "upcoming-title") {
+        SessionsKicker(text = stringResource(R.string.sessions_section_upcoming))
+    }
+    if (upcoming.isEmpty()) {
+        item(key = "upcoming-empty") {
+            Text(
+                text = stringResource(R.string.sessions_body_no_upcoming),
+                style = AppTextStyles.Caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.xs),
+            )
+        }
+    }
+    items(items = upcoming, key = { "session-${it.id}" }) { session ->
+        SessionCard(state = cardState(session), actions = cardActions(session))
+    }
+    if (past.isEmpty()) return
+    item(
+        key = "past-title",
+    ) { SessionsKicker(text = stringResource(R.string.sessions_section_past)) }
+    val shown = if (state.showAllPast) past else past.take(PAST_SESSIONS_FOLDED)
+    items(items = shown, key = { "session-${it.id}" }) { session ->
+        SessionCard(state = cardState(session), actions = cardActions(session))
+    }
+    if (past.size > PAST_SESSIONS_FOLDED) {
+        item(key = "past-toggle") {
+            TextButton(onClick = actions.onTogglePastSessions, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text =
+                        if (state.showAllPast) {
+                            stringResource(R.string.sessions_action_show_less_past)
+                        } else {
+                            stringResource(R.string.sessions_action_show_all_past, past.size)
+                        },
+                )
+            }
+        }
+    }
+}
+
+/** Shown once the sessions are in: records can only be matched to this class through them. */
+private fun LazyListScope.attendanceItem(state: MyClassDetailUiState) {
+    val sessions = state.sessions ?: return
+    if (sessions.isEmpty()) return
+    val byId = sessions.associateBy { it.id }
+    val records =
+        state.attendanceBySession.values
+            .mapNotNull { record -> byId[record.sessionId]?.let { record to it } }
+            .sortedByDescending { (_, session) -> session.startAt }
+    item(key = "attendance") {
+        AttendanceCard(
+            summary = state.attendanceSummary,
+            records = records,
+            hasError = state.attendanceError != null,
+        )
+    }
+}
+
+// endregion
 
 @Composable
 private fun HeroCard(studentClass: StudentClass) {
@@ -352,13 +548,47 @@ private fun DescriptionCard(description: String?) {
 }
 
 private val LoadedState =
-    MyClassDetailUiState(studentClass = PreviewClasses.first(), isLoading = false)
+    MyClassDetailUiState(
+        studentClass = PreviewClasses.first(),
+        isLoading = false,
+        now = PreviewNow,
+        sessions = PreviewSessions,
+        allAttendance = PreviewAttendance,
+        conflicts = PreviewConflicts,
+        selectedSessionId = "s3",
+        meet =
+            MeetUiState(
+                sessionId = "s3",
+                status = MeetStatus(MeetState.READY, canJoin = true),
+                isChecking = false,
+            ),
+    )
+
+private val SessionsLoadingState =
+    MyClassDetailUiState(
+        studentClass = PreviewClasses.first(),
+        isLoading = false,
+        now = PreviewNow,
+        isSessionsLoading = true,
+    )
+
+private val SessionsErrorState =
+    SessionsLoadingState.copy(isSessionsLoading = false, sessionsError = AppError.ServerUnreachable)
+
+private val SessionsEmptyState =
+    SessionsLoadingState.copy(
+        isSessionsLoading = false,
+        sessions = emptyList(),
+    )
 
 private val CompletedState =
     MyClassDetailUiState(
         studentClass = PreviewClasses[2],
         isLoading = false,
         error = AppError.Network,
+        now = PreviewNow,
+        sessions = PreviewSessions.take(2),
+        allAttendance = PreviewAttendance,
     )
 
 private val NotFoundState =
@@ -432,5 +662,29 @@ private fun MyClassDetailErrorTabletPreview() {
             MyClassDetailActions(),
             WindowWidth.EXPANDED,
         )
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 860)
+@Composable
+private fun MyClassDetailSessionsLoadingPhonePreview() {
+    ToeicSpaceTheme {
+        MyClassDetailScreen(SessionsLoadingState, MyClassDetailActions(), WindowWidth.COMPACT)
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 860)
+@Composable
+private fun MyClassDetailSessionsErrorPhonePreview() {
+    ToeicSpaceTheme {
+        MyClassDetailScreen(SessionsErrorState, MyClassDetailActions(), WindowWidth.COMPACT)
+    }
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun MyClassDetailSessionsEmptyTabletPreview() {
+    ToeicSpaceTheme {
+        MyClassDetailScreen(SessionsEmptyState, MyClassDetailActions(), WindowWidth.EXPANDED)
     }
 }

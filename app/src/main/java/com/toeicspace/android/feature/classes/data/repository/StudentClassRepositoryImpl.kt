@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 /** What was loaded last and the account it belongs to, so it never shows after switching accounts. */
 private data class ClassCache(
@@ -39,7 +40,13 @@ internal class StudentClassRepositoryImpl
         private val mutex = Mutex()
         private var cache: ClassCache? = null
 
-        override suspend fun getMyClasses(): AppResult<List<StudentClass>> {
+        /** Each load, all its pages included, gives up after this long; tests shorten it. */
+        internal var loadTimeout: Duration = CLASS_LOAD_TIMEOUT
+
+        override suspend fun getMyClasses(): AppResult<List<StudentClass>> =
+            withLoadTimeout(loadTimeout) { readMyClasses() }
+
+        private suspend fun readMyClasses(): AppResult<List<StudentClass>> {
             val classes = mutableListOf<StudentClass>()
             var page = 1
             var done = false
@@ -60,7 +67,12 @@ internal class StudentClassRepositoryImpl
         }
 
         override suspend fun getMyClass(id: String): AppResult<StudentClass> =
-            when (val result = safeApiCall(json) { classroomApiService.getMyClass(id) }) {
+            when (
+                val result =
+                    withLoadTimeout(loadTimeout) {
+                        safeApiCall(json) { classroomApiService.getMyClass(id) }
+                    }
+            ) {
                 is AppResult.Failure -> result
                 is AppResult.Success -> {
                     val detail = result.data.classInfo.toDomain()
