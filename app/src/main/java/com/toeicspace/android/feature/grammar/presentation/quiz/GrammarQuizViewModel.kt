@@ -213,6 +213,8 @@ class GrammarQuizViewModel
         fun onCheck() {
             val state = _uiState.value
             val question = state.current ?: return
+            // Tests are graded only on submit, so Check does nothing while answering.
+            if (state.mode == QuizMode.TEST && state.phase == QuizPhase.ANSWERING) return
             if (question.id in state.checking || !state.canEdit(question)) return
             val values = state.answers[question.id].toApiValues(question)
             if (values.isEmpty()) return
