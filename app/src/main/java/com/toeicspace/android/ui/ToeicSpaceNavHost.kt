@@ -27,6 +27,8 @@ import com.toeicspace.android.feature.dictation.navigation.navigateToDictation
 import com.toeicspace.android.feature.dictation.navigation.navigateToDictationStage
 import com.toeicspace.android.feature.enrollment.navigation.myCoursesScreen
 import com.toeicspace.android.feature.enrollment.navigation.navigateToMyCourses
+import com.toeicspace.android.feature.exam.navigation.examEntry
+import com.toeicspace.android.feature.exam.navigation.examScreens
 import com.toeicspace.android.feature.lesson.navigation.lessonScreen
 import com.toeicspace.android.feature.lesson.navigation.navigateToLesson
 import com.toeicspace.android.feature.main.navigation.mainScreen
@@ -48,7 +50,7 @@ import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
 /**
  * Root navigation graph: Splash → Onboarding → Auth / Main shell (tabs) → Account info, Change
  * password, Course detail, Checkout, My courses, Lesson, My classes, Vocabulary set, flashcards,
- * review session and the dictation game.
+ * review session, the dictation game and practice exams (test, practice set, exam paper, result).
  */
 @Composable
 fun ToeicSpaceNavHost(
@@ -115,6 +117,8 @@ fun ToeicSpaceNavHost(
             onNavigateToDictationStage = { level, stage, courseId ->
                 navController.navigateToDictationStage(level, stage, courseId)
             },
+            // --- Practice exam (EXAM) ---
+            exam = navController.examEntry(),
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(
@@ -138,6 +142,12 @@ fun ToeicSpaceNavHost(
             onPlayStage = { level, stage, courseId, mode ->
                 navController.navigateToDictationStage(level, stage, courseId, mode)
             },
+        )
+        // --- Practice exam (EXAM) ---
+        examScreens(
+            navController = navController,
+            onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
         )
         courseDetailScreen(
             onBack = { navController.popBackStack() },

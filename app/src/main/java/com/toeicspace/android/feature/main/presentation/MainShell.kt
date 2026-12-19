@@ -45,6 +45,7 @@ import com.toeicspace.android.core.ui.components.oceanBackground
 import com.toeicspace.android.core.ui.components.rememberComingSoonAction
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.feature.exam.navigation.ExamEntry
 import com.toeicspace.android.feature.explore.presentation.ExploreTab
 import com.toeicspace.android.feature.home.presentation.HomeTab
 import com.toeicspace.android.feature.main.navigation.ExploreTabRoute
@@ -86,6 +87,8 @@ internal fun MainRoute(
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
     requestedTab: BottomNavTab? = null,
     onTabRequestHandled: () -> Unit = {},
+    // --- Practice exam (EXAM) ---
+    exam: ExamEntry = ExamEntry(),
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -112,6 +115,7 @@ internal fun MainRoute(
                 onDictationStageClick = onNavigateToDictationStage,
                 requestedTab = requestedTab,
                 onTabRequestHandled = onTabRequestHandled,
+                exam = exam,
                 modifier = modifier,
             )
         // The session is read from local storage, so this lasts a frame or two.
@@ -142,6 +146,8 @@ internal fun MainShell(
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
     requestedTab: BottomNavTab? = null,
     onTabRequestHandled: () -> Unit = {},
+    // --- Practice exam (EXAM) ---
+    exam: ExamEntry = ExamEntry(),
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -277,6 +283,7 @@ internal fun MainShell(
                         onStartReview = onStartReview,
                         onDictationClick = onDictationClick,
                         onDictationStageClick = onDictationStageClick,
+                        exam = exam,
                         onSignOutClick = onSignOutClick,
                         onComingSoon = onComingSoon,
                         snackbarHostState = snackbarHostState,
@@ -322,6 +329,7 @@ private fun MainTabsNavHost(
     onStartReview: (source: ReviewSource) -> Unit,
     onDictationClick: () -> Unit,
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit,
+    exam: ExamEntry,
     onSignOutClick: () -> Unit,
     onComingSoon: () -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -352,10 +360,16 @@ private fun MainTabsNavHost(
         composable<ExploreTabRoute> {
             ExploreTab(onCourseClick = onCourseClick)
         }
-        // --- Practice hub (DICTATION) --- Guests can play too; the games save progress for members.
+        // --- Practice hub (DICTATION, EXAM) --- Guests can play too; the games save progress for members.
         composable<PracticeTabRoute> {
             ReadableWidth {
-                PracticeHub(games = practiceGames(onDictationClick = onDictationClick))
+                PracticeHub(
+                    games =
+                        practiceGames(
+                            onDictationClick = onDictationClick,
+                            onExamClick = exam.onHomeClick,
+                        ),
+                )
             }
         }
         // Guests can study too; the tab lays itself out on wide screens, like Explore.
