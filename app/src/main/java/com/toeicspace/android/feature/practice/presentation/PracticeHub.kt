@@ -103,6 +103,7 @@ internal fun practiceGames(
     onDictationClick: () -> Unit,
     onExamClick: () -> Unit = {},
     onGrammarClick: () -> Unit = {},
+    onNewsClick: () -> Unit = {},
 ): List<PracticeGame> =
     listOf(
         PracticeGame(
@@ -131,6 +132,15 @@ internal fun practiceGames(
             mascotRes = R.drawable.oy2_reading,
             iconRes = R.drawable.ic_book_open,
             onClick = onGrammarClick,
+        ),
+        PracticeGame(
+            key = "news",
+            titleRes = R.string.practice_news_title,
+            taglineRes = R.string.practice_news_tagline,
+            bodyRes = R.string.practice_news_body,
+            mascotRes = R.drawable.oy2_search,
+            iconRes = R.drawable.ic_newspaper,
+            onClick = onNewsClick,
         ),
     )
 

@@ -59,6 +59,7 @@ fun NavGraphBuilder.mainScreen(
     // --- Practice exam (EXAM) ---
     exam: ExamEntry = ExamEntry(),
     onNavigateToGrammar: () -> Unit = {},
+    onNavigateToNews: () -> Unit = {},
 ) {
     composable<MainDestination> { entry ->
         val requestedTab by entry.savedStateHandle
@@ -81,6 +82,7 @@ fun NavGraphBuilder.mainScreen(
             onSessionEnded = onSessionEnded,
             onNavigateToMyCourses = onNavigateToMyCourses,
             onNavigateToMyClasses = onNavigateToMyClasses,
+            onNavigateToNews = onNavigateToNews,
         )
     }
 }

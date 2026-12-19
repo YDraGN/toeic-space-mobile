@@ -32,6 +32,14 @@ object TestTags {
     const val LESSON_PREVIOUS = "lesson_previous"
     const val LESSON_NEXT = "lesson_next"
 
+    // Practice hub and bilingual news (G-1)
+    const val PRACTICE_NEWS = "practice_news"
+    const val NEWS_SEARCH = "news_search"
+    const val NEWS_MODE_SWITCH = "news_mode_switch"
+    const val NEWS_ARTICLE_END = "news_article_end"
+    const val NEWS_WORD_SHEET = "news_word_sheet"
+    const val NEWS_SPEAK = "news_speak"
+
     // Shared UI states (core/ui/components/*State.kt)
     const val STATE_LOADING = "state_loading"
     const val STATE_EMPTY = "state_empty"

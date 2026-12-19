@@ -39,6 +39,9 @@ import com.toeicspace.android.feature.lesson.navigation.navigateToLesson
 import com.toeicspace.android.feature.main.navigation.mainScreen
 import com.toeicspace.android.feature.main.navigation.navigateToMain
 import com.toeicspace.android.feature.main.navigation.returnToMainTab
+import com.toeicspace.android.feature.news.navigation.navigateToNewsArticle
+import com.toeicspace.android.feature.news.navigation.navigateToNewsList
+import com.toeicspace.android.feature.news.navigation.newsScreens
 import com.toeicspace.android.feature.onboarding.navigation.OnboardingDestination
 import com.toeicspace.android.feature.onboarding.navigation.navigateToOnboarding
 import com.toeicspace.android.feature.onboarding.navigation.onboardingScreen
@@ -126,6 +129,7 @@ fun ToeicSpaceNavHost(
             // --- Practice exam (EXAM) ---
             exam = navController.examEntry(),
             onNavigateToGrammar = { navController.navigateToGrammarRoadmap() },
+            onNavigateToNews = { navController.navigateToNewsList() },
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(
@@ -187,6 +191,12 @@ fun ToeicSpaceNavHost(
         myClassesScreens(
             onBack = { navController.popBackStack() },
             onClassClick = { navController.navigateToMyClassDetail(it) },
+        )
+        // --- News reader (G-1) ---
+        newsScreens(
+            onBack = { navController.popBackStack() },
+            onArticleClick = { navController.navigateToNewsArticle(it) },
+            onSignInClick = { navController.navigateToSignIn() },
         )
         changePasswordScreen(
             onBack = { navController.popBackStack() },
