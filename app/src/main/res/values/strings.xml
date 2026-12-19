@@ -1130,7 +1130,7 @@
     <string name="grammar_state_wrong">chưa đúng</string>
     <string name="grammar_title_stage_locked">Test chặng chưa mở</string>
     <string name="grammar_body_stage_locked">Bạn đã xong %1$d/%2$d chuyên đề của chặng. Hoàn thành %3$d chuyên đề để mở bài test này.</string>
-    <string name="grammar_body_stage_guest">Đăng nhập và hoàn thành 80% chuyên đề của chặng để mở bài test.</string>
+    <string name="grammar_body_stage_guest" formatted="false">Đăng nhập và hoàn thành 80% chuyên đề của chặng để mở bài test.</string>
     <string name="grammar_label_test_intro">Đồng hồ giúp bạn canh nhịp; hết giờ bài sẽ tự nộp.</string>
     <string name="grammar_action_start_test">Bắt đầu làm bài</string>
     <string name="grammar_label_traps_top">Bẫy bạn hay mắc</string>
