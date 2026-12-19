@@ -26,6 +26,8 @@ import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.time.Instant
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 class ClassSessionRepositoryImplTest {
     private val json =
@@ -121,6 +123,23 @@ class ClassSessionRepositoryImplTest {
             assertEquals(2, server.requestCount)
             assertEquals(result.data, repository.cachedSessions("c1"))
             assertNull(repository.cachedSessions("c2"))
+        }
+
+    @Test
+    fun `a server that never answers gives up as unreachable`() =
+        runTest {
+            repository.loadTimeout = 200.milliseconds
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .headersDelay(5, TimeUnit.SECONDS)
+                    .body("[]")
+                    .build(),
+            )
+
+            val result = repository.getMyAttendance()
+
+            assertEquals(AppResult.Failure(AppError.ServerUnreachable), result)
         }
 
     @Test

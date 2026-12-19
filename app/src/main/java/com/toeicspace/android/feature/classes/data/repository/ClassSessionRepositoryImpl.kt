@@ -23,6 +23,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 /** The last sessions and attendance loaded, and the account they belong to. */
 private data class SessionCache(
@@ -47,7 +48,17 @@ internal class ClassSessionRepositoryImpl
         private val mutex = Mutex()
         private var cache: SessionCache? = null
 
+        /** Each load, all its pages included, gives up after this long; tests shorten it. */
+        internal var loadTimeout: Duration = CLASS_LOAD_TIMEOUT
+
         override suspend fun getSessions(
+            classId: String,
+            from: Instant,
+            to: Instant,
+        ): AppResult<List<ClassSession>> =
+            withLoadTimeout(loadTimeout) { readSessions(classId, from, to) }
+
+        private suspend fun readSessions(
             classId: String,
             from: Instant,
             to: Instant,
@@ -87,7 +98,9 @@ internal class ClassSessionRepositoryImpl
 
         override suspend fun getMyAttendance(): AppResult<List<AttendanceRecord>> {
             val result =
-                safeApiCall(json) { classroomApiService.getMyAttendance() }.map { records ->
+                withLoadTimeout(loadTimeout) {
+                    safeApiCall(json) { classroomApiService.getMyAttendance() }
+                }.map { records ->
                     records
                         .mapNotNull { it.toDomainOrNull() }
                         .sortedByDescending { it.recordedAt ?: Instant.MIN }
@@ -100,10 +113,17 @@ internal class ClassSessionRepositoryImpl
             currentCache()?.attendance
 
         override suspend fun getMeetStatus(sessionId: String): AppResult<MeetStatus> =
-            safeApiCall(json) { classroomApiService.getMeetStatus(sessionId) }.map { it.toDomain() }
+            withLoadTimeout(loadTimeout) {
+                safeApiCall(json) { classroomApiService.getMeetStatus(sessionId) }
+            }.map { it.toDomain() }
 
         override suspend fun getMeetLink(sessionId: String): AppResult<String> =
-            when (val result = safeApiCall(json) { classroomApiService.getMeetLink(sessionId) }) {
+            when (
+                val result =
+                    withLoadTimeout(loadTimeout) {
+                        safeApiCall(json) { classroomApiService.getMeetLink(sessionId) }
+                    }
+            ) {
                 is AppResult.Failure -> result
                 is AppResult.Success -> {
                     val url = result.data.url?.trim()
@@ -120,13 +140,15 @@ internal class ClassSessionRepositoryImpl
             from: Instant,
             to: Instant,
         ): AppResult<List<ScheduleConflict>> =
-            safeApiCall(json) {
-                classroomApiService.getMyScheduleConflicts(
-                    from = from.truncatedTo(ChronoUnit.SECONDS).toString(),
-                    to = to.truncatedTo(ChronoUnit.SECONDS).toString(),
-                    detailsPage = 1,
-                    detailsPageSize = PAGE_SIZE,
-                )
+            withLoadTimeout(loadTimeout) {
+                safeApiCall(json) {
+                    classroomApiService.getMyScheduleConflicts(
+                        from = from.truncatedTo(ChronoUnit.SECONDS).toString(),
+                        to = to.truncatedTo(ChronoUnit.SECONDS).toString(),
+                        detailsPage = 1,
+                        detailsPageSize = PAGE_SIZE,
+                    )
+                }
             }.map { preview ->
                 preview.details
                     ?.items

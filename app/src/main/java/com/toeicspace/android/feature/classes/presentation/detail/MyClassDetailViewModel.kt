@@ -36,6 +36,9 @@ import javax.inject.Inject
 
 private const val HTTP_FORBIDDEN = 403
 
+private val AppError?.isUnreachable: Boolean
+    get() = this == AppError.Network || this == AppError.ServerUnreachable
+
 /** The Meet room of the session the student opened. */
 data class MeetUiState(
     val sessionId: String,
@@ -289,11 +292,26 @@ class MyClassDetailViewModel
             coroutineScope {
                 val attendance = async { loadAttendance() }
                 val studentClass = fetchClass()
-                if (studentClass != null) {
-                    launch { loadConflicts(studentClass) }
-                    loadSessions(studentClass)
+                val classError = _uiState.value.error
+                when {
+                    // Offline or no server: the other calls would only wait for the same answer.
+                    classError.isUnreachable -> {
+                        attendance.cancel()
+                        _uiState.update {
+                            it.copy(
+                                isSessionsLoading = false,
+                                sessionsError = classError,
+                                attendanceError = classError,
+                            )
+                        }
+                    }
+                    studentClass != null -> {
+                        launch { loadConflicts(studentClass) }
+                        loadSessions(studentClass)
+                        attendance.await()
+                    }
+                    else -> attendance.await()
                 }
-                attendance.await()
             }
             _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
         }

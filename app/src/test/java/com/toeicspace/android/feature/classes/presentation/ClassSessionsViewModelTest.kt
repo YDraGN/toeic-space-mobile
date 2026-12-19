@@ -267,6 +267,21 @@ class ClassSessionsViewModelTest {
         }
 
     @Test
+    fun `no server skips the sessions and stops loading at once`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            classes.cachedDetail = testClass("c1")
+            classes.detail = AppResult.Failure(AppError.ServerUnreachable)
+
+            val state = started().uiState.value
+
+            assertEquals(0, sessions.sessionCalls)
+            assertEquals(AppError.ServerUnreachable, state.sessionsError)
+            assertFalse(state.isSessionsLoading)
+            assertFalse(state.isRefreshing)
+            assertTrue(state.isStale)
+        }
+
+    @Test
     fun `a class the student left drops its sessions`() =
         runTest(mainDispatcherRule.testDispatcher) {
             classes.cachedDetail = testClass("c1")

@@ -23,6 +23,8 @@ import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.time.LocalDate
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 class StudentClassRepositoryImplTest {
     private val json =
@@ -63,6 +65,21 @@ class StudentClassRepositoryImplTest {
             .body(body)
             .build(),
     )
+
+    @Test
+    fun `a server that never answers gives up as unreachable`() =
+        runTest {
+            repository.loadTimeout = 200.milliseconds
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .headersDelay(5, TimeUnit.SECONDS)
+                    .body("{}")
+                    .build(),
+            )
+
+            assertEquals(AppResult.Failure(AppError.ServerUnreachable), repository.getMyClasses())
+        }
 
     @Test
     fun `list asks the enrolled endpoint for the largest page`() =
