@@ -17,6 +17,13 @@
         </intent>
     </queries>
 
+    <!-- Android 11+ package visibility: lets the news reader bind the text-to-speech engine. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ToeicSpaceApp"
         android:allowBackup="true"
