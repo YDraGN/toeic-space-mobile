@@ -47,6 +47,7 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
@@ -61,7 +62,6 @@ import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
-import com.toeicspace.android.feature.vocabulary.presentation.components.ToneLabel
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker

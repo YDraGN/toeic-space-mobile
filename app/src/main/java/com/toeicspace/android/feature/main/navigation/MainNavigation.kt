@@ -58,6 +58,7 @@ fun NavGraphBuilder.mainScreen(
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
     // --- Practice exam (EXAM) ---
     exam: ExamEntry = ExamEntry(),
+    onNavigateToGrammar: () -> Unit = {},
 ) {
     composable<MainDestination> { entry ->
         val requestedTab by entry.savedStateHandle
@@ -71,6 +72,7 @@ fun NavGraphBuilder.mainScreen(
             onNavigateToReview = onNavigateToReview,
             onNavigateToDictation = onNavigateToDictation,
             onNavigateToDictationStage = onNavigateToDictationStage,
+            onNavigateToGrammar = onNavigateToGrammar,
             onNavigateToSignIn = onNavigateToSignIn,
             onNavigateToSignUp = onNavigateToSignUp,
             onNavigateToAccountInfo = onNavigateToAccountInfo,

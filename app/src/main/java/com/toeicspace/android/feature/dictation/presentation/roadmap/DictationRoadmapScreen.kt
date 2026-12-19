@@ -64,6 +64,7 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CoralBadge
@@ -94,7 +95,6 @@ import com.toeicspace.android.feature.dictation.presentation.components.PixelPro
 import com.toeicspace.android.feature.dictation.presentation.components.PixelShape
 import com.toeicspace.android.feature.dictation.presentation.components.PixelStars
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
-import com.toeicspace.android.feature.vocabulary.presentation.flashcard.NotebookPage
 import java.util.Locale
 
 private val MapMaxWidth = 720.dp

@@ -55,6 +55,8 @@ import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.stageMascot
+import com.toeicspace.android.core.ui.components.stageTone
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
@@ -69,8 +71,6 @@ import com.toeicspace.android.feature.vocabulary.domain.StageProgress
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySet
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyStage
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
-import com.toeicspace.android.feature.vocabulary.presentation.components.stageMascot
-import com.toeicspace.android.feature.vocabulary.presentation.components.stageTone
 
 private val StageCardWidth = 220.dp
 private val StageMascotSize = 56.dp
