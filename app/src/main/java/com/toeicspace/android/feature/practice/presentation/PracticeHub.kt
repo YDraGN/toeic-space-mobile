@@ -99,7 +99,10 @@ internal fun PracticeHub(
 }
 
 /** The games available on this build. */
-internal fun practiceGames(onDictationClick: () -> Unit): List<PracticeGame> =
+internal fun practiceGames(
+    onDictationClick: () -> Unit,
+    onExamClick: () -> Unit = {},
+): List<PracticeGame> =
     listOf(
         PracticeGame(
             key = "dictation",
@@ -109,6 +112,15 @@ internal fun practiceGames(onDictationClick: () -> Unit): List<PracticeGame> =
             mascotRes = R.drawable.oy2_listening,
             iconRes = R.drawable.ic_headphones,
             onClick = onDictationClick,
+        ),
+        PracticeGame(
+            key = "exam",
+            titleRes = R.string.exam_title_home,
+            taglineRes = R.string.exam_tagline,
+            bodyRes = R.string.exam_body_hub,
+            mascotRes = R.drawable.oy2_determined,
+            iconRes = R.drawable.ic_file_text,
+            onClick = onExamClick,
         ),
     )
 

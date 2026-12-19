@@ -11,6 +11,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.toeicspace.android.core.ui.components.BottomNavTab
+import com.toeicspace.android.feature.exam.navigation.ExamEntry
 import com.toeicspace.android.feature.main.presentation.MainRoute
 import com.toeicspace.android.feature.main.presentation.Viewer
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
@@ -55,6 +56,8 @@ fun NavGraphBuilder.mainScreen(
     // --- Dictation (DICTATION) ---
     onNavigateToDictation: () -> Unit = {},
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
+    // --- Practice exam (EXAM) ---
+    exam: ExamEntry = ExamEntry(),
 ) {
     composable<MainDestination> { entry ->
         val requestedTab by entry.savedStateHandle
@@ -63,6 +66,7 @@ fun NavGraphBuilder.mainScreen(
         MainRoute(
             requestedTab = requestedTab?.toBottomNavTab(),
             onTabRequestHandled = { entry.savedStateHandle[KEY_REQUESTED_TAB] = null },
+            exam = exam,
             onNavigateToVocabularySet = onNavigateToVocabularySet,
             onNavigateToReview = onNavigateToReview,
             onNavigateToDictation = onNavigateToDictation,
