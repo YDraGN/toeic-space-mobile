@@ -1224,4 +1224,44 @@
     <string name="news_pos_interjection">thán từ</string>
     <string name="news_pos_phrase">cụm từ</string>
     <string name="news_pos_other">từ loại khác</string>
+
+    <!-- Bilingual video (VIDEO) -->
+    <string name="video_hub_title">Video song ngữ</string>
+    <string name="video_hub_tagline">Xem · Nghe · Tra từ</string>
+    <string name="video_hub_body">Xem video YouTube có phụ đề Anh – Việt chạy theo lời nói, chạm từ để tra nghĩa.</string>
+    <string name="video_title_catalog">Video song ngữ</string>
+    <string name="video_body_catalog">Chọn một video theo chủ đề. Phụ đề tiếng Anh và bản dịch chạy cùng lời nói.</string>
+    <string name="video_label_topic_count">%1$d video</string>
+    <string name="video_track_easy">Dễ</string>
+    <string name="video_track_medium">Vừa</string>
+    <string name="video_track_hard">Khó</string>
+    <string name="video_action_more">Xem thêm</string>
+    <string name="video_cd_more_failed">Chưa tải thêm được video. Chạm để thử lại</string>
+    <string name="video_cd_open">Xem video %1$s</string>
+    <string name="video_title_empty">Chưa có video nào</string>
+    <string name="video_body_empty">Danh mục video đang được chuẩn bị. Bạn quay lại sau nhé.</string>
+    <string name="video_title_error">Chưa tải được danh mục video</string>
+    <string name="video_msg_refresh_failed">Chưa làm mới được danh mục. Đang hiện bản đã tải.</string>
+    <string name="video_title_sign_in">Đăng nhập để xem video</string>
+    <string name="video_body_sign_in">Phụ đề song ngữ và tiến độ xem được lưu theo tài khoản của bạn.</string>
+    <string name="video_title_open_error">Chưa mở được video này</string>
+    <string name="video_body_no_english">Video này chưa có phụ đề tiếng Anh. Bạn chọn video khác nhé.</string>
+    <string name="video_body_unavailable">Video này không còn xem được. Bạn chọn video khác nhé.</string>
+    <string name="video_label_preparing">Đang chuẩn bị phụ đề, chờ một chút nhé…</string>
+    <string name="video_label_loading_subs">Đang tải phụ đề…</string>
+    <string name="video_title_subs_error">Chưa tải được phụ đề</string>
+    <string name="video_body_subs_timeout">Phụ đề cần thêm thời gian để chuẩn bị. Bạn thử lại sau ít phút nhé.</string>
+    <string name="video_label_transcript">Lời thoại</string>
+    <string name="video_action_translation">Bản dịch</string>
+    <string name="video_cd_play">Phát</string>
+    <string name="video_cd_pause">Tạm dừng</string>
+    <string name="video_cd_replay_line">Nghe lại câu</string>
+    <string name="video_cd_next_line">Câu tiếp theo</string>
+    <string name="video_cd_show_translation">Hiện bản dịch tiếng Việt</string>
+    <string name="video_cd_hide_translation">Ẩn bản dịch tiếng Việt</string>
+    <string name="video_cd_player">Trình phát video</string>
+    <string name="video_body_player_error">YouTube không cho phát video này trong ứng dụng. Bạn vẫn đọc được lời thoại bên dưới.</string>
+    <string name="video_label_synonyms">Từ đồng nghĩa</string>
+    <string name="video_title_word_error">Chưa tra được từ này</string>
+    <string name="video_cd_close_word">Đóng thẻ từ</string>
 </resources>

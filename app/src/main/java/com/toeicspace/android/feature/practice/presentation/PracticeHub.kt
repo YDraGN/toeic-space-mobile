@@ -104,6 +104,7 @@ internal fun practiceGames(
     onExamClick: () -> Unit = {},
     onGrammarClick: () -> Unit = {},
     onNewsClick: () -> Unit = {},
+    onVideoClick: () -> Unit = {},
 ): List<PracticeGame> =
     listOf(
         PracticeGame(
@@ -141,6 +142,15 @@ internal fun practiceGames(
             mascotRes = R.drawable.oy2_search,
             iconRes = R.drawable.ic_newspaper,
             onClick = onNewsClick,
+        ),
+        PracticeGame(
+            key = "video",
+            titleRes = R.string.video_hub_title,
+            taglineRes = R.string.video_hub_tagline,
+            bodyRes = R.string.video_hub_body,
+            mascotRes = R.drawable.oy2_cheer,
+            iconRes = R.drawable.ic_video,
+            onClick = onVideoClick,
         ),
     )
 

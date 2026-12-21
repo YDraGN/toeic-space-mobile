@@ -1,0 +1,624 @@
+package com.toeicspace.android.feature.video.presentation.watch
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.toeicspace.android.R
+import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.AppTopBar
+import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.SignInRequiredState
+import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.currentWindowWidth
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.InkSoft
+import com.toeicspace.android.core.ui.theme.OceanicInk
+import com.toeicspace.android.core.ui.theme.OnHero
+import com.toeicspace.android.core.ui.theme.PearlPaper
+import com.toeicspace.android.core.ui.theme.PrimaryBorder
+import com.toeicspace.android.core.ui.theme.QuietFill
+import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.VideoBackdrop
+import com.toeicspace.android.feature.video.domain.OpenedVideo
+import com.toeicspace.android.feature.video.domain.TranscriptLine
+
+/** Scroll the transcript so the spoken line sits this many rows below the top. */
+private const val ACTIVE_LINE_OFFSET_ROWS = 1
+
+private const val PLAYER_WEIGHT_WIDE = 1.2f
+
+data class VideoWatchActions(
+    val onBackClick: () -> Unit = {},
+    val onSignInClick: () -> Unit = {},
+    val onSignUpClick: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onRetrySubtitles: () -> Unit = {},
+    val onToggleTranslation: () -> Unit = {},
+    val onPlaybackTime: (Double, Double) -> Unit = { _, _ -> },
+    val onPlayingChange: (Boolean) -> Unit = {},
+    val onPlayerError: (Int) -> Unit = {},
+    val onLineClick: (Int) -> Unit = {},
+    val onReplayLine: () -> Unit = {},
+    val onNextLine: () -> Unit = {},
+    val onSeekHandled: () -> Unit = {},
+    val onWordClick: (String) -> Unit = {},
+    val onRetryWord: () -> Unit = {},
+    val onWordCardDismiss: () -> Unit = {},
+)
+
+@Composable
+internal fun VideoWatchRoute(
+    onBackClick: () -> Unit,
+    onSignInClick: () -> Unit,
+    onSignUpClick: () -> Unit,
+    viewModel: VideoWatchViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    VideoWatchScreen(
+        state = state,
+        actions =
+            VideoWatchActions(
+                onBackClick = onBackClick,
+                onSignInClick = onSignInClick,
+                onSignUpClick = onSignUpClick,
+                onRetry = viewModel::onRetry,
+                onRetrySubtitles = viewModel::onRetrySubtitles,
+                onToggleTranslation = viewModel::onToggleTranslation,
+                onPlaybackTime = viewModel::onPlaybackTime,
+                onPlayingChange = viewModel::onPlayingChange,
+                onPlayerError = viewModel::onPlayerError,
+                onLineClick = viewModel::onLineClick,
+                onReplayLine = viewModel::onReplayLine,
+                onNextLine = viewModel::onNextLine,
+                onSeekHandled = viewModel::onSeekHandled,
+                onWordClick = viewModel::onWordClick,
+                onRetryWord = viewModel::onRetryWord,
+                onWordCardDismiss = viewModel::onWordCardDismiss,
+            ),
+    )
+}
+
+/**
+ * The reader: the YouTube player on top (beside the transcript on wide screens), the play controls, then the
+ * English lines with their Vietnamese translation. The spoken line is lit and kept in view; tapping a line jumps
+ * there and tapping a word opens its card.
+ */
+@Composable
+internal fun VideoWatchScreen(
+    state: VideoWatchUiState,
+    actions: VideoWatchActions,
+    modifier: Modifier = Modifier,
+    windowWidth: WindowWidth = currentWindowWidth(),
+    playerContent: @Composable (
+        OpenedVideo,
+        Int,
+        YouTubePlayerController,
+    ) -> Unit = { video, start, controller ->
+        YouTubePlayer(
+            videoId = video.videoId,
+            startSeconds = start,
+            controller = controller,
+            onTime = actions.onPlaybackTime,
+            onPlayingChange = actions.onPlayingChange,
+            onError = actions.onPlayerError,
+        )
+    },
+) {
+    Scaffold(
+        modifier = modifier.oceanBackground(),
+        containerColor = Color.Transparent,
+        topBar = {
+            AppTopBar(
+                leadingContent = {
+                    ToeicIconButton(
+                        onClick = actions.onBackClick,
+                        contentDescription = stringResource(R.string.common_action_back),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_left),
+                            contentDescription = null,
+                        )
+                    }
+                    Text(
+                        text = state.title.ifBlank { stringResource(R.string.video_title_catalog) },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(start = Spacing.smd),
+                    )
+                },
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(
+                        innerPadding,
+                    ).consumeWindowInsets(innerPadding),
+        ) {
+            when (val load = state.video) {
+                VideoLoad.Loading -> LoadingState()
+                VideoLoad.SignInRequired ->
+                    SignInRequiredState(
+                        onSignUpClick = actions.onSignUpClick,
+                        onSignInClick = actions.onSignInClick,
+                        title = stringResource(R.string.video_title_sign_in),
+                        body = stringResource(R.string.video_body_sign_in),
+                    )
+                is VideoLoad.Failed ->
+                    ErrorState(
+                        error = load.error,
+                        onRetry = actions.onRetry.takeUnless { load.error.isVideoGone() },
+                        title = stringResource(R.string.video_title_open_error),
+                        body = load.error.videoMessage(),
+                        onSignInClick = actions.onSignInClick,
+                    )
+                is VideoLoad.Ready -> Reader(load, state, actions, windowWidth, playerContent)
+            }
+        }
+    }
+    state.wordCard?.let { card ->
+        WordCardSheet(
+            state = card,
+            onRetry = actions.onRetryWord,
+            onDismiss = actions.onWordCardDismiss,
+        )
+    }
+}
+
+@Composable
+private fun Reader(
+    load: VideoLoad.Ready,
+    state: VideoWatchUiState,
+    actions: VideoWatchActions,
+    windowWidth: WindowWidth,
+    playerContent: @Composable (OpenedVideo, Int, YouTubePlayerController) -> Unit,
+) {
+    val controller = remember(load.video.videoId) { YouTubePlayerController() }
+    LaunchedEffect(state.pendingSeekSeconds) {
+        val seconds = state.pendingSeekSeconds ?: return@LaunchedEffect
+        controller.seekTo(seconds)
+        actions.onSeekHandled()
+    }
+    val player: @Composable ColumnScope.() -> Unit = {
+        if (state.playerErrorCode != null) {
+            PlayerErrorNotice()
+        } else {
+            playerContent(load.video, load.startSeconds, controller)
+        }
+        Controls(
+            state = state,
+            onPlayPause = { if (state.isPlaying) controller.pause() else controller.play() },
+            actions = actions,
+        )
+    }
+    if (windowWidth.isAtLeastMedium) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Column(
+                modifier = Modifier.weight(PLAYER_WEIGHT_WIDE),
+                verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+            ) {
+                player()
+            }
+            Transcript(state = state, actions = actions, modifier = Modifier.weight(1f))
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) { player() }
+            Transcript(state = state, actions = actions, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun PlayerErrorNotice() {
+    Box(
+        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(Spacing.space1),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(color = VideoBackdrop, modifier = Modifier.fillMaxSize()) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(Spacing.lg)) {
+                Text(
+                    text = stringResource(R.string.video_body_player_error),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnHero,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(
+    state: VideoWatchUiState,
+    onPlayPause: () -> Unit,
+    actions: VideoWatchActions,
+) {
+    val hasLines = state.lines.isNotEmpty()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        ToeicIconButton(
+            onClick = actions.onReplayLine,
+            enabled = hasLines,
+            contentDescription = stringResource(R.string.video_cd_replay_line),
+        ) {
+            Icon(painter = painterResource(R.drawable.ic_rotate_ccw), contentDescription = null)
+        }
+        FilledIconButton(
+            onClick = onPlayPause,
+            enabled = state.playerErrorCode == null,
+            modifier = Modifier.size(Spacing.xxl),
+        ) {
+            Icon(
+                painter =
+                    painterResource(
+                        if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                    ),
+                contentDescription =
+                    stringResource(
+                        if (state.isPlaying) R.string.video_cd_pause else R.string.video_cd_play,
+                    ),
+            )
+        }
+        ToeicIconButton(
+            onClick = actions.onNextLine,
+            enabled = hasLines,
+            contentDescription = stringResource(R.string.video_cd_next_line),
+        ) {
+            Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+        }
+        Box(modifier = Modifier.weight(1f))
+        if (state.hasTranslation) {
+            ToeicFilterChip(
+                text = stringResource(R.string.video_action_translation),
+                selected = state.showTranslation,
+                onClick = actions.onToggleTranslation,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Transcript(
+    state: VideoWatchUiState,
+    actions: VideoWatchActions,
+    modifier: Modifier = Modifier,
+) {
+    when (val subtitles = state.subtitles) {
+        SubtitleLoad.Loading ->
+            TranscriptNotice(
+                stringResource(R.string.video_label_loading_subs),
+                modifier,
+            )
+        SubtitleLoad.Preparing ->
+            TranscriptNotice(
+                stringResource(R.string.video_label_preparing),
+                modifier,
+            )
+        is SubtitleLoad.Failed ->
+            ErrorState(
+                error = subtitles.error,
+                onRetry = actions.onRetrySubtitles.takeUnless { subtitles.error.isVideoGone() },
+                title = stringResource(R.string.video_title_subs_error),
+                body = subtitles.error.videoMessage(),
+                fullScreen = false,
+                modifier = modifier.padding(Spacing.md),
+            )
+        SubtitleLoad.Ready -> TranscriptList(state, actions, modifier)
+    }
+}
+
+@Composable
+private fun TranscriptNotice(
+    text: String,
+    modifier: Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(Spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.smd, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.Top,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(Dimens.iconSm),
+            strokeWidth = Dimens.strokeThin,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun TranscriptList(
+    state: VideoWatchUiState,
+    actions: VideoWatchActions,
+    modifier: Modifier,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.activeIndex) {
+        if (state.activeIndex >= 0 && !listState.isScrollInProgress) {
+            listState.animateScrollToItem(
+                (state.activeIndex - ACTIVE_LINE_OFFSET_ROWS).coerceAtLeast(0),
+            )
+        }
+    }
+    val linkStyles = TextLinkStyles(style = SpanStyle(color = OceanicInk))
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxWidth().testTag(TestTags.VIDEO_TRANSCRIPT),
+        contentPadding = PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        item(key = "label") {
+            Text(
+                text = stringResource(R.string.video_label_transcript),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        itemsIndexed(state.lines, key = { _, line -> line.index }) { index, line ->
+            TranscriptRow(
+                line = line,
+                active = index == state.activeIndex,
+                showTranslation = state.showTranslation,
+                linkStyles = linkStyles,
+                onClick = { actions.onLineClick(index) },
+                onWordClick = actions.onWordClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TranscriptRow(
+    line: TranscriptLine,
+    active: Boolean,
+    showTranslation: Boolean,
+    linkStyles: TextLinkStyles,
+    onClick: () -> Unit,
+    onWordClick: (String) -> Unit,
+) {
+    val text = remember(line.text, linkStyles) { line.linkedText(linkStyles, onWordClick) }
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.small,
+        color = if (active) PearlPaper else QuietFill,
+        border = BorderStroke(Dimens.borderHairline, if (active) PrimaryBorder else CardBorder),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                color = OceanicInk,
+            )
+            if (showTranslation && line.translation != null) {
+                Text(
+                    text = line.translation,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSoft,
+                )
+            }
+        }
+    }
+}
+
+/** Every word is its own link to the word card; the spaces between them stay plain. */
+private fun TranscriptLine.linkedText(
+    styles: TextLinkStyles,
+    onWordClick: (String) -> Unit,
+): AnnotatedString =
+    buildAnnotatedString {
+        words.forEachIndexed { position, word ->
+            if (position > 0) append(' ')
+            withLink(
+                LinkAnnotation.Clickable(tag = word, styles = styles) {
+                    onWordClick(word)
+                },
+            ) { append(word) }
+        }
+    }
+
+/** The video itself cannot be shown (no English subtitles, removed): retrying will not help. */
+private fun AppError.isVideoGone(): Boolean =
+    this is AppError.Server && (code == CODE_NO_ENGLISH || code == CODE_VIDEO_UNAVAILABLE)
+
+@Composable
+private fun AppError.videoMessage(): String? =
+    when ((this as? AppError.Server)?.code) {
+        CODE_NO_ENGLISH -> stringResource(R.string.video_body_no_english)
+        CODE_VIDEO_UNAVAILABLE -> stringResource(R.string.video_body_unavailable)
+        CODE_SUBTITLES_TIMEOUT -> stringResource(R.string.video_body_subs_timeout)
+        else -> null
+    }
+
+private val PreviewVideo =
+    OpenedVideo(
+        "abcdefghijk",
+        "How to order coffee like a local",
+        245,
+        "en",
+        emptyList(),
+        emptyList(),
+    )
+
+private val PreviewLines =
+    listOf(
+        TranscriptLine(
+            0,
+            0.0,
+            2.5,
+            "Hi everyone, welcome back to the channel.",
+            "Chào mọi người, chào mừng trở lại kênh.",
+        ),
+        TranscriptLine(
+            1,
+            2.5,
+            5.0,
+            "Today we are going to order coffee.",
+            "Hôm nay chúng ta sẽ gọi cà phê.",
+        ),
+        TranscriptLine(
+            2,
+            5.0,
+            8.0,
+            "Could I get a large latte, please?",
+            "Cho tôi một ly latte lớn nhé?",
+        ),
+    )
+
+@Composable
+private fun PreviewPlayer() {
+    Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+        Surface(color = VideoBackdrop, modifier = Modifier.fillMaxSize()) {}
+    }
+}
+
+@Preview(
+    name = "Reader · phone",
+    widthDp = 390,
+    heightDp = 820,
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+)
+@Composable
+private fun VideoWatchPreview() {
+    ToeicSpaceTheme {
+        VideoWatchScreen(
+            state =
+                VideoWatchUiState(
+                    title = PreviewVideo.title,
+                    video = VideoLoad.Ready(PreviewVideo, 0),
+                    subtitles = SubtitleLoad.Ready,
+                    lines = PreviewLines,
+                    activeIndex = 1,
+                    hasTranslation = true,
+                ),
+            actions = VideoWatchActions(),
+            playerContent = { _, _, _ -> PreviewPlayer() },
+        )
+    }
+}
+
+@Preview(
+    name = "Reader · preparing",
+    widthDp = 390,
+    heightDp = 820,
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+)
+@Composable
+private fun VideoWatchPreparingPreview() {
+    ToeicSpaceTheme {
+        VideoWatchScreen(
+            state =
+                VideoWatchUiState(
+                    video = VideoLoad.Ready(PreviewVideo, 0),
+                    subtitles = SubtitleLoad.Preparing,
+                ),
+            actions = VideoWatchActions(),
+            playerContent = { _, _, _ -> PreviewPlayer() },
+        )
+    }
+}
+
+@Preview(
+    name = "Reader · guest",
+    widthDp = 390,
+    heightDp = 820,
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+)
+@Composable
+private fun VideoWatchGuestPreview() {
+    ToeicSpaceTheme {
+        VideoWatchScreen(
+            state = VideoWatchUiState(video = VideoLoad.SignInRequired),
+            actions = VideoWatchActions(),
+        )
+    }
+}
+
+@Preview(
+    name = "Reader · no English",
+    widthDp = 390,
+    heightDp = 820,
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+)
+@Composable
+private fun VideoWatchNoEnglishPreview() {
+    ToeicSpaceTheme {
+        VideoWatchScreen(
+            state =
+                VideoWatchUiState(
+                    video = VideoLoad.Failed(AppError.Server(CODE_NO_ENGLISH, 404)),
+                ),
+            actions = VideoWatchActions(),
+        )
+    }
+}
