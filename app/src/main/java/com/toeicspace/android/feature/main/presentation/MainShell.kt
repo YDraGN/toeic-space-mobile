@@ -91,6 +91,7 @@ internal fun MainRoute(
     exam: ExamEntry = ExamEntry(),
     onNavigateToGrammar: () -> Unit = {},
     onNavigateToNews: () -> Unit = {},
+    onNavigateToVideo: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,6 +122,7 @@ internal fun MainRoute(
                 onGrammarClick = onNavigateToGrammar,
                 modifier = modifier,
                 onNewsClick = onNavigateToNews,
+                onVideoClick = onNavigateToVideo,
             )
         // The session is read from local storage, so this lasts a frame or two.
         else -> Box(modifier = modifier.fillMaxSize().oceanBackground())
@@ -154,6 +156,7 @@ internal fun MainShell(
     exam: ExamEntry = ExamEntry(),
     onGrammarClick: () -> Unit = {},
     onNewsClick: () -> Unit = {},
+    onVideoClick: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -296,6 +299,7 @@ internal fun MainShell(
                         snackbarHostState = snackbarHostState,
                         modifier = Modifier.fillMaxSize(),
                         onNewsClick = onNewsClick,
+                        onVideoClick = onVideoClick,
                     )
                 }
             }
@@ -344,6 +348,7 @@ private fun MainTabsNavHost(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     onNewsClick: () -> Unit = {},
+    onVideoClick: () -> Unit = {},
 ) {
     NavHost(
         navController = navController,
@@ -380,6 +385,7 @@ private fun MainTabsNavHost(
                             onExamClick = exam.onHomeClick,
                             onGrammarClick = onGrammarClick,
                             onNewsClick = onNewsClick,
+                            onVideoClick = onVideoClick,
                         ),
                 )
             }

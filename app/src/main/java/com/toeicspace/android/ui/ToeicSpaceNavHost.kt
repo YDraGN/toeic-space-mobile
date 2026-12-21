@@ -49,6 +49,9 @@ import com.toeicspace.android.feature.profile.navigation.accountInfoScreen
 import com.toeicspace.android.feature.profile.navigation.navigateToAccountInfo
 import com.toeicspace.android.feature.splash.navigation.SplashDestination
 import com.toeicspace.android.feature.splash.navigation.splashScreen
+import com.toeicspace.android.feature.video.navigation.navigateToVideoCatalog
+import com.toeicspace.android.feature.video.navigation.navigateToVideoWatch
+import com.toeicspace.android.feature.video.navigation.videoScreens
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToFlashcards
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToReviewSession
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToVocabularySet
@@ -130,6 +133,7 @@ fun ToeicSpaceNavHost(
             exam = navController.examEntry(),
             onNavigateToGrammar = { navController.navigateToGrammarRoadmap() },
             onNavigateToNews = { navController.navigateToNewsList() },
+            onNavigateToVideo = { navController.navigateToVideoCatalog() },
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(
@@ -197,6 +201,13 @@ fun ToeicSpaceNavHost(
             onBack = { navController.popBackStack() },
             onArticleClick = { navController.navigateToNewsArticle(it) },
             onSignInClick = { navController.navigateToSignIn() },
+        )
+        // --- Bilingual video (VIDEO) ---
+        videoScreens(
+            onBack = { navController.popBackStack() },
+            onVideoClick = { videoId, title -> navController.navigateToVideoWatch(videoId, title) },
+            onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
         )
         changePasswordScreen(
             onBack = { navController.popBackStack() },
