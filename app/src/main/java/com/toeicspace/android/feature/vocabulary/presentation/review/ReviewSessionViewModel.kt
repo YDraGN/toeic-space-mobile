@@ -84,6 +84,8 @@ class ReviewSessionViewModel
                 ?.let { name -> ReviewSource.entries.firstOrNull { it.name == name } }
                 ?: ReviewSource.DUE
 
+        private val folderId: String? = savedStateHandle[ReviewSessionDestination.ARG_FOLDER_ID]
+
         private val _uiState = MutableStateFlow(ReviewSessionUiState(source = initialSource))
         val uiState: StateFlow<ReviewSessionUiState> = _uiState.asStateFlow()
 
@@ -172,7 +174,7 @@ class ReviewSessionViewModel
             val source = _uiState.value.source
             _uiState.update { it.copy(isLoading = true, error = null, isEmpty = false) }
             viewModelScope.launch {
-                when (val result = repository.startSession(source, wordIds)) {
+                when (val result = startSession(source)) {
                     is AppResult.Success -> {
                         _uiState.update { it.copy(isLoading = false, session = result.data) }
                         // Every card was answered before the learner left: go straight to the result.
@@ -192,6 +194,13 @@ class ReviewSessionViewModel
                 }
             }
         }
+
+        private suspend fun startSession(source: ReviewSource) =
+            repository.startSession(
+                source = source,
+                wordIds = wordIds,
+                folderId = folderId.takeIf { source == ReviewSource.FOLDER },
+            )
 
         private fun complete() {
             val session = _uiState.value.session ?: return

@@ -108,11 +108,13 @@ internal class ReviewRepositoryImpl
         override suspend fun startSession(
             source: ReviewSource,
             wordIds: List<String>,
+            folderId: String?,
         ): AppResult<ReviewSession> {
             val saved =
                 readSnapshot()?.takeIf {
                     source != ReviewSource.WORDS &&
-                        it.source == source.name
+                        it.source == source.name &&
+                        it.folderId == folderId
                 }
             if (saved != null) {
                 // The server only knows this session up to the answers it has received.
@@ -128,6 +130,8 @@ internal class ReviewRepositoryImpl
                     due = true.takeIf { source == ReviewSource.DUE },
                     limit = DUE_LIMIT.takeIf { source == ReviewSource.DUE },
                     mistakes = true.takeIf { source == ReviewSource.MISTAKES },
+                    library = true.takeIf { source == ReviewSource.LIBRARY },
+                    folderId = folderId.takeIf { source == ReviewSource.FOLDER },
                     wordIds =
                         wordIds
                             .take(
@@ -146,6 +150,7 @@ internal class ReviewRepositoryImpl
                         ?.takeIf {
                             started.error.isConnectivity &&
                                 it.source == source.name &&
+                                it.folderId == folderId &&
                                 source != ReviewSource.WORDS
                         }?.let { AppResult.Success(it.toDomain()) }
                         ?: started
@@ -288,6 +293,10 @@ internal class ReviewRepositoryImpl
                 ReviewSnapshot(
                     sessionId = session.id,
                     source = session.source.toReviewSource().name,
+                    folderId =
+                        session.source.id.takeIf {
+                            session.source.toReviewSource() == ReviewSource.FOLDER
+                        },
                     queue = session.items.map { it.word.id },
                     position = session.position,
                     results = session.results.associate { it.wordId to it.grade },

@@ -12,6 +12,7 @@ import com.toeicspace.android.feature.vocabulary.navigation.VocabularySetDestina
 import com.toeicspace.android.feature.vocabulary.presentation.flashcard.FlashcardViewModel
 import com.toeicspace.android.feature.vocabulary.presentation.set.VocabularySetViewModel
 import com.toeicspace.android.testing.FakeFlashcardMarkRepository
+import com.toeicspace.android.testing.FakeLibraryRepository
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.FakeVocabularyRepository
 import com.toeicspace.android.testing.MainDispatcherRule
@@ -183,15 +184,23 @@ class FlashcardViewModelTest {
         assertTrue(viewModel.uiState.value.fromCache)
     }
 
+    private fun setViewModel(handle: SavedStateHandle) =
+        VocabularySetViewModel(
+            handle,
+            repository,
+            FakeLibraryRepository(),
+            FakeSessionRepository(isGuest = true),
+        )
+
     @Test
     fun `set detail shows its words and reports a missing set as not found`() {
         val handle = SavedStateHandle(mapOf(VocabularySetDestination.ARG_SET_ID to "set1"))
-        val loaded = VocabularySetViewModel(handle, repository).uiState.value
+        val loaded = setViewModel(handle).uiState.value
         assertEquals(3, loaded.set?.words?.size)
 
         repository.set =
             AppResult.Failure(AppError.Server(code = "VOCABULARY_SET_NOT_FOUND", status = 404))
-        val missing = VocabularySetViewModel(handle, repository).uiState.value
+        val missing = setViewModel(handle).uiState.value
         assertTrue(missing.isNotFound)
     }
 }

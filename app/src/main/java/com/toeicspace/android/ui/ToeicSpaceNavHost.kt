@@ -52,7 +52,10 @@ import com.toeicspace.android.feature.splash.navigation.splashScreen
 import com.toeicspace.android.feature.video.navigation.navigateToVideoCatalog
 import com.toeicspace.android.feature.video.navigation.navigateToVideoWatch
 import com.toeicspace.android.feature.video.navigation.videoScreens
+import com.toeicspace.android.feature.vocabulary.navigation.libraryScreens
+import com.toeicspace.android.feature.vocabulary.navigation.navigateToAddWord
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToFlashcards
+import com.toeicspace.android.feature.vocabulary.navigation.navigateToLibrary
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToReviewSession
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToVocabularySet
 import com.toeicspace.android.feature.vocabulary.navigation.reviewSessionScreen
@@ -134,6 +137,7 @@ fun ToeicSpaceNavHost(
             onNavigateToGrammar = { navController.navigateToGrammarRoadmap() },
             onNavigateToNews = { navController.navigateToNewsList() },
             onNavigateToVideo = { navController.navigateToVideoCatalog() },
+            onNavigateToLibrary = { navController.navigateToLibrary() },
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(
@@ -145,6 +149,15 @@ fun ToeicSpaceNavHost(
                 navController.navigateToFlashcards(setId, startIndex)
             },
             onOpenSet = { navController.navigateToVocabularySet(it) },
+        )
+        libraryScreens(
+            onBack = { navController.popBackStack() },
+            onAddWord = { navController.navigateToAddWord(it) },
+            onStartReview = { source, folderId ->
+                navController.navigateToReviewSession(source, folderId)
+            },
+            onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
         )
         reviewSessionScreen(
             onBack = { navController.popBackStack() },

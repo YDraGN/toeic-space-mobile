@@ -58,6 +58,8 @@ object TestTags {
     const val VOCAB_FLASHCARD_NEXT = "vocab_flashcard_next"
     const val VOCAB_REVIEW_START = "vocab_review_start"
     const val VOCAB_REVIEW_OPTION = "vocab_review_option"
+    const val LIBRARY_WORD = "library_word"
+    const val LIBRARY_SAVE = "library_save"
     const val VIDEO_PLAYER = "video_player"
     const val VIDEO_TRANSCRIPT = "video_transcript"
     const val VIDEO_CARD = "video_card"

@@ -12,10 +12,12 @@ enum class ReviewGrade {
     val isRemembered: Boolean get() = this == GOOD || this == EASY
 }
 
-/** What a review session studies: today's due words, pending mistakes or a given word list. */
+/** What a review session studies: today's due words, mistakes, saved words or a word list. */
 enum class ReviewSource {
     DUE,
     MISTAKES,
+    LIBRARY,
+    FOLDER,
     WORDS,
 }
 

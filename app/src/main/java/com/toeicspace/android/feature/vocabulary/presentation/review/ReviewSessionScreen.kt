@@ -207,6 +207,7 @@ private fun ReviewSource.titleRes(): Int =
     when (this) {
         ReviewSource.DUE -> R.string.vocab_title_review_due
         ReviewSource.MISTAKES -> R.string.vocab_title_review_mistakes
+        ReviewSource.LIBRARY, ReviewSource.FOLDER -> R.string.vocab_title_review_library
         ReviewSource.WORDS -> R.string.vocab_title_review_wrong_words
     }
 
