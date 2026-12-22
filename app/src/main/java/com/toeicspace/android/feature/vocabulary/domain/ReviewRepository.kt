@@ -18,12 +18,13 @@ interface ReviewRepository {
     /**
      * Resumes the open session of [source] (on the server, or on the device when it holds answers
      * the server has not seen yet), or starts a new one. [wordIds] is required for
-     * [ReviewSource.WORDS], which always starts fresh. Nothing to review fails with a 400
+     * [ReviewSource.WORDS], which always starts fresh, and [folderId] for [ReviewSource.FOLDER]. Nothing to review fails with a 400
      * `STUDY_SESSION_EMPTY` server error.
      */
     suspend fun startSession(
         source: ReviewSource,
         wordIds: List<String> = emptyList(),
+        folderId: String? = null,
     ): AppResult<ReviewSession>
 
     /** Records the answer to the current card on the device, then tries to send what is waiting. */

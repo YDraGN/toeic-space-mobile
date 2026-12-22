@@ -31,6 +31,23 @@ class ReviewSessionViewModelTest {
     private val repository = FakeReviewRepository()
     private val network = FakeNetworkMonitor()
 
+    @Test
+    fun `a folder review studies the folder it was opened for`() {
+        ReviewSessionViewModel(
+            SavedStateHandle(
+                mapOf(
+                    ReviewSessionDestination.ARG_SOURCE to ReviewSource.FOLDER.name,
+                    ReviewSessionDestination.ARG_FOLDER_ID to "f1",
+                ),
+            ),
+            repository,
+            network,
+        )
+
+        assertEquals(ReviewSource.FOLDER, repository.starts.single().first)
+        assertEquals(listOf<String?>("f1"), repository.folderIds)
+    }
+
     private fun viewModel(source: ReviewSource = ReviewSource.DUE) =
         ReviewSessionViewModel(
             savedStateHandle =

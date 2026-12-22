@@ -3,7 +3,9 @@ package com.toeicspace.android.feature.main.presentation
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -45,6 +47,7 @@ import com.toeicspace.android.core.ui.components.oceanBackground
 import com.toeicspace.android.core.ui.components.rememberComingSoonAction
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.exam.navigation.ExamEntry
 import com.toeicspace.android.feature.explore.presentation.ExploreTab
 import com.toeicspace.android.feature.home.presentation.HomeTab
@@ -63,6 +66,7 @@ import com.toeicspace.android.feature.practice.presentation.practiceGames
 import com.toeicspace.android.feature.profile.presentation.ProfileTab
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.presentation.home.VocabularyTab
+import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryEntryCard
 import com.toeicspace.android.feature.vocabulary.presentation.review.ReviewDueCard
 
 /** Content stays readable on wide screens; past this it is centered with sea on both sides. */
@@ -92,6 +96,7 @@ internal fun MainRoute(
     onNavigateToGrammar: () -> Unit = {},
     onNavigateToNews: () -> Unit = {},
     onNavigateToVideo: () -> Unit = {},
+    onNavigateToLibrary: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,6 +128,7 @@ internal fun MainRoute(
                 modifier = modifier,
                 onNewsClick = onNavigateToNews,
                 onVideoClick = onNavigateToVideo,
+                onLibraryClick = onNavigateToLibrary,
             )
         // The session is read from local storage, so this lasts a frame or two.
         else -> Box(modifier = modifier.fillMaxSize().oceanBackground())
@@ -157,6 +163,7 @@ internal fun MainShell(
     onGrammarClick: () -> Unit = {},
     onNewsClick: () -> Unit = {},
     onVideoClick: () -> Unit = {},
+    onLibraryClick: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -300,6 +307,7 @@ internal fun MainShell(
                         modifier = Modifier.fillMaxSize(),
                         onNewsClick = onNewsClick,
                         onVideoClick = onVideoClick,
+                        onLibraryClick = onLibraryClick,
                     )
                 }
             }
@@ -349,6 +357,7 @@ private fun MainTabsNavHost(
     modifier: Modifier = Modifier,
     onNewsClick: () -> Unit = {},
     onVideoClick: () -> Unit = {},
+    onLibraryClick: () -> Unit = {},
 ) {
     NavHost(
         navController = navController,
@@ -395,12 +404,15 @@ private fun MainTabsNavHost(
             VocabularyTab(
                 onSetClick = onVocabularySetClick,
                 header = { windowWidth ->
-                    ReviewDueCard(
-                        windowWidth = windowWidth,
-                        onStartReview = onStartReview,
-                        onSignInClick = onSignInClick,
-                        onSignUpClick = onSignUpClick,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+                        ReviewDueCard(
+                            windowWidth = windowWidth,
+                            onStartReview = onStartReview,
+                            onSignInClick = onSignInClick,
+                            onSignUpClick = onSignUpClick,
+                        )
+                        LibraryEntryCard(onClick = onLibraryClick)
+                    }
                 },
             )
         }
