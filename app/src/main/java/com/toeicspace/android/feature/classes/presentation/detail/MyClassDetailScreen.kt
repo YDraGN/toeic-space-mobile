@@ -64,6 +64,7 @@ import com.toeicspace.android.feature.classes.domain.MeetState
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
+import com.toeicspace.android.feature.classes.presentation.assignment.AssignmentsEntryCard
 import com.toeicspace.android.feature.classes.presentation.components.AttendanceCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassCodeText
 import com.toeicspace.android.feature.classes.presentation.components.ClassMascot
@@ -94,6 +95,7 @@ data class MyClassDetailActions(
     val onBackClick: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onAssignmentsClick: () -> Unit = {},
     // region Class sessions (SESSIONS)
     val onRetrySessions: () -> Unit = {},
     val onSessionClick: (sessionId: String) -> Unit = {},
@@ -106,6 +108,7 @@ data class MyClassDetailActions(
 @Composable
 internal fun MyClassDetailRoute(
     onBackClick: () -> Unit,
+    onAssignmentsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyClassDetailViewModel = hiltViewModel(),
 ) {
@@ -131,6 +134,7 @@ internal fun MyClassDetailRoute(
                 onBackClick = onBackClick,
                 onRefresh = viewModel::onRefresh,
                 onRetry = viewModel::onRetry,
+                onAssignmentsClick = onAssignmentsClick,
                 onRetrySessions = viewModel::onRetrySessions,
                 onSessionClick = viewModel::onSessionClick,
                 onTogglePastSessions = viewModel::onTogglePastSessions,
@@ -241,6 +245,7 @@ private fun SinglePaneContent(
     ) {
         staleBanner(state = state, onRetry = actions.onRetry)
         item(key = "hero") { HeroCard(studentClass = studentClass) }
+        item(key = "assignments") { AssignmentsEntryCard(onClick = actions.onAssignmentsClick) }
         sessionItems(state = state, actions = actions)
         attendanceItem(state = state)
         item(key = "facts") { FactsSection(studentClass = studentClass) }
@@ -266,6 +271,9 @@ private fun TwoPaneContent(
         ) {
             staleBanner(state = state, onRetry = actions.onRetry)
             item(key = "hero") { HeroCard(studentClass = studentClass) }
+            item(key = "assignments") {
+                AssignmentsEntryCard(onClick = actions.onAssignmentsClick)
+            }
             sessionItems(state = state, actions = actions)
         }
         LazyColumn(
