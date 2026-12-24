@@ -1,0 +1,500 @@
+package com.toeicspace.android.feature.classes.presentation.assignment
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.net.toUri
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.toeicspace.android.R
+import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.PillShape
+import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
+import com.toeicspace.android.feature.classes.domain.AssignmentFeedback
+import com.toeicspace.android.feature.classes.domain.AssignmentFile
+import com.toeicspace.android.feature.classes.domain.AssignmentKind
+import com.toeicspace.android.feature.classes.domain.AssignmentLimits
+import com.toeicspace.android.feature.classes.domain.ClassAssignment
+import com.toeicspace.android.feature.classes.domain.Submission
+import com.toeicspace.android.feature.classes.domain.SubmissionGrade
+import com.toeicspace.android.feature.classes.domain.SubmissionHistory
+import com.toeicspace.android.feature.classes.domain.SubmissionStatus
+import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
+import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
+import com.toeicspace.android.feature.classes.presentation.components.TonePill
+import com.toeicspace.android.feature.classes.presentation.components.classMessageRes
+import com.toeicspace.android.feature.classes.presentation.components.staleBannerError
+
+data class AssignmentDetailActions(
+    val onBackClick: () -> Unit = {},
+    val onRefresh: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onTakeAssessment: () -> Unit = {},
+    val onFileOpen: (fileId: String) -> Unit = {},
+    val onAddFileClick: () -> Unit = {},
+    val onUploadCancel: () -> Unit = {},
+    val onFileRemove: (fileId: String) -> Unit = {},
+    val onSubmitClick: () -> Unit = {},
+    val onSubmitConfirm: () -> Unit = {},
+    val onSubmitDismiss: () -> Unit = {},
+    val onMessageShown: () -> Unit = {},
+)
+
+@Composable
+internal fun AssignmentDetailRoute(
+    onBackClick: () -> Unit,
+    onOpenAttempt: (attemptId: String) -> Unit,
+    viewModel: AssignmentDetailViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val filePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.onFilePicked(uri.toString())
+        }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is AssignmentDetailEvent.OpenAttempt -> onOpenAttempt(event.attemptId)
+                is AssignmentDetailEvent.OpenUrl ->
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, event.url.toUri()))
+                    } catch (_: ActivityNotFoundException) {
+                        viewModel.onFileNotOpened()
+                    }
+            }
+        }
+    }
+    AssignmentDetailScreen(
+        state = state,
+        actions =
+            AssignmentDetailActions(
+                onBackClick = onBackClick,
+                onRefresh = viewModel::onRefresh,
+                onRetry = viewModel::onRetry,
+                onTakeAssessment = viewModel::onTakeAssessment,
+                onFileOpen = viewModel::onFileOpen,
+                onAddFileClick = {
+                    filePicker.launch(
+                        AssignmentLimits.MimeTypeByExtension.values
+                            .distinct()
+                            .toTypedArray(),
+                    )
+                },
+                onUploadCancel = viewModel::onUploadCancel,
+                onFileRemove = viewModel::onFileRemove,
+                onSubmitClick = viewModel::onSubmitClick,
+                onSubmitConfirm = viewModel::onSubmitConfirm,
+                onSubmitDismiss = viewModel::onSubmitDismiss,
+                onMessageShown = viewModel::onMessageShown,
+            ),
+    )
+}
+
+/** One assignment: what is asked and until when, then the test to take or the files to hand in. */
+@Composable
+internal fun AssignmentDetailScreen(
+    state: AssignmentDetailUiState,
+    actions: AssignmentDetailActions,
+    modifier: Modifier = Modifier,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val messageText = state.message?.let { stringResource(it.textRes()) }
+    LaunchedEffect(state.message) {
+        if (messageText == null) return@LaunchedEffect
+        snackbarHostState.showSnackbar(messageText)
+        actions.onMessageShown()
+    }
+    ClassesPageBackground(modifier = modifier) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                ClassesTopBar(
+                    title = stringResource(R.string.assignment_title_detail),
+                    onBackClick = actions.onBackClick,
+                )
+            },
+            bottomBar = { ActionBar(state = state, actions = actions) },
+        ) { innerPadding ->
+            AssignmentDetailBody(
+                state = state,
+                actions = actions,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+            )
+        }
+    }
+    if (state.isConfirmingSubmit) {
+        SubmitDialog(
+            fileCount =
+                state.history
+                    ?.pendingFiles
+                    ?.size ?: 0,
+            onConfirm = actions.onSubmitConfirm,
+            onDismiss = actions.onSubmitDismiss,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AssignmentDetailBody(
+    state: AssignmentDetailUiState,
+    actions: AssignmentDetailActions,
+    modifier: Modifier = Modifier,
+) {
+    val assignment = state.assignment
+    val error = state.error
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = actions.onRefresh,
+        modifier = modifier,
+    ) {
+        when {
+            assignment != null ->
+                AssignmentContent(assignment = assignment, state = state, actions = actions)
+            error != null && !state.isLoading ->
+                ErrorState(
+                    error = error,
+                    onRetry = actions.onRetry.takeUnless { state.isNotFound },
+                    title = stringResource(R.string.assignment_title_error),
+                    body =
+                        stringResource(
+                            if (state.isNotFound) {
+                                R.string.assignment_error_not_found
+                            } else {
+                                error.classMessageRes()
+                            },
+                        ),
+                )
+            else -> LoadingState(message = stringResource(R.string.assignment_label_loading))
+        }
+    }
+}
+
+@Composable
+private fun AssignmentContent(
+    assignment: ClassAssignment,
+    state: AssignmentDetailUiState,
+    actions: AssignmentDetailActions,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .widthIn(max = AssignmentMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            (state.error ?: state.workError)?.let {
+                OfflineBanner(error = it.staleBannerError, onRetry = actions.onRetry)
+            }
+            SummaryCard(assignment = assignment, state = state)
+            InstructionsCard(assignment = assignment, state = state, actions = actions)
+            if (assignment.kind == AssignmentKind.FILE) {
+                state.history?.let { history ->
+                    PendingFilesCard(history = history, state = state, actions = actions)
+                    SubmissionsCard(history = history, state = state, actions = actions)
+                }
+            } else {
+                state.attempts?.let { AttemptsCard(attempts = it, state = state) }
+                FeedbackCard(feedback = state.feedback)
+            }
+            if (state.history == null && state.attempts == null && state.workError == null) {
+                LoadingState(fullScreen = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(
+    assignment: ClassAssignment,
+    state: AssignmentDetailUiState,
+) {
+    val cardState = assignment.stateAt(state.now)
+    ToeicCard(modifier = Modifier.fillMaxWidth()) {
+        TonePill(text = stringResource(cardState.labelRes), tone = cardState.tone)
+        Text(
+            text = assignment.title,
+            style = AppTextStyles.CourseTitleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = assignment.formatText(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Fact(
+            label = stringResource(R.string.assignment_label_open_from),
+            value = assignment.availableFrom.momentText(),
+        )
+        Fact(
+            label = stringResource(R.string.assignment_label_due),
+            value =
+                assignment.dueAt?.momentText()
+                    ?: stringResource(R.string.assignment_value_no_due),
+        )
+        assignment.closeAt?.let {
+            Fact(
+                label = stringResource(R.string.assignment_label_close),
+                value = it.momentText(),
+            )
+        }
+        Fact(
+            label = stringResource(R.string.assignment_label_turns),
+            value =
+                assignment.maxAttempts?.let { stringResource(R.string.assignment_value_max, it) }
+                    ?: stringResource(R.string.assignment_value_unlimited),
+        )
+    }
+}
+
+@Composable
+private fun Fact(
+    label: String,
+    value: String,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(
+            text = label,
+            style = AppTextStyles.Caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun ActionBar(
+    state: AssignmentDetailUiState,
+    actions: AssignmentDetailActions,
+) {
+    val history = state.history
+    val attempts = state.attempts
+    val isFile = state.assignment?.kind == AssignmentKind.FILE
+    val isVisible =
+        state.assignment != null &&
+            if (isFile) history?.canSubmit == true else state.canTakeAssessment
+    if (!isVisible) return
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = Spacing.md, vertical = Spacing.smd),
+        contentAlignment = Alignment.Center,
+    ) {
+        PrimaryButton(
+            text =
+                stringResource(
+                    when {
+                        isFile -> R.string.assignment_action_submit
+                        attempts?.canResume == true -> R.string.assignment_action_resume
+                        (attempts?.used ?: 0) > 0 -> R.string.assignment_action_again
+                        else -> R.string.assignment_action_start
+                    },
+                ),
+            onClick = if (isFile) actions.onSubmitClick else actions.onTakeAssessment,
+            enabled = !state.isBusy && (!isFile || state.canSubmit),
+            isLoading = state.isSubmitting || state.isStarting,
+            shape = PillShape,
+            modifier =
+                Modifier
+                    .widthIn(max = AssignmentMaxWidth)
+                    .fillMaxWidth()
+                    .testTag(TestTags.ASSIGNMENT_ACTION),
+        )
+    }
+}
+
+@Composable
+private fun SubmitDialog(
+    fileCount: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.assignment_dialog_submit_title)) },
+        text = {
+            Text(
+                text = stringResource(R.string.assignment_dialog_submit_body, fileCount),
+                style = AppTextStyles.ReadingBody,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.assignment_action_submit))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.assignment_action_not_yet))
+            }
+        },
+    )
+}
+
+private val PreviewFiles =
+    listOf(
+        AssignmentFile("f1", "de-bai-email.pdf", 240_000),
+        AssignmentFile("f2", "bai-lam-ban-nhap.docx", 1_800_000),
+    )
+
+private val PreviewFileState =
+    AssignmentDetailUiState(
+        assignment = previewAssignment("a1", "Viết email xin nghỉ phép", AssignmentKind.FILE),
+        now = PreviewAssignmentNow,
+        isLoading = false,
+        attachments = PreviewFiles.take(1),
+        history =
+            SubmissionHistory(
+                maxAttempts = 3,
+                used = 1,
+                remaining = 2,
+                canSubmit = true,
+                canUpload = true,
+                status = SubmissionStatus.SUBMITTED,
+                versions =
+                    listOf(
+                        Submission(
+                            id = "v1",
+                            version = 1,
+                            submittedAt = PreviewAssignmentNow,
+                            isLate = false,
+                            files = PreviewFiles.takeLast(1),
+                            grade = SubmissionGrade(8.5, "Bố cục tốt, chú ý thì của động từ."),
+                        ),
+                    ),
+                pendingFiles = PreviewFiles.takeLast(1),
+                officialSubmissionId = "v1",
+                maxScore = 10.0,
+            ),
+    )
+
+private val PreviewTestState =
+    AssignmentDetailUiState(
+        assignment = previewAssignment("a2", "Luyện Part 5 tuần 3", AssignmentKind.PRACTICE_SET),
+        now = PreviewAssignmentNow,
+        isLoading = false,
+        attachments = emptyList(),
+        attempts =
+            AssignmentAttempts(
+                maxAttempts = 3,
+                used = 1,
+                remaining = 2,
+                activeAttemptId = "t1",
+                canResume = true,
+                canStart = false,
+            ),
+        feedback = AssignmentFeedback("Em làm tốt phần từ vựng.", PreviewAssignmentNow),
+    )
+
+@Preview(widthDp = 390, heightDp = 1300)
+@Composable
+private fun FileAssignmentPreview() {
+    ToeicSpaceTheme { AssignmentDetailScreen(PreviewFileState, AssignmentDetailActions()) }
+}
+
+@Preview(widthDp = 390, heightDp = 1300)
+@Composable
+private fun FileAssignmentUploadingPreview() {
+    ToeicSpaceTheme {
+        AssignmentDetailScreen(
+            PreviewFileState.copy(upload = UploadUiState("ghi-am-part-2.mp3", 0.4f)),
+            AssignmentDetailActions(),
+        )
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 900)
+@Composable
+private fun PracticeAssignmentPreview() {
+    ToeicSpaceTheme { AssignmentDetailScreen(PreviewTestState, AssignmentDetailActions()) }
+}
+
+@Preview(widthDp = 1000, heightDp = 800)
+@Composable
+private fun PracticeAssignmentTabletPreview() {
+    ToeicSpaceTheme {
+        AssignmentDetailScreen(
+            PreviewTestState.copy(error = AppError.Network),
+            AssignmentDetailActions(),
+        )
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 700)
+@Composable
+private fun AssignmentNotFoundPreview() {
+    ToeicSpaceTheme {
+        AssignmentDetailScreen(
+            AssignmentDetailUiState(
+                isLoading = false,
+                error = AppError.Server("ASSIGNMENT_NOT_FOUND", 404),
+            ),
+            AssignmentDetailActions(),
+        )
+    }
+}

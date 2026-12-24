@@ -16,6 +16,8 @@ import com.toeicspace.android.feature.auth.navigation.navigateToSignUp
 import com.toeicspace.android.feature.checkout.navigation.checkoutScreen
 import com.toeicspace.android.feature.checkout.navigation.navigateToCheckout
 import com.toeicspace.android.feature.classes.navigation.myClassesScreens
+import com.toeicspace.android.feature.classes.navigation.navigateToAssignment
+import com.toeicspace.android.feature.classes.navigation.navigateToClassAssignments
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClassDetail
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClasses
 import com.toeicspace.android.feature.course.navigation.courseDetailScreen
@@ -29,6 +31,7 @@ import com.toeicspace.android.feature.enrollment.navigation.myCoursesScreen
 import com.toeicspace.android.feature.enrollment.navigation.navigateToMyCourses
 import com.toeicspace.android.feature.exam.navigation.examEntry
 import com.toeicspace.android.feature.exam.navigation.examScreens
+import com.toeicspace.android.feature.exam.navigation.navigateToExamPlayer
 import com.toeicspace.android.feature.grammar.navigation.grammarScreens
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarMistakes
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarQuiz
@@ -208,6 +211,11 @@ fun ToeicSpaceNavHost(
         myClassesScreens(
             onBack = { navController.popBackStack() },
             onClassClick = { navController.navigateToMyClassDetail(it) },
+            onAssignmentsClick = { navController.navigateToClassAssignments(it) },
+            onAssignmentClick = { classId, assignmentId ->
+                navController.navigateToAssignment(classId, assignmentId)
+            },
+            onOpenAttempt = { navController.navigateToExamPlayer(it, forAssignment = true) },
         )
         // --- News reader (G-1) ---
         newsScreens(

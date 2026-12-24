@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
+import androidx.navigation.toRoute
 import com.toeicspace.android.feature.exam.presentation.detail.PracticeSetRoute
 import com.toeicspace.android.feature.exam.presentation.detail.TestDetailRoute
 import com.toeicspace.android.feature.exam.presentation.home.ExamHomeRoute
@@ -43,6 +44,8 @@ data class ExamSetDestination(
 data class ExamPlayerDestination(
     val attemptId: String,
     val review: Boolean = false,
+    /** Given by a class: taking it again starts from the assignment, not from the result. */
+    val forAssignment: Boolean = false,
 ) {
     companion object {
         const val ARG_ATTEMPT_ID = "attemptId"
@@ -53,9 +56,11 @@ data class ExamPlayerDestination(
 @Serializable
 data class ExamResultDestination(
     val attemptId: String,
+    val forAssignment: Boolean = false,
 ) {
     companion object {
         const val ARG_ATTEMPT_ID = "attemptId"
+        const val ARG_FOR_ASSIGNMENT = "forAssignment"
     }
 }
 
@@ -68,8 +73,10 @@ fun NavController.navigateToExamTest(testId: String) =
 
 fun NavController.navigateToExamSet(setId: String) = navigate(ExamSetDestination(setId), SingleTop)
 
-fun NavController.navigateToExamPlayer(attemptId: String) =
-    navigate(ExamPlayerDestination(attemptId), SingleTop)
+fun NavController.navigateToExamPlayer(
+    attemptId: String,
+    forAssignment: Boolean = false,
+) = navigate(ExamPlayerDestination(attemptId, forAssignment = forAssignment), SingleTop)
 
 fun NavController.navigateToExamReview(attemptId: String) =
     navigate(ExamPlayerDestination(attemptId, review = true), SingleTop)
@@ -78,11 +85,13 @@ fun NavController.navigateToExamResult(attemptId: String) =
     navigate(ExamResultDestination(attemptId), SingleTop)
 
 /** Submitted: the result replaces the exam paper, so Back does not reopen a finished attempt. */
-fun NavController.replaceExamPlayerWithResult(attemptId: String) =
-    navigate(ExamResultDestination(attemptId)) {
-        popUpTo<ExamPlayerDestination> { inclusive = true }
-        launchSingleTop = true
-    }
+fun NavController.replaceExamPlayerWithResult(
+    attemptId: String,
+    forAssignment: Boolean = false,
+) = navigate(ExamResultDestination(attemptId, forAssignment)) {
+    popUpTo<ExamPlayerDestination> { inclusive = true }
+    launchSingleTop = true
+}
 
 /** A retake from the result page replaces the result with the new attempt's paper. */
 fun NavController.replaceExamResultWithPlayer(attemptId: String) =
@@ -119,7 +128,7 @@ fun NavGraphBuilder.examScreens(
     composable<ExamTestDestination> {
         TestDetailRoute(
             onBackClick = onBack,
-            onOpenAttempt = navController::navigateToExamPlayer,
+            onOpenAttempt = { navController.navigateToExamPlayer(it) },
             onSignInClick = onSignInClick,
             onSignUpClick = onSignUpClick,
         )
@@ -127,15 +136,16 @@ fun NavGraphBuilder.examScreens(
     composable<ExamSetDestination> {
         PracticeSetRoute(
             onBackClick = onBack,
-            onOpenAttempt = navController::navigateToExamPlayer,
+            onOpenAttempt = { navController.navigateToExamPlayer(it) },
             onSignInClick = onSignInClick,
             onSignUpClick = onSignUpClick,
         )
     }
-    composable<ExamPlayerDestination> {
+    composable<ExamPlayerDestination> { entry ->
+        val forAssignment = entry.toRoute<ExamPlayerDestination>().forAssignment
         ExamPlayerRoute(
             onBackClick = onBack,
-            onFinished = navController::replaceExamPlayerWithResult,
+            onFinished = { navController.replaceExamPlayerWithResult(it, forAssignment) },
             onSignInClick = onSignInClick,
         )
     }

@@ -32,10 +32,14 @@ data class ExamResultUiState(
     val actionError: AppError? = null,
     /** One-shot: a new attempt to open in the player. */
     val openAttemptId: String? = null,
+    /** Given by a class: the server only starts it again from the assignment. */
+    val forAssignment: Boolean = false,
 ) {
     /** "Luyện lại câu sai" needs a wrong or skipped question. */
     val canRetakeWrong: Boolean
-        get() = result?.score?.counts()?.let { it.wrong + it.skipped > 0 } == true
+        get() =
+            !forAssignment &&
+                result?.score?.counts()?.let { it.wrong + it.skipped > 0 } == true
 }
 
 @HiltViewModel
@@ -48,7 +52,13 @@ class ExamResultViewModel
         private val attemptId: String =
             checkNotNull(savedStateHandle[ExamResultDestination.ARG_ATTEMPT_ID])
 
-        private val _uiState = MutableStateFlow(ExamResultUiState())
+        private val _uiState =
+            MutableStateFlow(
+                ExamResultUiState(
+                    forAssignment =
+                        savedStateHandle[ExamResultDestination.ARG_FOR_ASSIGNMENT] ?: false,
+                ),
+            )
         val uiState: StateFlow<ExamResultUiState> = _uiState.asStateFlow()
 
         init {
