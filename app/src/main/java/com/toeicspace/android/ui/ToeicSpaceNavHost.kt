@@ -2,6 +2,7 @@ package com.toeicspace.android.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -32,6 +33,7 @@ import com.toeicspace.android.feature.enrollment.navigation.navigateToMyCourses
 import com.toeicspace.android.feature.exam.navigation.examEntry
 import com.toeicspace.android.feature.exam.navigation.examScreens
 import com.toeicspace.android.feature.exam.navigation.navigateToExamPlayer
+import com.toeicspace.android.feature.exam.navigation.navigateToExamResult
 import com.toeicspace.android.feature.grammar.navigation.grammarScreens
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarMistakes
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarQuiz
@@ -45,6 +47,9 @@ import com.toeicspace.android.feature.main.navigation.returnToMainTab
 import com.toeicspace.android.feature.news.navigation.navigateToNewsArticle
 import com.toeicspace.android.feature.news.navigation.navigateToNewsList
 import com.toeicspace.android.feature.news.navigation.newsScreens
+import com.toeicspace.android.feature.notification.domain.NotificationTarget
+import com.toeicspace.android.feature.notification.navigation.navigateToNotifications
+import com.toeicspace.android.feature.notification.navigation.notificationsScreen
 import com.toeicspace.android.feature.onboarding.navigation.OnboardingDestination
 import com.toeicspace.android.feature.onboarding.navigation.navigateToOnboarding
 import com.toeicspace.android.feature.onboarding.navigation.onboardingScreen
@@ -63,6 +68,19 @@ import com.toeicspace.android.feature.vocabulary.navigation.navigateToReviewSess
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToVocabularySet
 import com.toeicspace.android.feature.vocabulary.navigation.reviewSessionScreen
 import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
+
+private fun NavController.openNotificationTarget(target: NotificationTarget) =
+    when (target) {
+        NotificationTarget.MyClasses -> navigateToMyClasses()
+        is NotificationTarget.ClassDetail -> navigateToMyClassDetail(target.classId)
+        is NotificationTarget.ClassAssignments -> navigateToClassAssignments(target.classId)
+        is NotificationTarget.Assignment ->
+            navigateToAssignment(target.classId, target.assignmentId)
+        is NotificationTarget.ExamResult -> navigateToExamResult(target.attemptId)
+        is NotificationTarget.Course -> navigateToCourseDetail(target.courseId)
+        NotificationTarget.MyCourses -> navigateToMyCourses()
+        NotificationTarget.Account -> navigateToAccountInfo()
+    }
 
 /**
  * Root navigation graph: Splash → Onboarding → Auth / Main shell (tabs) → Account info, Change
@@ -141,6 +159,11 @@ fun ToeicSpaceNavHost(
             onNavigateToNews = { navController.navigateToNewsList() },
             onNavigateToVideo = { navController.navigateToVideoCatalog() },
             onNavigateToLibrary = { navController.navigateToLibrary() },
+            onNavigateToNotifications = { navController.navigateToNotifications() },
+        )
+        notificationsScreen(
+            onBack = { navController.popBackStack() },
+            onOpenTarget = navController::openNotificationTarget,
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(

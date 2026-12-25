@@ -1410,4 +1410,21 @@
     <string name="assignment_error_no_viewer">Thiết bị không có ứng dụng để mở tệp này.</string>
     <string name="assignment_cd_open_file">Mở tệp %1$s</string>
     <string name="assignment_cd_remove_file">Bỏ tệp %1$s</string>
+
+    <!-- Notifications (NOTIFICATION) -->
+    <string name="notification_label_loading">Đang tải thông báo…</string>
+    <string name="notification_title_error">Chưa tải được thông báo</string>
+    <string name="notification_filter_all">Tất cả</string>
+    <string name="notification_filter_unread">Chưa đọc</string>
+    <string name="notification_action_mark_all">Đọc tất cả</string>
+    <string name="notification_error_mark_all">Chưa đánh dấu được. Vui lòng thử lại.</string>
+    <string name="notification_title_empty">Chưa có thông báo</string>
+    <string name="notification_body_empty">Tin về lớp học, bài tập và khoá học sẽ xuất hiện ở đây.</string>
+    <string name="notification_title_empty_unread">Bạn đã đọc hết thông báo</string>
+    <string name="notification_body_empty_unread">Thông báo mới sẽ xuất hiện ở đây.</string>
+    <string name="notification_value_now">Vừa xong</string>
+    <string name="notification_value_minutes">%1$d phút trước</string>
+    <string name="notification_value_hours">%1$d giờ trước</string>
+    <string name="notification_value_days">%1$d ngày trước</string>
+    <string name="notification_cd_bell_unread">Thông báo, %1$d chưa đọc</string>
 </resources>

@@ -62,6 +62,8 @@ object TestTags {
     const val LIBRARY_SAVE = "library_save"
     const val ASSIGNMENT_CARD = "assignment_card"
     const val ASSIGNMENT_ACTION = "assignment_action"
+    const val NOTIFICATION_CARD = "notification_card"
+    const val NOTIFICATION_MARK_ALL = "notification_mark_all"
     const val VIDEO_PLAYER = "video_player"
     const val VIDEO_TRANSCRIPT = "video_transcript"
     const val VIDEO_CARD = "video_card"
