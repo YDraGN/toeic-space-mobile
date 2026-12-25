@@ -62,6 +62,7 @@ fun NavGraphBuilder.mainScreen(
     onNavigateToNews: () -> Unit = {},
     onNavigateToVideo: () -> Unit = {},
     onNavigateToLibrary: () -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {},
 ) {
     composable<MainDestination> { entry ->
         val requestedTab by entry.savedStateHandle
@@ -87,6 +88,7 @@ fun NavGraphBuilder.mainScreen(
             onNavigateToNews = onNavigateToNews,
             onNavigateToVideo = onNavigateToVideo,
             onNavigateToLibrary = onNavigateToLibrary,
+            onNavigateToNotifications = onNavigateToNotifications,
         )
     }
 }

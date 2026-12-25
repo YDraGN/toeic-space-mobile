@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -61,6 +62,7 @@ import com.toeicspace.android.feature.main.navigation.navigateToTab
 import com.toeicspace.android.feature.main.navigation.route
 import com.toeicspace.android.feature.main.navigation.startTab
 import com.toeicspace.android.feature.main.navigation.toTab
+import com.toeicspace.android.feature.notification.presentation.NotificationBadgeViewModel
 import com.toeicspace.android.feature.practice.presentation.PracticeHub
 import com.toeicspace.android.feature.practice.presentation.practiceGames
 import com.toeicspace.android.feature.profile.presentation.ProfileTab
@@ -97,9 +99,16 @@ internal fun MainRoute(
     onNavigateToNews: () -> Unit = {},
     onNavigateToVideo: () -> Unit = {},
     onNavigateToLibrary: () -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel(),
+    badgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val unreadCount by badgeViewModel.unreadCount.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(badgeViewModel) {
+        badgeViewModel.onResume()
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(uiState) {
         if (uiState == MainUiState.SessionEnded) onSessionEnded()
@@ -129,6 +138,8 @@ internal fun MainRoute(
                 onNewsClick = onNavigateToNews,
                 onVideoClick = onNavigateToVideo,
                 onLibraryClick = onNavigateToLibrary,
+                onNotificationsClick = onNavigateToNotifications,
+                unreadCount = unreadCount,
             )
         // The session is read from local storage, so this lasts a frame or two.
         else -> Box(modifier = modifier.fillMaxSize().oceanBackground())
@@ -164,6 +175,8 @@ internal fun MainShell(
     onNewsClick: () -> Unit = {},
     onVideoClick: () -> Unit = {},
     onLibraryClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
+    unreadCount: Int = 0,
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -227,7 +240,8 @@ internal fun MainShell(
                 timeOfDay = state.timeOfDay,
                 onAvatarClick = { onTabSelected(BottomNavTab.PROFILE) },
                 onSearchClick = onComingSoon,
-                onNotificationsClick = onComingSoon,
+                onNotificationsClick = onNotificationsClick,
+                unreadCount = unreadCount,
                 onSignInClick = onSignInClick,
                 navigationMenu =
                     if (useRail) {
