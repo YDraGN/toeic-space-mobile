@@ -9,9 +9,11 @@ import com.toeicspace.android.feature.classes.presentation.assignment.Assignment
 import com.toeicspace.android.feature.classes.presentation.assignment.ClassAssignmentsRoute
 import com.toeicspace.android.feature.classes.presentation.detail.MyClassDetailRoute
 import com.toeicspace.android.feature.classes.presentation.list.MyClassesRoute
+import com.toeicspace.android.feature.classes.presentation.material.ClassMaterialsRoute
 import com.toeicspace.android.feature.classes.presentation.posts.ClassPostsRoute
 import com.toeicspace.android.feature.classes.presentation.posts.PostDetailRoute
 import com.toeicspace.android.feature.classes.presentation.posts.PostEditorRoute
+import com.toeicspace.android.feature.classes.presentation.result.ClassResultsRoute
 import kotlinx.serialization.Serializable
 
 /** The student's classes, full screen above the shell in the root graph. */
@@ -82,6 +84,28 @@ data class PostEditorDestination(
     }
 }
 
+/** The materials of one class: [classId], or the one that has [materialId]. */
+@Serializable
+data class ClassMaterialsDestination(
+    val classId: String? = null,
+    val materialId: String? = null,
+) {
+    companion object {
+        const val ARG_CLASS_ID = "classId"
+        const val ARG_MATERIAL_ID = "materialId"
+    }
+}
+
+/** The student's own results in one class. */
+@Serializable
+data class ClassResultsDestination(
+    val classId: String,
+) {
+    companion object {
+        const val ARG_CLASS_ID = "classId"
+    }
+}
+
 /** Tapping twice opens one copy, not a stack of them. */
 private val SingleTop = navOptions { launchSingleTop = true }
 
@@ -111,12 +135,24 @@ fun NavController.navigateToPostEditor(
     postId: String?,
 ) = navigate(PostEditorDestination(classId, postId), SingleTop)
 
+fun NavController.navigateToClassMaterials(classId: String) =
+    navigate(ClassMaterialsDestination(classId = classId), SingleTop)
+
+/** For a notification, which does not say which class the material belongs to. */
+fun NavController.navigateToMaterial(materialId: String) =
+    navigate(ClassMaterialsDestination(materialId = materialId), SingleTop)
+
+fun NavController.navigateToClassResults(classId: String) =
+    navigate(ClassResultsDestination(classId), SingleTop)
+
 fun NavGraphBuilder.myClassesScreens(
     onBack: () -> Unit,
     onClassClick: (classId: String) -> Unit,
     onPostsClick: (classId: String) -> Unit,
     onPostClick: (classId: String, postId: String) -> Unit,
     onEditPost: (classId: String, postId: String?) -> Unit,
+    onMaterialsClick: (classId: String) -> Unit,
+    onResultsClick: (classId: String) -> Unit,
     onAssignmentsClick: (classId: String) -> Unit,
     onAssignmentClick: (classId: String, assignmentId: String) -> Unit,
     onOpenAttempt: (attemptId: String) -> Unit,
@@ -129,6 +165,8 @@ fun NavGraphBuilder.myClassesScreens(
         MyClassDetailRoute(
             onBackClick = onBack,
             onPostsClick = { onPostsClick(classId) },
+            onMaterialsClick = { onMaterialsClick(classId) },
+            onResultsClick = { onResultsClick(classId) },
             onAssignmentsClick = { onAssignmentsClick(classId) },
         )
     }
@@ -149,6 +187,7 @@ fun NavGraphBuilder.myClassesScreens(
             onPostClick = { onPostClick(classId, it) },
             onWriteClick = { onEditPost(classId, null) },
             onAssignmentClick = { onAssignmentClick(classId, it) },
+            onMaterialsClick = { onMaterialsClick(classId) },
         )
     }
     composable<PostDetailDestination> { entry ->
@@ -157,9 +196,20 @@ fun NavGraphBuilder.myClassesScreens(
             onBackClick = onBack,
             onEditClick = { onEditPost(destination.classId, destination.postId) },
             onAssignmentClick = { onAssignmentClick(destination.classId, it) },
+            onMaterialsClick = { onMaterialsClick(destination.classId) },
         )
     }
     composable<PostEditorDestination> {
         PostEditorRoute(onClose = onBack)
+    }
+    composable<ClassMaterialsDestination> {
+        ClassMaterialsRoute(onBackClick = onBack)
+    }
+    composable<ClassResultsDestination> { entry ->
+        val classId = entry.toRoute<ClassResultsDestination>().classId
+        ClassResultsRoute(
+            onBackClick = onBack,
+            onAssignmentClick = { onAssignmentClick(classId, it) },
+        )
     }
 }

@@ -68,6 +68,7 @@ data class ClassPostsActions(
     val onPostClick: (postId: String) -> Unit = {},
     val onHeartClick: (postId: String) -> Unit = {},
     val onAssignmentClick: (assignmentId: String) -> Unit = {},
+    val onMaterialsClick: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
 )
@@ -78,6 +79,7 @@ internal fun ClassPostsRoute(
     onPostClick: (postId: String) -> Unit,
     onWriteClick: () -> Unit,
     onAssignmentClick: (assignmentId: String) -> Unit,
+    onMaterialsClick: () -> Unit,
     viewModel: ClassPostsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,6 +94,7 @@ internal fun ClassPostsRoute(
                 onPostClick = onPostClick,
                 onHeartClick = viewModel::onHeartClick,
                 onAssignmentClick = onAssignmentClick,
+                onMaterialsClick = onMaterialsClick,
                 onLoadMore = viewModel::onLoadMore,
                 onMessageShown = viewModel::onMessageShown,
             ),
@@ -274,6 +277,7 @@ private fun PostCard(
             )
         }
         AssignmentLink(post = post, onAssignmentClick = actions.onAssignmentClick)
+        MaterialsLink(post = post, onMaterialsClick = actions.onMaterialsClick)
         if (post.attachments.isNotEmpty()) FileCount(count = post.attachments.size)
         Row {
             HeartButton(post = post, onClick = { actions.onHeartClick(post.id) })

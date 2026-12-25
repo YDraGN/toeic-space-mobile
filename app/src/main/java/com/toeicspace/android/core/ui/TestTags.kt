@@ -62,6 +62,8 @@ object TestTags {
     const val LIBRARY_SAVE = "library_save"
     const val ASSIGNMENT_CARD = "assignment_card"
     const val ASSIGNMENT_ACTION = "assignment_action"
+    const val MATERIAL_CARD = "material_card"
+    const val RESULT_CARD = "result_card"
     const val POST_WRITE = "post_write"
     const val POST_REPLY_FIELD = "post_reply_field"
     const val POST_CONTENT_FIELD = "post_content_field"

@@ -1480,6 +1480,56 @@
     <string name="post_cd_delete">Xóa bài đăng</string>
     <string name="post_cd_send">Gửi phản hồi</string>
 
+    <!-- Class materials and results -->
+    <string name="material_title_list">Tài liệu</string>
+    <string name="material_body_entry">Tệp và liên kết giáo viên chia sẻ</string>
+    <string name="material_label_loading">Đang tải tài liệu…</string>
+    <string name="material_label_session">%1$s · %2$s</string>
+    <string name="material_title_error">Chưa tải được tài liệu</string>
+    <string name="material_title_empty">Lớp chưa có tài liệu</string>
+    <string name="material_title_empty_general">Lớp chưa có tài liệu chung</string>
+    <string name="material_title_empty_session">Chưa có tài liệu theo buổi học</string>
+    <string name="material_body_empty">Tài liệu giáo viên chia sẻ sẽ xuất hiện ở đây.</string>
+    <string name="material_scope_all">Tất cả</string>
+    <string name="material_scope_general">Tài liệu chung</string>
+    <string name="material_scope_session">Theo buổi</string>
+    <string name="material_kind_link">Liên kết</string>
+    <string name="material_kind_document">Tài liệu</string>
+    <string name="material_kind_image">Hình ảnh</string>
+    <string name="material_kind_audio">Âm thanh</string>
+    <string name="material_kind_video">Video</string>
+    <string name="material_error_gone">Tài liệu này không còn nữa, hoặc giáo viên đã thu hồi.</string>
+    <string name="material_cd_download">Tải xuống %1$s</string>
+    <string name="post_action_open_materials">Xem tài liệu lớp</string>
+    <string name="result_title">Kết quả</string>
+    <string name="result_body_entry">Điểm, tiến độ và lịch sử làm bài</string>
+    <string name="result_label_loading">Đang tải kết quả…</string>
+    <string name="result_title_error">Chưa tải được kết quả</string>
+    <string name="result_error_unavailable">Dịch vụ chấm điểm tạm thời gián đoạn. Bạn thử lại sau ít phút nhé.</string>
+    <string name="result_label_average">Điểm trung bình đã công bố</string>
+    <string name="result_label_completed">Bài đã làm</string>
+    <string name="result_label_overdue">%1$d bài quá hạn</string>
+    <string name="result_label_attendance">Chuyên cần</string>
+    <string name="result_label_submitted">Nộp %1$s · %2$d lượt</string>
+    <string name="result_body_no_score">Điểm sẽ hiện khi giáo viên công bố.</string>
+    <string name="result_body_scored">Tính trên %1$d bài đã có điểm</string>
+    <string name="result_section_trend">Điểm theo thời gian</string>
+    <string name="result_section_assignments">Kết quả từng bài</string>
+    <string name="result_section_history">Lịch sử làm bài (%1$d)</string>
+    <string name="result_status_not_started">Chưa làm</string>
+    <string name="result_status_completed">Hoàn thành</string>
+    <string name="result_status_pending">Chờ công bố</string>
+    <string name="result_value_none">Chưa có điểm</string>
+    <string name="result_value_percent">%1$s%%</string>
+    <string name="result_value_ratio">%1$s/%2$s</string>
+    <string name="result_value_toeic">%1$d/990</string>
+    <string name="result_value_correct">%1$d/%2$d câu</string>
+    <string name="result_value_minutes">%1$d phút</string>
+    <string name="result_value_hours">%1$d giờ %2$d phút</string>
+    <string name="result_action_all">Xem tất cả</string>
+    <string name="result_action_less">Thu gọn</string>
+    <string name="result_cd_trend_point">Ngày %1$s: %2$s</string>
+
     <!-- Notifications (NOTIFICATION) -->
     <string name="notification_label_loading">Đang tải thông báo…</string>
     <string name="notification_title_error">Chưa tải được thông báo</string>

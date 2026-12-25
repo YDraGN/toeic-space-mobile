@@ -2,15 +2,19 @@ package com.toeicspace.android.feature.classes.data
 
 import com.toeicspace.android.feature.classes.data.remote.AssignmentApiService
 import com.toeicspace.android.feature.classes.data.remote.AssignmentUploadApiService
+import com.toeicspace.android.feature.classes.data.remote.ClassLearningApiService
 import com.toeicspace.android.feature.classes.data.remote.ClassPostApiService
 import com.toeicspace.android.feature.classes.data.remote.ClassPostUploadApiService
 import com.toeicspace.android.feature.classes.data.remote.ClassroomApiService
 import com.toeicspace.android.feature.classes.data.repository.ClassAssignmentRepositoryImpl
+import com.toeicspace.android.feature.classes.data.repository.ClassLearningRepositoryImpl
 import com.toeicspace.android.feature.classes.data.repository.ClassPostRepositoryImpl
 import com.toeicspace.android.feature.classes.data.repository.ClassSessionRepositoryImpl
 import com.toeicspace.android.feature.classes.data.repository.StudentClassRepositoryImpl
 import com.toeicspace.android.feature.classes.domain.ClassAssignmentRepository
+import com.toeicspace.android.feature.classes.domain.ClassMaterialRepository
 import com.toeicspace.android.feature.classes.domain.ClassPostRepository
+import com.toeicspace.android.feature.classes.domain.ClassResultsRepository
 import com.toeicspace.android.feature.classes.domain.ClassSessionRepository
 import com.toeicspace.android.feature.classes.domain.StudentClassRepository
 import dagger.Binds
@@ -47,6 +51,16 @@ internal abstract class ClassesDataModule {
     @Binds
     @Singleton
     abstract fun bindClassPostRepository(impl: ClassPostRepositoryImpl): ClassPostRepository
+
+    @Binds
+    abstract fun bindClassMaterialRepository(
+        impl: ClassLearningRepositoryImpl,
+    ): ClassMaterialRepository
+
+    @Binds
+    abstract fun bindClassResultsRepository(
+        impl: ClassLearningRepositoryImpl,
+    ): ClassResultsRepository
 
     @Binds
     abstract fun bindAssignmentFileReader(impl: ContentFileReader): AssignmentFileReader
@@ -93,6 +107,11 @@ internal abstract class ClassesDataModule {
                         .readTimeout(UPLOAD_ANSWER_MINUTES, TimeUnit.MINUTES)
                         .build(),
                 ).build()
+
+        @Provides
+        @Singleton
+        fun provideClassLearningApiService(retrofit: Retrofit): ClassLearningApiService =
+            retrofit.create(ClassLearningApiService::class.java)
 
         @Provides
         @Singleton

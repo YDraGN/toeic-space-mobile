@@ -19,7 +19,10 @@ import com.toeicspace.android.feature.checkout.navigation.navigateToCheckout
 import com.toeicspace.android.feature.classes.navigation.myClassesScreens
 import com.toeicspace.android.feature.classes.navigation.navigateToAssignment
 import com.toeicspace.android.feature.classes.navigation.navigateToClassAssignments
+import com.toeicspace.android.feature.classes.navigation.navigateToClassMaterials
 import com.toeicspace.android.feature.classes.navigation.navigateToClassPosts
+import com.toeicspace.android.feature.classes.navigation.navigateToClassResults
+import com.toeicspace.android.feature.classes.navigation.navigateToMaterial
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClassDetail
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClasses
 import com.toeicspace.android.feature.classes.navigation.navigateToPost
@@ -80,6 +83,9 @@ private fun NavController.openNotificationTarget(target: NotificationTarget) =
         is NotificationTarget.Assignment ->
             navigateToAssignment(target.classId, target.assignmentId)
         is NotificationTarget.ClassPost -> navigateToPost(target.classId, target.postId)
+        is NotificationTarget.ClassMaterials -> navigateToClassMaterials(target.classId)
+        is NotificationTarget.Material -> navigateToMaterial(target.materialId)
+        is NotificationTarget.ClassResults -> navigateToClassResults(target.classId)
         is NotificationTarget.ExamResult -> navigateToExamResult(target.attemptId)
         is NotificationTarget.Course -> navigateToCourseDetail(target.courseId)
         NotificationTarget.MyCourses -> navigateToMyCourses()
@@ -243,6 +249,8 @@ fun ToeicSpaceNavHost(
             onEditPost = { classId, postId ->
                 navController.navigateToPostEditor(classId, postId)
             },
+            onMaterialsClick = { navController.navigateToClassMaterials(it) },
+            onResultsClick = { navController.navigateToClassResults(it) },
             onAssignmentsClick = { navController.navigateToClassAssignments(it) },
             onAssignmentClick = { classId, assignmentId ->
                 navController.navigateToAssignment(classId, assignmentId)

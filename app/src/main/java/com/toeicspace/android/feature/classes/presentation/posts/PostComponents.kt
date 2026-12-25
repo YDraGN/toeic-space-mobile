@@ -189,6 +189,18 @@ internal fun AssignmentLink(
     }
 }
 
+/** The way from a post about a new material to the materials of the class. */
+@Composable
+internal fun MaterialsLink(
+    post: ClassPost,
+    onMaterialsClick: () -> Unit,
+) {
+    if (post.type != PostType.MATERIAL) return
+    TextButton(onClick = onMaterialsClick) {
+        Text(stringResource(R.string.post_action_open_materials))
+    }
+}
+
 @Composable
 internal fun HeartButton(
     post: ClassPost,
