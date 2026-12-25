@@ -71,5 +71,6 @@ object TestTags {
     const val NOTIFICATION_MARK_ALL = "notification_mark_all"
     const val VIDEO_PLAYER = "video_player"
     const val VIDEO_TRANSCRIPT = "video_transcript"
+    const val VIDEO_EXERCISE = "video_exercise"
     const val VIDEO_CARD = "video_card"
 }

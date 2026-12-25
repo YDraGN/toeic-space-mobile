@@ -9,6 +9,8 @@ const val VIETNAMESE_CODE = "vi"
 private const val PAIR_TOLERANCE_SECONDS = 1.0
 
 private val Whitespace = Regex("\\s+")
+private val SpeakerMark = Regex("^(?:>+|(?:&gt;)+)$")
+private const val LEADING_PUNCTUATION = ".,;:!?-–—…>»·•"
 
 /** One transcript row: the English line and, when there is one, its Vietnamese translation. */
 data class TranscriptLine(
@@ -53,11 +55,20 @@ fun OpenedVideo.sourceLanguage(): String? {
         ?: codes.first()
 }
 
-/** Line breaks and runs of spaces become one space; blank cues are dropped. */
+/**
+ * Line breaks and runs of spaces become one space. Speaker marks (">>"), stray leading punctuation and cues
+ * without a word are dropped, same as the web and the server.
+ */
 internal fun List<SubtitleCue>.cleaned(): List<SubtitleCue> =
     mapNotNull { cue ->
-        val text = cue.text.replace(Whitespace, " ").trim()
-        if (text.isEmpty()) null else cue.copy(text = text)
+        val text =
+            cue.text
+                .split(Whitespace)
+                .filterNot { SpeakerMark.matches(it) }
+                .joinToString(" ")
+                .trimStart { it == ' ' || it in LEADING_PUNCTUATION }
+                .trimEnd()
+        if (text.none { it.isLetterOrDigit() }) null else cue.copy(text = text)
     }
 
 /**

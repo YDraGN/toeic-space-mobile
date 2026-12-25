@@ -7,6 +7,8 @@ import com.toeicspace.android.feature.video.domain.SubtitleFetch
 import com.toeicspace.android.feature.video.domain.WatchProgress
 import com.toeicspace.android.feature.video.navigation.VideoWatchDestination
 import com.toeicspace.android.feature.video.presentation.watch.CODE_SUBTITLES_TIMEOUT
+import com.toeicspace.android.feature.video.presentation.watch.PlayerCue
+import com.toeicspace.android.feature.video.presentation.watch.ReaderMode
 import com.toeicspace.android.feature.video.presentation.watch.SUBTITLES_MAX_WAIT_MILLIS
 import com.toeicspace.android.feature.video.presentation.watch.SubtitleLoad
 import com.toeicspace.android.feature.video.presentation.watch.VideoLoad
@@ -22,6 +24,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -190,5 +193,81 @@ class VideoWatchViewModelTest {
 
             viewModel.onWordCardDismiss()
             assertNull(viewModel.uiState.value.wordCard)
+        }
+
+    @Test
+    fun `an exercise plays one sentence and stops at its end`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+
+            viewModel.onModeSelect(ReaderMode.CLOZE)
+
+            // "Hello there." and "Thank you." are too short to hide a word in.
+            val state = viewModel.uiState.value
+            assertEquals(listOf(1), state.exercise.lineIndexes)
+            assertEquals(2.0, state.pendingSeekSeconds!!, 0.0)
+            assertEquals(PlayerCue(play = true), state.pendingCue)
+            viewModel.onSeekHandled()
+            assertNull(viewModel.uiState.value.pendingCue)
+
+            viewModel.onPlayingChange(true)
+            viewModel.onPlaybackTime(4.0, 300.0)
+            assertNull(viewModel.uiState.value.pendingCue)
+            viewModel.onPlaybackTime(5.1, 300.0)
+            assertEquals(PlayerCue(play = false), viewModel.uiState.value.pendingCue)
+        }
+
+    @Test
+    fun `the old position reported right after a replay does not stop it`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onModeSelect(ReaderMode.REWRITE)
+            viewModel.onPlayingChange(true)
+            viewModel.onPlaybackTime(1.0, 300.0)
+
+            viewModel.onListen(slow = true)
+            assertEquals(
+                0.75,
+                viewModel.uiState.value.pendingCue!!
+                    .rate,
+                0.0,
+            )
+            viewModel.onSeekHandled()
+            viewModel.onPlaybackTime(2.1, 300.0)
+
+            assertNull(viewModel.uiState.value.pendingCue)
+        }
+
+    @Test
+    fun `turns are kept when moving between sentences and modes`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onModeSelect(ReaderMode.REWRITE)
+            viewModel.onRewriteChange("hello there")
+            viewModel.onCheck()
+            assertTrue(viewModel.uiState.value.exercise.isLineDone)
+
+            viewModel.onNextSentence()
+            assertEquals(1, viewModel.uiState.value.exercise.index)
+            assertFalse(viewModel.uiState.value.exercise.isLineDone)
+
+            viewModel.onModeSelect(ReaderMode.READ)
+            viewModel.onModeSelect(ReaderMode.REWRITE)
+            assertEquals(1, viewModel.uiState.value.exercise.score)
+
+            viewModel.onPreviousSentence()
+            viewModel.onRetrySentence()
+            assertEquals(0, viewModel.uiState.value.exercise.score)
+        }
+
+    @Test
+    fun `a video that cannot be played goes back to the transcript`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onModeSelect(ReaderMode.CLOZE)
+
+            viewModel.onPlayerError(150)
+
+            assertFalse(viewModel.uiState.value.exercise.isActive)
         }
 }
