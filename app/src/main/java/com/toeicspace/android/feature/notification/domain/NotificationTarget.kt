@@ -22,6 +22,19 @@ sealed interface NotificationTarget {
         val postId: String,
     ) : NotificationTarget
 
+    data class ClassMaterials(
+        val classId: String,
+    ) : NotificationTarget
+
+    /** A material whose class the backend does not name. */
+    data class Material(
+        val materialId: String,
+    ) : NotificationTarget
+
+    data class ClassResults(
+        val classId: String,
+    ) : NotificationTarget
+
     data class ExamResult(
         val attemptId: String,
     ) : NotificationTarget
@@ -59,12 +72,14 @@ internal fun notificationTarget(
             "StudentEnrolled", "ClassEnrolled", "ClassTeacherChanged", "ClassStarted",
             "ClassCompleted", "ClassPaused", "ClassResumed", "ClassUpdated", "ScheduleChanged",
             -> id?.let(NotificationTarget::ClassDetail) ?: NotificationTarget.MyClasses
-            // These name a session, a schedule, a post or a material, not the class it belongs to.
+            // These name a session, a schedule or a post, not the class it belongs to.
             "ScheduleCreated", "SessionAdded", "SessionUpdated", "SessionCancelled", "MeetChanged",
             "InstantMeetingStarted", "InstantMeetingEnded", "AttendanceAbsent",
-            "AttendanceAdjusted", "ClassroomMaterialAdded", "ClassPostCreated",
+            "AttendanceAdjusted", "ClassPostCreated",
             "ClassPostReplyCreated",
             -> NotificationTarget.MyClasses
+            "ClassroomMaterialAdded", "ClassroomMaterialPublished",
+            -> id?.let(NotificationTarget::Material) ?: NotificationTarget.MyClasses
             "ExamAttemptScored" -> id?.let(NotificationTarget::ExamResult)
             "CourseEnrolled" ->
                 id?.let(NotificationTarget::Course) ?: NotificationTarget.MyCourses
@@ -98,6 +113,8 @@ private fun classTarget(path: String): NotificationTarget? {
         assignmentId != null && ValidId.matches(assignmentId) ->
             NotificationTarget.Assignment(classId, assignmentId)
         postId != null && ValidId.matches(postId) -> NotificationTarget.ClassPost(classId, postId)
+        params["tab"] == "materials" -> NotificationTarget.ClassMaterials(classId)
+        params["tab"] == "results" -> NotificationTarget.ClassResults(classId)
         else -> NotificationTarget.ClassDetail(classId)
     }
 }

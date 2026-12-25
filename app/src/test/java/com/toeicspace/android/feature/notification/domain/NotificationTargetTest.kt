@@ -32,6 +32,23 @@ class NotificationTargetTest {
     }
 
     @Test
+    fun `a material opens the materials of its class`() {
+        assertEquals(
+            NotificationTarget.ClassMaterials("c1"),
+            notificationTarget("ClassroomMaterialAdded", "/my-classes/c1?tab=materials", "m1"),
+        )
+        // Usually only the material is named, so its class has to be looked up.
+        assertEquals(
+            NotificationTarget.Material("m1"),
+            notificationTarget("ClassroomMaterialPublished", null, "m1"),
+        )
+        assertEquals(
+            NotificationTarget.ClassResults("c1"),
+            notificationTarget("GradePublished", "/my-classes/c1?tab=results", "c1"),
+        )
+    }
+
+    @Test
     fun `any other class path opens the class`() {
         listOf(
             "/my-classes/c1",

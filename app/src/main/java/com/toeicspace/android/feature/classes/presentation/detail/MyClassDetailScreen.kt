@@ -96,6 +96,8 @@ data class MyClassDetailActions(
     val onRefresh: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onPostsClick: () -> Unit = {},
+    val onMaterialsClick: () -> Unit = {},
+    val onResultsClick: () -> Unit = {},
     val onAssignmentsClick: () -> Unit = {},
     // region Class sessions (SESSIONS)
     val onRetrySessions: () -> Unit = {},
@@ -110,6 +112,8 @@ data class MyClassDetailActions(
 internal fun MyClassDetailRoute(
     onBackClick: () -> Unit,
     onPostsClick: () -> Unit,
+    onMaterialsClick: () -> Unit,
+    onResultsClick: () -> Unit,
     onAssignmentsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyClassDetailViewModel = hiltViewModel(),
@@ -137,6 +141,8 @@ internal fun MyClassDetailRoute(
                 onRefresh = viewModel::onRefresh,
                 onRetry = viewModel::onRetry,
                 onPostsClick = onPostsClick,
+                onMaterialsClick = onMaterialsClick,
+                onResultsClick = onResultsClick,
                 onAssignmentsClick = onAssignmentsClick,
                 onRetrySessions = viewModel::onRetrySessions,
                 onSessionClick = viewModel::onSessionClick,
@@ -304,6 +310,22 @@ private fun LazyListScope.entryItems(actions: MyClassDetailActions) {
             title = stringResource(R.string.assignment_title_list),
             body = stringResource(R.string.assignment_body_entry),
             onClick = actions.onAssignmentsClick,
+        )
+    }
+    item(key = "materials") {
+        ClassEntryCard(
+            iconRes = R.drawable.ic_paperclip,
+            title = stringResource(R.string.material_title_list),
+            body = stringResource(R.string.material_body_entry),
+            onClick = actions.onMaterialsClick,
+        )
+    }
+    item(key = "results") {
+        ClassEntryCard(
+            iconRes = R.drawable.ic_bar_chart,
+            title = stringResource(R.string.result_title),
+            body = stringResource(R.string.result_body_entry),
+            onClick = actions.onResultsClick,
         )
     }
 }

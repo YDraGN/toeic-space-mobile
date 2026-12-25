@@ -80,6 +80,7 @@ data class PostDetailActions(
     val onHeartClick: () -> Unit = {},
     val onFileOpen: (fileId: String) -> Unit = {},
     val onAssignmentClick: (assignmentId: String) -> Unit = {},
+    val onMaterialsClick: () -> Unit = {},
     val onEditClick: () -> Unit = {},
     val onRemoveClick: (PostRemoval) -> Unit = {},
     val onRemoveConfirm: () -> Unit = {},
@@ -97,6 +98,7 @@ internal fun PostDetailRoute(
     onBackClick: () -> Unit,
     onEditClick: () -> Unit,
     onAssignmentClick: (assignmentId: String) -> Unit,
+    onMaterialsClick: () -> Unit,
     viewModel: PostDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,6 +128,7 @@ internal fun PostDetailRoute(
                 onHeartClick = viewModel::onHeartClick,
                 onFileOpen = viewModel::onFileOpen,
                 onAssignmentClick = onAssignmentClick,
+                onMaterialsClick = onMaterialsClick,
                 onEditClick = onEditClick,
                 onRemoveClick = viewModel::onRemoveClick,
                 onRemoveConfirm = viewModel::onRemoveConfirm,
@@ -311,6 +314,7 @@ private fun PostCard(
             MarkdownText(markdown = post.content, keepLineBreaks = true)
         }
         AssignmentLink(post = post, onAssignmentClick = actions.onAssignmentClick)
+        MaterialsLink(post = post, onMaterialsClick = actions.onMaterialsClick)
         post.attachments.forEach { file ->
             OpenableFileRow(file, state.openingFileId, onOpen = actions.onFileOpen)
         }
