@@ -18,6 +18,7 @@ import com.toeicspace.android.feature.classes.domain.FileProblem
 import com.toeicspace.android.feature.classes.domain.SubmissionHistory
 import com.toeicspace.android.feature.classes.domain.problem
 import com.toeicspace.android.feature.classes.navigation.AssignmentDetailDestination
+import com.toeicspace.android.feature.classes.presentation.components.UploadUiState
 import com.toeicspace.android.feature.classes.presentation.components.isNotFound
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -33,11 +34,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
-
-data class UploadUiState(
-    val fileName: String,
-    val progress: Float = 0f,
-)
 
 /** One-shot texts for the snackbar. */
 sealed interface AssignmentMessage {

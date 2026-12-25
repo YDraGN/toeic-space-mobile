@@ -5,6 +5,7 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.common.map
 import com.toeicspace.android.core.network.safeApiCall
 import com.toeicspace.android.feature.classes.data.AssignmentFileReader
+import com.toeicspace.android.feature.classes.data.PickedFileBody
 import com.toeicspace.android.feature.classes.data.remote.AssignmentApiService
 import com.toeicspace.android.feature.classes.data.remote.AssignmentUploadApiService
 import com.toeicspace.android.feature.classes.data.remote.SubmitFilesRequestDto
@@ -19,50 +20,11 @@ import com.toeicspace.android.feature.classes.domain.SubmissionHistory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
-import okhttp3.RequestBody
-import okio.Buffer
-import okio.BufferedSink
-import okio.source
 import retrofit2.HttpException
 import javax.inject.Inject
 
 private const val HTTP_NOT_FOUND = 404
-private const val CHUNK_BYTES = 64L * 1024
-private const val PERCENT = 100
-
-/** Streams the picked file, so its size does not matter to memory; can be sent again on a 401. */
-private class PickedFileBody(
-    private val file: PickedFile,
-    private val reader: AssignmentFileReader,
-    private val onProgress: (Float) -> Unit,
-) : RequestBody() {
-    // The server settles the type from the file extension.
-    override fun contentType(): MediaType = "application/octet-stream".toMediaType()
-
-    override fun contentLength(): Long = file.sizeBytes
-
-    override fun writeTo(sink: BufferedSink) {
-        reader.open(file.uri).source().use { source ->
-            val chunk = Buffer()
-            var sent = 0L
-            var reported = -1L
-            var read = source.read(chunk, CHUNK_BYTES)
-            while (read != -1L) {
-                sink.write(chunk, read)
-                sent += read
-                val percent = sent * PERCENT / file.sizeBytes
-                if (percent != reported) {
-                    reported = percent
-                    onProgress(percent / PERCENT.toFloat())
-                }
-                read = source.read(chunk, CHUNK_BYTES)
-            }
-        }
-    }
-}
 
 internal class ClassAssignmentRepositoryImpl
     @Inject
@@ -135,7 +97,7 @@ internal class ClassAssignmentRepositoryImpl
             file: PickedFile,
             onProgress: (Float) -> Unit,
         ): AppResult<Unit> {
-            val body = PickedFileBody(file, fileReader, onProgress)
+            val body = PickedFileBody(file, fileReader, onProgress = onProgress)
             val part = MultipartBody.Part.createFormData("file", file.name, body)
             return safeApiCall(json) { uploadApi.uploadFile(classId, assignmentId, part) }.map { }
         }

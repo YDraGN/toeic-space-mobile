@@ -65,6 +65,7 @@ import com.toeicspace.android.feature.classes.domain.SubmissionStatus
 import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
 import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
 import com.toeicspace.android.feature.classes.presentation.components.TonePill
+import com.toeicspace.android.feature.classes.presentation.components.UploadUiState
 import com.toeicspace.android.feature.classes.presentation.components.classMessageRes
 import com.toeicspace.android.feature.classes.presentation.components.staleBannerError
 

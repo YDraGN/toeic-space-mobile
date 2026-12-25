@@ -9,6 +9,9 @@ import com.toeicspace.android.feature.classes.presentation.assignment.Assignment
 import com.toeicspace.android.feature.classes.presentation.assignment.ClassAssignmentsRoute
 import com.toeicspace.android.feature.classes.presentation.detail.MyClassDetailRoute
 import com.toeicspace.android.feature.classes.presentation.list.MyClassesRoute
+import com.toeicspace.android.feature.classes.presentation.posts.ClassPostsRoute
+import com.toeicspace.android.feature.classes.presentation.posts.PostDetailRoute
+import com.toeicspace.android.feature.classes.presentation.posts.PostEditorRoute
 import kotlinx.serialization.Serializable
 
 /** The student's classes, full screen above the shell in the root graph. */
@@ -46,6 +49,39 @@ data class AssignmentDetailDestination(
     }
 }
 
+/** What is posted in one class. */
+@Serializable
+data class ClassPostsDestination(
+    val classId: String,
+) {
+    companion object {
+        const val ARG_CLASS_ID = "classId"
+    }
+}
+
+@Serializable
+data class PostDetailDestination(
+    val classId: String,
+    val postId: String,
+) {
+    companion object {
+        const val ARG_CLASS_ID = "classId"
+        const val ARG_POST_ID = "postId"
+    }
+}
+
+/** Writes a new post, or changes [postId]. */
+@Serializable
+data class PostEditorDestination(
+    val classId: String,
+    val postId: String? = null,
+) {
+    companion object {
+        const val ARG_CLASS_ID = "classId"
+        const val ARG_POST_ID = "postId"
+    }
+}
+
 /** Tapping twice opens one copy, not a stack of them. */
 private val SingleTop = navOptions { launchSingleTop = true }
 
@@ -62,9 +98,25 @@ fun NavController.navigateToAssignment(
     assignmentId: String,
 ) = navigate(AssignmentDetailDestination(classId, assignmentId), SingleTop)
 
+fun NavController.navigateToClassPosts(classId: String) =
+    navigate(ClassPostsDestination(classId), SingleTop)
+
+fun NavController.navigateToPost(
+    classId: String,
+    postId: String,
+) = navigate(PostDetailDestination(classId, postId), SingleTop)
+
+fun NavController.navigateToPostEditor(
+    classId: String,
+    postId: String?,
+) = navigate(PostEditorDestination(classId, postId), SingleTop)
+
 fun NavGraphBuilder.myClassesScreens(
     onBack: () -> Unit,
     onClassClick: (classId: String) -> Unit,
+    onPostsClick: (classId: String) -> Unit,
+    onPostClick: (classId: String, postId: String) -> Unit,
+    onEditPost: (classId: String, postId: String?) -> Unit,
     onAssignmentsClick: (classId: String) -> Unit,
     onAssignmentClick: (classId: String, assignmentId: String) -> Unit,
     onOpenAttempt: (attemptId: String) -> Unit,
@@ -76,6 +128,7 @@ fun NavGraphBuilder.myClassesScreens(
         val classId = entry.toRoute<MyClassDetailDestination>().classId
         MyClassDetailRoute(
             onBackClick = onBack,
+            onPostsClick = { onPostsClick(classId) },
             onAssignmentsClick = { onAssignmentsClick(classId) },
         )
     }
@@ -88,5 +141,25 @@ fun NavGraphBuilder.myClassesScreens(
     }
     composable<AssignmentDetailDestination> {
         AssignmentDetailRoute(onBackClick = onBack, onOpenAttempt = onOpenAttempt)
+    }
+    composable<ClassPostsDestination> { entry ->
+        val classId = entry.toRoute<ClassPostsDestination>().classId
+        ClassPostsRoute(
+            onBackClick = onBack,
+            onPostClick = { onPostClick(classId, it) },
+            onWriteClick = { onEditPost(classId, null) },
+            onAssignmentClick = { onAssignmentClick(classId, it) },
+        )
+    }
+    composable<PostDetailDestination> { entry ->
+        val destination = entry.toRoute<PostDetailDestination>()
+        PostDetailRoute(
+            onBackClick = onBack,
+            onEditClick = { onEditPost(destination.classId, destination.postId) },
+            onAssignmentClick = { onAssignmentClick(destination.classId, it) },
+        )
+    }
+    composable<PostEditorDestination> {
+        PostEditorRoute(onClose = onBack)
     }
 }

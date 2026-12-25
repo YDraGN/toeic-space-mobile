@@ -64,9 +64,9 @@ import com.toeicspace.android.feature.classes.domain.MeetState
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
-import com.toeicspace.android.feature.classes.presentation.assignment.AssignmentsEntryCard
 import com.toeicspace.android.feature.classes.presentation.components.AttendanceCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassCodeText
+import com.toeicspace.android.feature.classes.presentation.components.ClassEntryCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassMascot
 import com.toeicspace.android.feature.classes.presentation.components.ClassStatusTag
 import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
@@ -95,6 +95,7 @@ data class MyClassDetailActions(
     val onBackClick: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onPostsClick: () -> Unit = {},
     val onAssignmentsClick: () -> Unit = {},
     // region Class sessions (SESSIONS)
     val onRetrySessions: () -> Unit = {},
@@ -108,6 +109,7 @@ data class MyClassDetailActions(
 @Composable
 internal fun MyClassDetailRoute(
     onBackClick: () -> Unit,
+    onPostsClick: () -> Unit,
     onAssignmentsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyClassDetailViewModel = hiltViewModel(),
@@ -134,6 +136,7 @@ internal fun MyClassDetailRoute(
                 onBackClick = onBackClick,
                 onRefresh = viewModel::onRefresh,
                 onRetry = viewModel::onRetry,
+                onPostsClick = onPostsClick,
                 onAssignmentsClick = onAssignmentsClick,
                 onRetrySessions = viewModel::onRetrySessions,
                 onSessionClick = viewModel::onSessionClick,
@@ -245,7 +248,7 @@ private fun SinglePaneContent(
     ) {
         staleBanner(state = state, onRetry = actions.onRetry)
         item(key = "hero") { HeroCard(studentClass = studentClass) }
-        item(key = "assignments") { AssignmentsEntryCard(onClick = actions.onAssignmentsClick) }
+        entryItems(actions = actions)
         sessionItems(state = state, actions = actions)
         attendanceItem(state = state)
         item(key = "facts") { FactsSection(studentClass = studentClass) }
@@ -271,9 +274,7 @@ private fun TwoPaneContent(
         ) {
             staleBanner(state = state, onRetry = actions.onRetry)
             item(key = "hero") { HeroCard(studentClass = studentClass) }
-            item(key = "assignments") {
-                AssignmentsEntryCard(onClick = actions.onAssignmentsClick)
-            }
+            entryItems(actions = actions)
             sessionItems(state = state, actions = actions)
         }
         LazyColumn(
@@ -285,6 +286,25 @@ private fun TwoPaneContent(
             attendanceItem(state = state)
             item(key = "description") { DescriptionCard(description = studentClass.description) }
         }
+    }
+}
+
+private fun LazyListScope.entryItems(actions: MyClassDetailActions) {
+    item(key = "posts") {
+        ClassEntryCard(
+            iconRes = R.drawable.ic_message,
+            title = stringResource(R.string.post_title_feed),
+            body = stringResource(R.string.post_body_entry),
+            onClick = actions.onPostsClick,
+        )
+    }
+    item(key = "assignments") {
+        ClassEntryCard(
+            iconRes = R.drawable.ic_file_text,
+            title = stringResource(R.string.assignment_title_list),
+            body = stringResource(R.string.assignment_body_entry),
+            onClick = actions.onAssignmentsClick,
+        )
     }
 }
 

@@ -19,8 +19,11 @@ import com.toeicspace.android.feature.checkout.navigation.navigateToCheckout
 import com.toeicspace.android.feature.classes.navigation.myClassesScreens
 import com.toeicspace.android.feature.classes.navigation.navigateToAssignment
 import com.toeicspace.android.feature.classes.navigation.navigateToClassAssignments
+import com.toeicspace.android.feature.classes.navigation.navigateToClassPosts
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClassDetail
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClasses
+import com.toeicspace.android.feature.classes.navigation.navigateToPost
+import com.toeicspace.android.feature.classes.navigation.navigateToPostEditor
 import com.toeicspace.android.feature.course.navigation.courseDetailScreen
 import com.toeicspace.android.feature.course.navigation.navigateToCourseDetail
 import com.toeicspace.android.feature.course.navigation.navigateToRelatedCourse
@@ -76,6 +79,7 @@ private fun NavController.openNotificationTarget(target: NotificationTarget) =
         is NotificationTarget.ClassAssignments -> navigateToClassAssignments(target.classId)
         is NotificationTarget.Assignment ->
             navigateToAssignment(target.classId, target.assignmentId)
+        is NotificationTarget.ClassPost -> navigateToPost(target.classId, target.postId)
         is NotificationTarget.ExamResult -> navigateToExamResult(target.attemptId)
         is NotificationTarget.Course -> navigateToCourseDetail(target.courseId)
         NotificationTarget.MyCourses -> navigateToMyCourses()
@@ -234,6 +238,11 @@ fun ToeicSpaceNavHost(
         myClassesScreens(
             onBack = { navController.popBackStack() },
             onClassClick = { navController.navigateToMyClassDetail(it) },
+            onPostsClick = { navController.navigateToClassPosts(it) },
+            onPostClick = { classId, postId -> navController.navigateToPost(classId, postId) },
+            onEditPost = { classId, postId ->
+                navController.navigateToPostEditor(classId, postId)
+            },
             onAssignmentsClick = { navController.navigateToClassAssignments(it) },
             onAssignmentClick = { classId, assignmentId ->
                 navController.navigateToAssignment(classId, assignmentId)

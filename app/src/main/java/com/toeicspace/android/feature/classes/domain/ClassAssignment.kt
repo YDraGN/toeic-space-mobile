@@ -147,11 +147,13 @@ object AssignmentLimits {
 }
 
 /** Why Classroom would refuse the file, so it is not uploaded for nothing. */
-fun PickedFile.problem(): FileProblem? =
+fun PickedFile.problem(
+    extensions: Set<String> = AssignmentLimits.MimeTypeByExtension.keys,
+    maxBytes: Long = AssignmentLimits.MAX_FILE_BYTES,
+): FileProblem? =
     when {
-        name.substringAfterLast('.', "").lowercase() !in AssignmentLimits.MimeTypeByExtension ->
-            FileProblem.UNSUPPORTED
+        name.substringAfterLast('.', "").lowercase() !in extensions -> FileProblem.UNSUPPORTED
         sizeBytes <= 0 -> FileProblem.EMPTY
-        sizeBytes > AssignmentLimits.MAX_FILE_BYTES -> FileProblem.TOO_LARGE
+        sizeBytes > maxBytes -> FileProblem.TOO_LARGE
         else -> null
     }

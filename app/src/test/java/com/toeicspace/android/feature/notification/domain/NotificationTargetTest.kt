@@ -18,11 +18,25 @@ class NotificationTargetTest {
     }
 
     @Test
+    fun `a web path to a post or a reply opens that post`() {
+        listOf(
+            "/my-classes/c1?tab=posts&postId=p1&postType=Material&referenceId=x1",
+            "/my-classes/c1?tab=posts&postId=p1&postType=Assignment&referenceId=a1&replyId=r1",
+        ).forEach { path ->
+            assertEquals(
+                path,
+                NotificationTarget.ClassPost("c1", "p1"),
+                notificationTarget("ClassPostCreated", path, "p1"),
+            )
+        }
+    }
+
+    @Test
     fun `any other class path opens the class`() {
         listOf(
             "/my-classes/c1",
             "/my-classes/c1?tab=learn&meetingId=m1",
-            "/my-classes/c1?tab=posts&postId=p1&postType=Material&referenceId=x1",
+            "/my-classes/c1?tab=posts&postId=..%2Fx",
             "/my-classes/c1?assignmentId=../../x",
         ).forEach { path ->
             assertEquals(
