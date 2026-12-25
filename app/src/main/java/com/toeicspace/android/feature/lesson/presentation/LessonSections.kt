@@ -3,46 +3,29 @@ package com.toeicspace.android.feature.lesson.presentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.markdown.MarkdownText
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.QuietFill
@@ -55,9 +38,7 @@ import com.toeicspace.android.feature.course.presentation.detail.formatLessonDur
 import com.toeicspace.android.feature.lesson.domain.LessonAttachment
 import java.util.Locale
 
-private val QuoteBarWidth = 3.dp
 private val RowIconSize = 18.dp
-private val MarkerWidth = 22.dp
 private const val BYTES_PER_KB = 1024.0
 private const val KB_PER_MB = 1024.0
 
@@ -67,102 +48,13 @@ internal fun LessonTextSection(
     markdown: String,
     modifier: Modifier = Modifier,
 ) {
-    val blocks = remember(markdown) { parseMarkdown(markdown) }
     DetailSection(
         title = stringResource(R.string.lesson_section_content),
         iconRes = R.drawable.ic_file_text,
         tone = SkyTone,
         modifier = modifier,
     ) {
-        blocks.forEach { block -> MarkdownBlockView(block) }
-    }
-}
-
-@Composable
-private fun MarkdownBlockView(block: MarkdownBlock) {
-    when (block) {
-        is MarkdownBlock.Heading ->
-            Text(
-                text = block.text.toStyledText(),
-                style =
-                    when (block.level) {
-                        1 -> MaterialTheme.typography.titleLarge
-                        2 -> MaterialTheme.typography.titleMedium
-                        else -> MaterialTheme.typography.titleSmall
-                    },
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = Spacing.xs).semantics { heading() },
-            )
-        is MarkdownBlock.Paragraph -> ReadingText(block.text)
-        is MarkdownBlock.ListItem ->
-            Row {
-                Text(
-                    text = block.marker,
-                    style = AppTextStyles.ReadingBody,
-                    color = SecondaryButtonContent,
-                    modifier = Modifier.width(MarkerWidth),
-                )
-                ReadingText(block.text, modifier = Modifier.weight(1f))
-            }
-        is MarkdownBlock.Quote ->
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .background(QuietFill),
-            ) {
-                // Intrinsic height lets the bar follow the quote, however many lines it takes.
-                Box(
-                    modifier =
-                        Modifier
-                            .width(QuoteBarWidth)
-                            .fillMaxHeight()
-                            .background(LilacTone.content),
-                )
-                ReadingText(
-                    block.text,
-                    modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
-                )
-            }
-    }
-}
-
-@Composable
-private fun ReadingText(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text.toStyledText(),
-        style = AppTextStyles.ReadingBody,
-        color = InkSoft,
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun String.toStyledText(): AnnotatedString {
-    val linkColor = SecondaryButtonContent
-    val codeBackground = QuietFill
-    // Unset fields of the default style, so the Text's own color shows through.
-    val plain = TextStyle.Default
-    return remember(this) {
-        buildAnnotatedString {
-            parseInline(this@toStyledText).forEach { span ->
-                val style =
-                    SpanStyle(
-                        fontWeight = if (span.bold) FontWeight.Bold else null,
-                        fontStyle = if (span.italic) FontStyle.Italic else null,
-                        fontFamily = if (span.code) FontFamily.Monospace else null,
-                        background = if (span.code) codeBackground else plain.background,
-                        color = if (span.link) linkColor else plain.color,
-                        textDecoration = if (span.link) TextDecoration.Underline else null,
-                    )
-                withStyle(style) { append(span.text) }
-            }
-        }
+        MarkdownText(markdown = markdown)
     }
 }
 

@@ -17,6 +17,11 @@ sealed interface NotificationTarget {
         val assignmentId: String,
     ) : NotificationTarget
 
+    data class ClassPost(
+        val classId: String,
+        val postId: String,
+    ) : NotificationTarget
+
     data class ExamResult(
         val attemptId: String,
     ) : NotificationTarget
@@ -70,7 +75,10 @@ internal fun notificationTarget(
         }
 }
 
-/** "/my-classes/{id}?assignmentId=…", or a class post about an assignment. */
+/**
+ * "/my-classes/{id}?assignmentId=…" or "/my-classes/{id}?postId=…". The post that announces an
+ * assignment leads straight to the assignment, unless the news is a reply under it.
+ */
 private fun classTarget(path: String): NotificationTarget? {
     val (classId, assignmentInPath, query) =
         ClassPath.matchEntire(path)?.destructured
@@ -83,10 +91,13 @@ private fun classTarget(path: String): NotificationTarget? {
     val assignmentId =
         assignmentInPath.ifEmpty { null }
             ?: params["assignmentId"]
-            ?: params["referenceId"]?.takeIf { params["postType"] == "Assignment" }
-    return if (assignmentId != null && ValidId.matches(assignmentId)) {
-        NotificationTarget.Assignment(classId, assignmentId)
-    } else {
-        NotificationTarget.ClassDetail(classId)
+            ?: params["referenceId"]
+                ?.takeIf { params["postType"] == "Assignment" && "replyId" !in params }
+    val postId = params["postId"]
+    return when {
+        assignmentId != null && ValidId.matches(assignmentId) ->
+            NotificationTarget.Assignment(classId, assignmentId)
+        postId != null && ValidId.matches(postId) -> NotificationTarget.ClassPost(classId, postId)
+        else -> NotificationTarget.ClassDetail(classId)
     }
 }

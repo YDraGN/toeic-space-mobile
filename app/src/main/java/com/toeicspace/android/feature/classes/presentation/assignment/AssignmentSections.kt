@@ -1,24 +1,18 @@
 package com.toeicspace.android.feature.classes.presentation.assignment
 
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -33,13 +27,16 @@ import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
 import com.toeicspace.android.feature.classes.domain.AssignmentFeedback
-import com.toeicspace.android.feature.classes.domain.AssignmentFile
 import com.toeicspace.android.feature.classes.domain.ClassAssignment
 import com.toeicspace.android.feature.classes.domain.Submission
 import com.toeicspace.android.feature.classes.domain.SubmissionGrade
 import com.toeicspace.android.feature.classes.domain.SubmissionHistory
 import com.toeicspace.android.feature.classes.domain.SubmissionStatus
+import com.toeicspace.android.feature.classes.presentation.components.FileRow
+import com.toeicspace.android.feature.classes.presentation.components.OpenableFileRow
+import com.toeicspace.android.feature.classes.presentation.components.RowSpinner
 import com.toeicspace.android.feature.classes.presentation.components.TonePill
+import com.toeicspace.android.feature.classes.presentation.components.UploadRow
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -68,65 +65,6 @@ private fun BodyText(text: String) {
     )
 }
 
-/** Name and size of a file, with what can be done with it at the end. */
-@Composable
-private fun FileRow(
-    file: AssignmentFile,
-    trailing: @Composable () -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_paperclip),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(Dimens.iconSm),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = file.name,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            MutedText(Formatter.formatShortFileSize(LocalContext.current, file.sizeBytes))
-        }
-        trailing()
-    }
-}
-
-@Composable
-private fun RowSpinner() {
-    CircularProgressIndicator(
-        modifier = Modifier.size(Dimens.progressSm),
-        strokeWidth = Dimens.strokeThin,
-    )
-}
-
-@Composable
-private fun OpenableFileRow(
-    file: AssignmentFile,
-    state: AssignmentDetailUiState,
-    onOpen: (fileId: String) -> Unit,
-) {
-    FileRow(file = file) {
-        if (state.openingFileId == file.id) {
-            RowSpinner()
-        } else {
-            ToeicIconButton(
-                onClick = { onOpen(file.id) },
-                enabled = state.openingFileId == null,
-                contentDescription = stringResource(R.string.assignment_cd_open_file, file.name),
-            ) {
-                Icon(painter = painterResource(R.drawable.ic_eye), contentDescription = null)
-            }
-        }
-    }
-}
-
 /** What the teacher wrote and attached. */
 @Composable
 internal fun InstructionsCard(
@@ -138,7 +76,7 @@ internal fun InstructionsCard(
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.assignment_section_instructions))
         assignment.instructions?.let { BodyText(it) }
-        files.forEach { OpenableFileRow(file = it, state = state, onOpen = actions.onFileOpen) }
+        files.forEach { OpenableFileRow(it, state.openingFileId, onOpen = actions.onFileOpen) }
         when {
             state.attachmentsFailed && state.attachments == null ->
                 MutedText(stringResource(R.string.assignment_error_attachments))
@@ -207,40 +145,6 @@ internal fun PendingFilesCard(
 }
 
 @Composable
-private fun UploadRow(
-    upload: UploadUiState,
-    onCancel: () -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            Text(
-                text = stringResource(R.string.assignment_label_uploading, upload.fileName),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // All sent, but the server still has to store it: show that it is not stuck.
-            if (upload.progress in 0.01f..0.99f) {
-                LinearProgressIndicator(
-                    progress = { upload.progress },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-        }
-        TextButton(onClick = onCancel) { Text(stringResource(R.string.assignment_action_cancel)) }
-    }
-}
-
-@Composable
 internal fun SubmissionsCard(
     history: SubmissionHistory,
     state: AssignmentDetailUiState,
@@ -297,7 +201,7 @@ private fun SubmissionItem(
             }
         }
         MutedText(version.submittedAt.momentText())
-        version.files.forEach { OpenableFileRow(file = it, state = state, onOpen = onOpen) }
+        version.files.forEach { OpenableFileRow(it, state.openingFileId, onOpen = onOpen) }
         version.grade?.let { GradeText(grade = it, maxScore = maxScore) }
     }
 }

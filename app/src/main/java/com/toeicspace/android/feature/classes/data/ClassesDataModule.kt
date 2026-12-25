@@ -2,11 +2,15 @@ package com.toeicspace.android.feature.classes.data
 
 import com.toeicspace.android.feature.classes.data.remote.AssignmentApiService
 import com.toeicspace.android.feature.classes.data.remote.AssignmentUploadApiService
+import com.toeicspace.android.feature.classes.data.remote.ClassPostApiService
+import com.toeicspace.android.feature.classes.data.remote.ClassPostUploadApiService
 import com.toeicspace.android.feature.classes.data.remote.ClassroomApiService
 import com.toeicspace.android.feature.classes.data.repository.ClassAssignmentRepositoryImpl
+import com.toeicspace.android.feature.classes.data.repository.ClassPostRepositoryImpl
 import com.toeicspace.android.feature.classes.data.repository.ClassSessionRepositoryImpl
 import com.toeicspace.android.feature.classes.data.repository.StudentClassRepositoryImpl
 import com.toeicspace.android.feature.classes.domain.ClassAssignmentRepository
+import com.toeicspace.android.feature.classes.domain.ClassPostRepository
 import com.toeicspace.android.feature.classes.domain.ClassSessionRepository
 import com.toeicspace.android.feature.classes.domain.StudentClassRepository
 import dagger.Binds
@@ -41,6 +45,10 @@ internal abstract class ClassesDataModule {
     ): ClassAssignmentRepository
 
     @Binds
+    @Singleton
+    abstract fun bindClassPostRepository(impl: ClassPostRepositoryImpl): ClassPostRepository
+
+    @Binds
     abstract fun bindAssignmentFileReader(impl: ContentFileReader): AssignmentFileReader
 
     companion object {
@@ -59,14 +67,32 @@ internal abstract class ClassesDataModule {
             okHttpClient: OkHttpClient,
         ): AssignmentUploadApiService =
             retrofit
-                .newBuilder()
+                .waitingForUploads(okHttpClient)
+                .create(AssignmentUploadApiService::class.java)
+
+        @Provides
+        @Singleton
+        fun provideClassPostApiService(retrofit: Retrofit): ClassPostApiService =
+            retrofit.create(ClassPostApiService::class.java)
+
+        @Provides
+        @Singleton
+        fun provideClassPostUploadApiService(
+            retrofit: Retrofit,
+            okHttpClient: OkHttpClient,
+        ): ClassPostUploadApiService =
+            retrofit
+                .waitingForUploads(okHttpClient)
+                .create(ClassPostUploadApiService::class.java)
+
+        private fun Retrofit.waitingForUploads(okHttpClient: OkHttpClient): Retrofit =
+            newBuilder()
                 .client(
                     okHttpClient
                         .newBuilder()
                         .readTimeout(UPLOAD_ANSWER_MINUTES, TimeUnit.MINUTES)
                         .build(),
                 ).build()
-                .create(AssignmentUploadApiService::class.java)
 
         @Provides
         @Singleton
