@@ -92,6 +92,7 @@ data class VideoWatchActions(
     val onWordClick: (String) -> Unit = {},
     val onRetryWord: () -> Unit = {},
     val onWordCardDismiss: () -> Unit = {},
+    val exercise: ExerciseActions = ExerciseActions(),
 )
 
 @Composable
@@ -122,6 +123,19 @@ internal fun VideoWatchRoute(
                 onWordClick = viewModel::onWordClick,
                 onRetryWord = viewModel::onRetryWord,
                 onWordCardDismiss = viewModel::onWordCardDismiss,
+                exercise =
+                    ExerciseActions(
+                        onModeSelect = viewModel::onModeSelect,
+                        onListen = viewModel::onListen,
+                        onPreviousSentence = viewModel::onPreviousSentence,
+                        onNextSentence = viewModel::onNextSentence,
+                        onBlankChange = viewModel::onBlankChange,
+                        onRewriteChange = viewModel::onRewriteChange,
+                        onCheck = viewModel::onCheck,
+                        onHint = viewModel::onHint,
+                        onReveal = viewModel::onReveal,
+                        onRetrySentence = viewModel::onRetrySentence,
+                    ),
             ),
     )
 }
@@ -129,7 +143,7 @@ internal fun VideoWatchRoute(
 /**
  * The reader: the YouTube player on top (beside the transcript on wide screens), the play controls, then the
  * English lines with their Vietnamese translation. The spoken line is lit and kept in view; tapping a line jumps
- * there and tapping a word opens its card.
+ * there and tapping a word opens its card. In the exercise modes one sentence at a time takes its place.
  */
 @Composable
 internal fun VideoWatchScreen(
@@ -226,9 +240,13 @@ private fun Reader(
     playerContent: @Composable (OpenedVideo, Int, YouTubePlayerController) -> Unit,
 ) {
     val controller = remember(load.video.videoId) { YouTubePlayerController() }
-    LaunchedEffect(state.pendingSeekSeconds) {
-        val seconds = state.pendingSeekSeconds ?: return@LaunchedEffect
-        controller.seekTo(seconds)
+    LaunchedEffect(state.pendingSeekSeconds, state.pendingCue) {
+        if (state.pendingSeekSeconds == null && state.pendingCue == null) return@LaunchedEffect
+        state.pendingSeekSeconds?.let(controller::seekTo)
+        state.pendingCue?.let { cue ->
+            controller.setRate(cue.rate)
+            if (cue.play) controller.play() else controller.pause()
+        }
         actions.onSeekHandled()
     }
     val player: @Composable ColumnScope.() -> Unit = {
@@ -239,7 +257,14 @@ private fun Reader(
         }
         Controls(
             state = state,
-            onPlayPause = { if (state.isPlaying) controller.pause() else controller.play() },
+            onPlayPause = {
+                when {
+                    state.isPlaying -> controller.pause()
+                    // The player stopped at the end of the sentence: play it again, not the next one.
+                    state.exercise.isActive -> actions.exercise.onListen(false)
+                    else -> controller.play()
+                }
+            },
             actions = actions,
         )
     }
@@ -289,13 +314,16 @@ private fun Controls(
     actions: VideoWatchActions,
 ) {
     val hasLines = state.lines.isNotEmpty()
+    val exercise = state.exercise
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         ToeicIconButton(
-            onClick = actions.onReplayLine,
+            onClick = {
+                if (exercise.isActive) actions.exercise.onListen(false) else actions.onReplayLine()
+            },
             enabled = hasLines,
             contentDescription = stringResource(R.string.video_cd_replay_line),
         ) {
@@ -318,8 +346,10 @@ private fun Controls(
             )
         }
         ToeicIconButton(
-            onClick = actions.onNextLine,
-            enabled = hasLines,
+            onClick = {
+                if (exercise.isActive) actions.exercise.onNextSentence() else actions.onNextLine()
+            },
+            enabled = if (exercise.isActive) exercise.nextIndex != null else hasLines,
             contentDescription = stringResource(R.string.video_cd_next_line),
         ) {
             Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null)
@@ -361,7 +391,27 @@ private fun Transcript(
                 fullScreen = false,
                 modifier = modifier.padding(Spacing.md),
             )
-        SubtitleLoad.Ready -> TranscriptList(state, actions, modifier)
+        SubtitleLoad.Ready ->
+            Column(modifier = modifier) {
+                if (state.lines.isNotEmpty() && state.playerErrorCode == null) {
+                    ReaderModeRow(
+                        selected = state.exercise.mode,
+                        onSelect = actions.exercise.onModeSelect,
+                        modifier = Modifier.padding(top = Spacing.xs),
+                    )
+                }
+                if (state.exercise.isActive) {
+                    ExercisePanel(
+                        exercise = state.exercise,
+                        line = state.lines.getOrNull(state.exercise.index),
+                        showTranslation = state.showTranslation,
+                        actions = actions.exercise,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    TranscriptList(state, actions, Modifier.weight(1f))
+                }
+            }
     }
 }
 

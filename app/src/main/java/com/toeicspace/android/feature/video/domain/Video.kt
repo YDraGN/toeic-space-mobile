@@ -80,6 +80,8 @@ data class VideoSubtitles(
     val cues: Map<String, List<SubtitleCue>>,
     /** Requested codes the video does not have. */
     val unavailable: List<String>,
+    /** Lower-case word → CEFR level or "TOEIC", for the words worth learning. */
+    val levels: Map<String, String> = emptyMap(),
 )
 
 /** `GET subs`: either the subtitles or "still preparing, ask again in [retryAfterSeconds]". */

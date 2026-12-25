@@ -51,6 +51,9 @@ class YouTubePlayerController {
 
     fun pause() = run("player.pauseVideo()")
 
+    /** 1.0 is the normal speed. */
+    fun setRate(rate: Double) = run(String.format(Locale.US, "player.setPlaybackRate(%.2f)", rate))
+
     fun seekTo(seconds: Double) =
         run(String.format(Locale.US, "player.seekTo(%.2f, true)", seconds.coerceAtLeast(0.0)))
 

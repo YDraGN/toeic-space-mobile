@@ -78,6 +78,7 @@ data class VideoSubtitlesDto(
     val videoId: String,
     val cues: Map<String, List<JsonArray>> = emptyMap(),
     val unavailable: List<String> = emptyList(),
+    val levels: Map<String, String> = emptyMap(),
 )
 
 /** 202 body while the server prepares the tracks. */
@@ -188,6 +189,7 @@ internal fun VideoSubtitlesDto.toDomain() =
         videoId = videoId,
         cues = cues.mapValues { (_, list) -> list.mapNotNull { it.toCue() } },
         unavailable = unavailable,
+        levels = levels,
     )
 
 /** A malformed cue is skipped rather than failing the whole transcript. */
