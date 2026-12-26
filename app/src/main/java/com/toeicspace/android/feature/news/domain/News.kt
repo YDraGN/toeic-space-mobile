@@ -166,6 +166,8 @@ data class NewsReadingState(
     val readingSeconds: Int,
     val settings: NewsReaderSettings?,
     val settingsUpdatedAt: Instant?,
+    /** Dictation progress by sentence id. */
+    val dictation: Map<String, NewsDictationRecord> = emptyMap(),
 )
 
 /** The reader mode remembered on this device and when it was chosen. */
@@ -180,6 +182,8 @@ data class GuestReading(
     val readingSeconds: Int,
     val completed: Boolean,
     val updatedAtMillis: Long,
+    /** Dictation progress by sentence id. */
+    val dictation: Map<String, NewsDictationRecord> = emptyMap(),
 )
 
 /** Reading progress of one article as this device knows it. */

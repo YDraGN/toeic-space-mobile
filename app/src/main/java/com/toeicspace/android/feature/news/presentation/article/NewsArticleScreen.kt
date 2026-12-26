@@ -97,6 +97,7 @@ data class NewsArticleActions(
     val onLookupRetry: () -> Unit = {},
     val onLookupDismiss: () -> Unit = {},
     val onSpeak: (String) -> Unit = {},
+    val onDictationClick: () -> Unit = {},
 )
 
 /** A comfortable line length for reading on tablets. */
@@ -112,6 +113,7 @@ private val WordPattern = Regex("[A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z]")
 internal fun NewsArticleRoute(
     onBackClick: () -> Unit,
     onSignInClick: () -> Unit,
+    onDictationClick: (slug: String) -> Unit,
     viewModel: NewsArticleViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -135,6 +137,7 @@ internal fun NewsArticleRoute(
                 onLookupRetry = viewModel::onLookupRetry,
                 onLookupDismiss = viewModel::onLookupDismiss,
                 onSpeak = { speaker?.speak(it) },
+                onDictationClick = { state.article?.let { onDictationClick(it.slug) } },
             ),
         windowWidth = currentWindowWidth(),
         canSpeak = speaker?.isReady == true,
@@ -332,6 +335,7 @@ private fun ArticleBody(
                 article = article,
                 showHint =
                     state.mode != NewsReadingMode.VIETNAMESE,
+                onDictationClick = actions.onDictationClick,
             )
         }
         items(items = article.paragraphs, key = { it.id }) { paragraph ->
@@ -361,6 +365,7 @@ private fun ArticleBody(
 private fun ArticleHead(
     article: NewsArticle,
     showHint: Boolean,
+    onDictationClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -403,6 +408,20 @@ private fun ArticleHead(
         )
         article.summaryVi?.let {
             Text(text = it, style = AppTextStyles.ReadingBody, color = colors.onSurfaceVariant)
+        }
+        if (article.paragraphs.isNotEmpty()) {
+            SecondaryButton(
+                text = stringResource(R.string.news_dictation_action_open),
+                onClick = onDictationClick,
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.NEWS_DICTATION_OPEN),
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_headphones),
+                        contentDescription = null,
+                        modifier = Modifier.size(Dimens.iconSm),
+                    )
+                },
+            )
         }
         if (showHint) {
             Text(
@@ -632,7 +651,7 @@ private fun EndCard(
 }
 
 @Composable
-private fun GuestCard(onSignInClick: () -> Unit) {
+internal fun GuestCard(onSignInClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
         Text(

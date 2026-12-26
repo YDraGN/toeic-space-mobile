@@ -12,6 +12,7 @@ import com.toeicspace.android.feature.news.data.local.NewsLocalStore
 import com.toeicspace.android.feature.news.data.remote.NewsApiService
 import com.toeicspace.android.feature.news.data.repository.NEWS_BASE_URL
 import com.toeicspace.android.feature.news.data.repository.NewsRepositoryImpl
+import com.toeicspace.android.feature.news.domain.DeviceVoice
 import com.toeicspace.android.feature.news.domain.NewsRepository
 import dagger.Binds
 import dagger.Module
@@ -36,6 +37,10 @@ internal abstract class NewsDataModule {
     @Binds
     @Singleton
     abstract fun bindNewsLocalStore(impl: DataStoreNewsLocalStore): NewsLocalStore
+
+    /** Not scoped: each dictation screen owns and releases its own voice. */
+    @Binds
+    abstract fun bindDeviceVoice(impl: TtsDeviceVoice): DeviceVoice
 
     companion object {
         @Provides

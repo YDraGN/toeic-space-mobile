@@ -53,6 +53,7 @@ import com.toeicspace.android.feature.main.navigation.mainScreen
 import com.toeicspace.android.feature.main.navigation.navigateToMain
 import com.toeicspace.android.feature.main.navigation.returnToMainTab
 import com.toeicspace.android.feature.news.navigation.navigateToNewsArticle
+import com.toeicspace.android.feature.news.navigation.navigateToNewsDictation
 import com.toeicspace.android.feature.news.navigation.navigateToNewsList
 import com.toeicspace.android.feature.news.navigation.newsScreens
 import com.toeicspace.android.feature.notification.domain.NotificationTarget
@@ -272,6 +273,7 @@ fun ToeicSpaceNavHost(
         newsScreens(
             onBack = { navController.popBackStack() },
             onArticleClick = { navController.navigateToNewsArticle(it) },
+            onDictationClick = { navController.navigateToNewsDictation(it) },
             onSignInClick = { navController.navigateToSignIn() },
         )
         // --- Bilingual video (VIDEO) ---

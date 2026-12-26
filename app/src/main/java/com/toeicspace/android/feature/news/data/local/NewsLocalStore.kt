@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.toeicspace.android.feature.news.domain.GuestReading
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
+import com.toeicspace.android.feature.news.domain.NewsDictationRecord
 import com.toeicspace.android.feature.news.domain.NewsReadingMode
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
@@ -38,7 +39,36 @@ private data class StoredGuestReading(
     val seconds: Int = 0,
     val completed: Boolean = false,
     val updatedAt: Long = 0,
+    val dictation: Map<String, StoredDictation> = emptyMap(),
 )
+
+/** Without the grade: it is only needed right after a check. */
+@Serializable
+private data class StoredDictation(
+    val passed: Boolean = false,
+    val unaided: Boolean = false,
+    val revealed: Boolean = false,
+    val attempts: Int = 0,
+    val input: String? = null,
+)
+
+private fun StoredDictation.toDomain() =
+    NewsDictationRecord(
+        passed = passed,
+        unaided = unaided,
+        revealed = revealed,
+        attempts = attempts,
+        input = input,
+    )
+
+private fun NewsDictationRecord.toStored() =
+    StoredDictation(
+        passed = passed,
+        unaided = unaided,
+        revealed = revealed,
+        attempts = attempts,
+        input = input,
+    )
 
 private val KEY_GUEST_READINGS = stringPreferencesKey("news_guest_readings")
 private val KEY_READER_MODE = stringPreferencesKey("news_reader_mode")
@@ -102,6 +132,7 @@ internal class DataStoreNewsLocalStore
                     readingSeconds = value.seconds,
                     completed = value.completed,
                     updatedAtMillis = value.updatedAt,
+                    dictation = value.dictation.mapValues { (_, entry) -> entry.toDomain() },
                 )
             }
         }
@@ -113,6 +144,7 @@ internal class DataStoreNewsLocalStore
                         seconds = value.readingSeconds,
                         completed = value.completed,
                         updatedAt = value.updatedAtMillis,
+                        dictation = value.dictation.mapValues { (_, record) -> record.toStored() },
                     )
                 },
             )

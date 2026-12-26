@@ -5,6 +5,8 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
 import com.toeicspace.android.feature.news.domain.NewsArticle
 import com.toeicspace.android.feature.news.domain.NewsArticleSummary
+import com.toeicspace.android.feature.news.domain.NewsDictationGrade
+import com.toeicspace.android.feature.news.domain.NewsDictationRecord
 import com.toeicspace.android.feature.news.domain.NewsFilter
 import com.toeicspace.android.feature.news.domain.NewsMergeResult
 import com.toeicspace.android.feature.news.domain.NewsPage
@@ -101,6 +103,13 @@ class FakeNewsRepository(
     val lookups = mutableListOf<Pair<String, String?>>()
     val stateUpdates = mutableListOf<Pair<Int?, NewsReaderSettings?>>()
     val guestRecords = mutableListOf<Triple<String, Int, Boolean>>()
+
+    /** Grades served in order; the last one repeats. */
+    val grades = mutableListOf<AppResult<NewsDictationGrade>>()
+    val checks = mutableListOf<Triple<String, String, Boolean>>()
+    var guestDictation: Map<String, NewsDictationRecord> = emptyMap()
+    var saveDictationResult: AppResult<NewsReadingState> = AppResult.Success(testReadingState("a1"))
+    val savedDictations = mutableListOf<Pair<Map<String, NewsDictationRecord>, Boolean>>()
     var openCount = 0
     var completeCount = 0
     var mergeCount = 0
@@ -168,6 +177,38 @@ class FakeNewsRepository(
     ) {
         guestRecords += Triple(slug, readingSeconds, completed)
     }
+
+    override suspend fun checkDictation(
+        slug: String,
+        sentenceId: String,
+        text: String,
+        revealed: Boolean,
+    ): AppResult<NewsDictationGrade> {
+        checks += Triple(sentenceId, text, revealed)
+        return if (grades.size > 1) grades.removeAt(0) else grades.first()
+    }
+
+    override suspend fun saveDictation(
+        slug: String,
+        records: Map<String, NewsDictationRecord>,
+        reset: Boolean,
+    ): AppResult<NewsReadingState> {
+        savedDictations += records to reset
+        return saveDictationResult
+    }
+
+    override suspend fun guestDictation(slug: String): Map<String, NewsDictationRecord> =
+        guestDictation
+
+    override suspend fun saveGuestDictation(
+        slug: String,
+        records: Map<String, NewsDictationRecord>,
+    ) {
+        guestDictation = records
+    }
+
+    override fun speechUrl(text: String): String? =
+        "https://speech.test/$text".takeIf { text.length <= 200 }
 
     override suspend fun mergeGuestReadings(): AppResult<NewsMergeResult?> {
         mergeCount++

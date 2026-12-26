@@ -5,6 +5,7 @@ import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.core.common.map
 import com.toeicspace.android.core.network.safeApiCall
 import com.toeicspace.android.feature.news.data.local.NewsLocalStore
+import com.toeicspace.android.feature.news.data.remote.CheckDictationRequestDto
 import com.toeicspace.android.feature.news.data.remote.MAX_READING_SECONDS
 import com.toeicspace.android.feature.news.data.remote.NewsApiService
 import com.toeicspace.android.feature.news.data.remote.NewsLookupRequestDto
@@ -15,6 +16,8 @@ import com.toeicspace.android.feature.news.data.remote.toDto
 import com.toeicspace.android.feature.news.domain.GuestReading
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
 import com.toeicspace.android.feature.news.domain.NewsArticle
+import com.toeicspace.android.feature.news.domain.NewsDictationGrade
+import com.toeicspace.android.feature.news.domain.NewsDictationRecord
 import com.toeicspace.android.feature.news.domain.NewsFilter
 import com.toeicspace.android.feature.news.domain.NewsMergeResult
 import com.toeicspace.android.feature.news.domain.NewsPage
@@ -27,6 +30,7 @@ import com.toeicspace.android.feature.news.domain.WordLookup
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Named
@@ -37,6 +41,11 @@ private const val LOOKUP_CONTEXT_MAX = 500
 
 /** Backend limit of `q` (GetNewsArticlesQuery.MaxQueryLength). */
 private const val SEARCH_MAX = 80
+
+/** Backend limit of `GET speech` (SpeechVoices.MaxTextLength). */
+private const val SPEECH_TEXT_MAX = 200
+private const val SPEECH_PATH = "/content/api/v1/speech?text="
+private val Whitespace = Regex("\\s+")
 
 /** Named binding of the API base URL, so tests can point covers at the mock server. */
 const val NEWS_BASE_URL = "news_base_url"
@@ -57,6 +66,7 @@ internal class NewsRepositoryImpl
         private val articleCache = ConcurrentHashMap<String, NewsArticle>()
         private val sessionProgress = ConcurrentHashMap<String, NewsProgress>()
         private val mergeMutex = Mutex()
+        private val guestMutex = Mutex()
 
         override suspend fun getArticles(
             filter: NewsFilter,
@@ -139,15 +149,70 @@ internal class NewsRepositoryImpl
             readingSeconds: Int,
             completed: Boolean,
         ) {
-            val stored = localStore.guestReadings()[slug]
-            localStore.saveGuestReading(
-                GuestReading(
-                    slug = slug,
-                    readingSeconds = maxOf(readingSeconds, stored?.readingSeconds ?: 0),
-                    completed = completed || stored?.completed == true,
-                    updatedAtMillis = clock.nowMillis(),
-                ),
-            )
+            updateGuestReading(slug) {
+                it.copy(
+                    readingSeconds = maxOf(readingSeconds, it.readingSeconds),
+                    completed = completed || it.completed,
+                )
+            }
+        }
+
+        /** The reading clock and the dictation of one article are saved at the same moment. */
+        private suspend fun updateGuestReading(
+            slug: String,
+            change: (GuestReading) -> GuestReading,
+        ) = guestMutex.withLock {
+            val stored =
+                localStore.guestReadings()[slug]
+                    ?: GuestReading(
+                        slug,
+                        readingSeconds = 0,
+                        completed = false,
+                        updatedAtMillis = 0,
+                    )
+            localStore.saveGuestReading(change(stored).copy(updatedAtMillis = clock.nowMillis()))
+        }
+
+        override suspend fun checkDictation(
+            slug: String,
+            sentenceId: String,
+            text: String,
+            revealed: Boolean,
+        ): AppResult<NewsDictationGrade> =
+            safeApiCall(json) {
+                api.checkDictation(slug, CheckDictationRequestDto(sentenceId, text, revealed))
+            }.map { it.toDomain() }
+
+        override suspend fun saveDictation(
+            slug: String,
+            records: Map<String, NewsDictationRecord>,
+            reset: Boolean,
+        ): AppResult<NewsReadingState> =
+            safeApiCall(json) {
+                api.updateState(
+                    slug,
+                    UpdateReadingStateRequestDto(
+                        dictation =
+                            records
+                                .takeIf { it.isNotEmpty() }
+                                ?.mapValues { (_, record) -> record.toDto() },
+                        resetDictation = true.takeIf { reset },
+                    ),
+                )
+            }.map { remember(it.toDomain()) }
+
+        override suspend fun guestDictation(slug: String): Map<String, NewsDictationRecord> =
+            localStore.guestReadings()[slug]?.dictation.orEmpty()
+
+        override suspend fun saveGuestDictation(
+            slug: String,
+            records: Map<String, NewsDictationRecord>,
+        ) = updateGuestReading(slug) { it.copy(dictation = records) }
+
+        override fun speechUrl(text: String): String? {
+            val cleaned = text.trim().replace(Whitespace, " ")
+            if (cleaned.isEmpty() || cleaned.length > SPEECH_TEXT_MAX) return null
+            return baseUrl.trimEnd('/') + SPEECH_PATH + URLEncoder.encode(cleaned, "UTF-8")
         }
 
         override suspend fun mergeGuestReadings(): AppResult<NewsMergeResult?> =

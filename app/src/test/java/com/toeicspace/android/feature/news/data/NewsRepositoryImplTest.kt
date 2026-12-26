@@ -7,6 +7,7 @@ import com.toeicspace.android.feature.news.data.remote.NewsApiService
 import com.toeicspace.android.feature.news.data.repository.NewsRepositoryImpl
 import com.toeicspace.android.feature.news.domain.GuestReading
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
+import com.toeicspace.android.feature.news.domain.NewsDictationRecord
 import com.toeicspace.android.feature.news.domain.NewsFilter
 import com.toeicspace.android.feature.news.domain.NewsProgress
 import com.toeicspace.android.feature.news.domain.NewsReaderSettings
@@ -341,6 +342,105 @@ class NewsRepositoryImplTest {
             assertEquals(1, result?.merged)
             assertTrue(localStore.readings.isEmpty())
         }
+
+    @Test
+    fun `dictation attempt is posted and its grade mapped`() =
+        runTest {
+            respond(
+                """{"correct":false,"words":[{"text":"Workers","ok":true},{"text":"rest.","ok":false}],
+                "correctCount":1,"total":2,"extra":1,"recorded":true}""",
+            )
+
+            val result =
+                repository.checkDictation(
+                    "voa-1",
+                    "p1s1",
+                    "workers rust",
+                    revealed = false,
+                )
+
+            val request = server.takeRequest()
+            assertEquals("/content/api/v1/news/articles/voa-1/dictation", request.url.encodedPath)
+            val body = json.parseToJsonElement(request.body!!.utf8()).jsonObject
+            assertEquals("p1s1", body["sentenceId"]!!.jsonPrimitive.content)
+            assertEquals("workers rust", body["text"]!!.jsonPrimitive.content)
+            assertEquals("false", body["revealed"]!!.jsonPrimitive.content)
+            val grade = (result as AppResult.Success).data
+            assertFalse(grade.correct)
+            assertEquals(listOf(true, false), grade.words.map { it.correct })
+            assertEquals(1, grade.extra)
+            assertTrue(grade.recorded)
+        }
+
+    @Test
+    fun `rate limited attempt keeps its status`() =
+        runTest {
+            respond("""{"code":"rate_limited","status":429}""", code = 429)
+
+            val result = repository.checkDictation("voa-1", "p1s1", "a", revealed = false)
+
+            val error = (result as AppResult.Failure).error as AppError.Server
+            assertEquals(429, error.status)
+        }
+
+    @Test
+    fun `saved dictation comes back with its grade and reset sends no entries`() =
+        runTest {
+            respond(
+                """{"slug":"voa-1","dictation":{"p1s1":{"passed":true,"unaided":false,
+                "revealed":true,"attempts":3,"input":"workers rest","result":{"correct":true,
+                "words":[],"correctCount":2,"total":2,"extra":0,"recorded":true}}}}""",
+            )
+            respond("""{"slug":"voa-1","dictation":{}}""")
+
+            val opened = (repository.openArticle("voa-1") as AppResult.Success).data
+            val record = opened.dictation.getValue("p1s1")
+            assertEquals(3, record.attempts)
+            assertEquals(true, record.grade?.correct)
+            server.takeRequest()
+
+            repository.saveDictation("voa-1", emptyMap(), reset = true)
+
+            val body = server.takeRequest().body!!.utf8()
+            assertEquals("""{"resetDictation":true}""", body)
+        }
+
+    @Test
+    fun `guest reading time and dictation do not erase each other, and both are merged`() =
+        runTest {
+            val record =
+                NewsDictationRecord(passed = true, unaided = true, attempts = 2, input = "x")
+            repository.recordGuestReading("voa-1", readingSeconds = 40, completed = false)
+            repository.saveGuestDictation("voa-1", mapOf("p1s1" to record))
+            repository.recordGuestReading("voa-1", readingSeconds = 50, completed = true)
+
+            assertEquals(mapOf("p1s1" to record), repository.guestDictation("voa-1"))
+            assertEquals(50, localStore.readings.getValue("voa-1").readingSeconds)
+
+            respond("""{"merged":1,"skipped":0}""")
+            repository.mergeGuestReadings()
+
+            val item =
+                json
+                    .parseToJsonElement(server.takeRequest().body!!.utf8())
+                    .jsonObject["items"]!!
+                    .jsonArray
+                    .single()
+                    .jsonObject
+            val entry = item["dictation"]!!.jsonObject["p1s1"]!!.jsonObject
+            assertEquals("true", entry["passed"]!!.jsonPrimitive.content)
+            assertEquals("false", entry["revealed"]!!.jsonPrimitive.content)
+            assertEquals(2, entry["attempts"]!!.jsonPrimitive.int)
+        }
+
+    @Test
+    fun `speech url is encoded and refused past the server limit`() {
+        assertEquals(
+            "https://api.example.org/content/api/v1/speech?text=Rest+%26+work%3F",
+            repository.speechUrl("Rest  & work?"),
+        )
+        assertNull(repository.speechUrl("a".repeat(201)))
+    }
 
     @Test
     fun `nothing to merge sends nothing`() =

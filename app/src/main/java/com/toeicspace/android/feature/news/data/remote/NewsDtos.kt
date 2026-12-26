@@ -1,8 +1,12 @@
 package com.toeicspace.android.feature.news.data.remote
 
+import com.toeicspace.android.feature.news.domain.DICTATION_INPUT_MAX
 import com.toeicspace.android.feature.news.domain.GuestReading
 import com.toeicspace.android.feature.news.domain.NewsArticle
 import com.toeicspace.android.feature.news.domain.NewsArticleSummary
+import com.toeicspace.android.feature.news.domain.NewsDictationGrade
+import com.toeicspace.android.feature.news.domain.NewsDictationRecord
+import com.toeicspace.android.feature.news.domain.NewsDictationWord
 import com.toeicspace.android.feature.news.domain.NewsMergeResult
 import com.toeicspace.android.feature.news.domain.NewsPage
 import com.toeicspace.android.feature.news.domain.NewsParagraph
@@ -118,6 +122,50 @@ data class NewsReadingStateDto(
     val readingSeconds: Int = 0,
     val settings: NewsReaderSettingsDto? = null,
     val settingsUpdatedAt: String? = null,
+    val dictation: Map<String, NewsDictationEntryDto> = emptyMap(),
+)
+
+@Serializable
+data class CheckDictationRequestDto(
+    val sentenceId: String,
+    val text: String,
+    val revealed: Boolean,
+)
+
+@Serializable
+data class NewsDictationWordDto(
+    val text: String,
+    val ok: Boolean,
+)
+
+@Serializable
+data class NewsDictationResultDto(
+    val correct: Boolean,
+    val words: List<NewsDictationWordDto> = emptyList(),
+    val correctCount: Int = 0,
+    val total: Int = 0,
+    val extra: Int = 0,
+    val recorded: Boolean = false,
+)
+
+@Serializable
+data class NewsDictationEntryDto(
+    val passed: Boolean = false,
+    val unaided: Boolean = false,
+    val revealed: Boolean = false,
+    val attempts: Int = 0,
+    val input: String? = null,
+    val result: NewsDictationResultDto? = null,
+)
+
+/** Dictation progress of one sentence sent to the server (state and merge). */
+@Serializable
+data class NewsDictationEntryInputDto(
+    val passed: Boolean,
+    val unaided: Boolean,
+    val revealed: Boolean,
+    val attempts: Int,
+    val input: String?,
 )
 
 /** Body of `PUT articles/{slug}/state`; null fields are left out (explicitNulls = false). */
@@ -125,6 +173,8 @@ data class NewsReadingStateDto(
 data class UpdateReadingStateRequestDto(
     val readingSeconds: Int? = null,
     val settings: NewsReaderSettingsDto? = null,
+    val dictation: Map<String, NewsDictationEntryInputDto>? = null,
+    val resetDictation: Boolean? = null,
 )
 
 @Serializable
@@ -133,6 +183,7 @@ data class NewsGuestReadingDto(
     val readingSeconds: Int,
     val completed: Boolean,
     val updatedAt: String? = null,
+    val dictation: Map<String, NewsDictationEntryInputDto>? = null,
 )
 
 @Serializable
@@ -290,6 +341,36 @@ internal fun NewsReadingStateDto.toDomain() =
         readingSeconds = readingSeconds,
         settings = settings?.toDomain(),
         settingsUpdatedAt = settingsUpdatedAt.toInstantOrNull(),
+        dictation = dictation.mapValues { (_, entry) -> entry.toDomain() },
+    )
+
+internal fun NewsDictationResultDto.toDomain() =
+    NewsDictationGrade(
+        correct = correct,
+        words = words.map { NewsDictationWord(text = it.text, correct = it.ok) },
+        correctCount = correctCount,
+        total = total,
+        extra = extra,
+        recorded = recorded,
+    )
+
+private fun NewsDictationEntryDto.toDomain() =
+    NewsDictationRecord(
+        passed = passed,
+        unaided = unaided,
+        revealed = revealed,
+        attempts = attempts,
+        input = input,
+        grade = result?.toDomain(),
+    )
+
+internal fun NewsDictationRecord.toDto() =
+    NewsDictationEntryInputDto(
+        passed = passed,
+        unaided = unaided,
+        revealed = revealed,
+        attempts = attempts.coerceIn(0, MAX_DICTATION_ATTEMPTS),
+        input = input?.take(DICTATION_INPUT_MAX),
     )
 
 internal fun GuestReading.toDto() =
@@ -298,6 +379,10 @@ internal fun GuestReading.toDto() =
         readingSeconds = readingSeconds.coerceIn(0, MAX_READING_SECONDS),
         completed = completed,
         updatedAt = updatedAtMillis.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).toString() },
+        dictation =
+            dictation
+                .takeIf { it.isNotEmpty() }
+                ?.mapValues { (_, record) -> record.toDto() },
     )
 
 internal fun NewsMergeResultDto.toDomain() = NewsMergeResult(merged = merged, skipped = skipped)
@@ -316,6 +401,9 @@ internal fun WordLookupDto.toDomain() =
 
 /** `NewsRules.MaxReadingSeconds` on the backend. */
 internal const val MAX_READING_SECONDS = 1_000_000
+
+/** `NewsRules.Dictation` on the backend. */
+private const val MAX_DICTATION_ATTEMPTS = 10_000
 
 private fun String?.blankToNull(): String? = this?.takeIf(String::isNotBlank)
 

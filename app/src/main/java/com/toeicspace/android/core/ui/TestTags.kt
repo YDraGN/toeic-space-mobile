@@ -42,6 +42,8 @@ object TestTags {
     const val NEWS_ARTICLE_END = "news_article_end"
     const val NEWS_WORD_SHEET = "news_word_sheet"
     const val NEWS_SPEAK = "news_speak"
+    const val NEWS_DICTATION_OPEN = "news_dictation_open"
+    const val NEWS_DICTATION_INPUT = "news_dictation_input"
 
     // Shared UI states (core/ui/components/*State.kt)
     const val STATE_LOADING = "state_loading"
