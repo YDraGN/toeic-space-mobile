@@ -1,9 +1,9 @@
-package com.toeicspace.android.feature.lesson.presentation
+package com.toeicspace.android.core.ui.markdown
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class LessonMarkdownTest {
+class MarkdownTest {
     @Test
     fun `reads headings, paragraphs, lists and quotes`() {
         val blocks =
@@ -47,7 +47,7 @@ class LessonMarkdownTest {
                 MarkdownSpan(", gõ "),
                 MarkdownSpan("who", code = true),
                 MarkdownSpan(", xem "),
-                MarkdownSpan("đề", link = true),
+                MarkdownSpan("đề", link = true, url = "https://x.y"),
             ),
             parseInline("Nghe **kỹ** và _chậm_, gõ `who`, xem [đề](https://x.y)"),
         )
@@ -66,6 +66,36 @@ class LessonMarkdownTest {
         assertEquals(
             listOf(MarkdownSpan("Xem "), MarkdownSpan(" nhé")),
             parseInline("Xem ![hình](a.png) nhé"),
+        )
+    }
+
+    @Test
+    fun `keeps line breaks when asked`() {
+        assertEquals(
+            listOf(MarkdownBlock.Paragraph("Dòng một\ndòng hai")),
+            parseMarkdown("Dòng một\ndòng hai", keepLineBreaks = true),
+        )
+    }
+
+    @Test
+    fun `a typed web address becomes a link without the punctuation after it`() {
+        assertEquals(
+            listOf(
+                MarkdownSpan("Vào "),
+                MarkdownSpan("https://x.y/a_b", link = true, url = "https://x.y/a_b"),
+                MarkdownSpan(". Còn "),
+                MarkdownSpan("đây", link = true),
+                MarkdownSpan(" thì không"),
+            ),
+            parseInline("Vào https://x.y/a_b. Còn [đây](javascript:x) thì không"),
+        )
+    }
+
+    @Test
+    fun `an excerpt keeps the words and drops the marks`() {
+        assertEquals(
+            "Tuần 3\nHọc kỹ\n• Part 5",
+            markdownExcerpt("## Tuần 3\n\nHọc **kỹ**\n- Part 5"),
         )
     }
 }

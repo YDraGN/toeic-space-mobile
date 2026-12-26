@@ -2,10 +2,14 @@ package com.toeicspace.android.feature.classes.presentation
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.feature.classes.domain.AttendanceSummary
+import com.toeicspace.android.feature.classes.domain.StudyOverview
 import com.toeicspace.android.feature.classes.presentation.list.MyClassesViewModel
 import com.toeicspace.android.testing.FakeStudentClassRepository
+import com.toeicspace.android.testing.FakeStudyOverviewRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.testClass
+import com.toeicspace.android.testing.testSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -17,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyClassesViewModelTest {
@@ -24,16 +29,17 @@ class MyClassesViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val repository = FakeStudentClassRepository()
+    private val overviews = FakeStudyOverviewRepository()
     private val classes = listOf(testClass("c1"), testClass("c2"))
 
     private fun TestScope.started(): MyClassesViewModel =
-        MyClassesViewModel(repository).also { runCurrent() }
+        MyClassesViewModel(repository, overviews).also { runCurrent() }
 
     @Test
     fun `starts loading with nothing to show`() =
         runTest(mainDispatcherRule.testDispatcher) {
             repository.list = AppResult.Success(classes)
-            val viewModel = MyClassesViewModel(repository)
+            val viewModel = MyClassesViewModel(repository, overviews)
 
             assertTrue(viewModel.uiState.value.isLoading)
             assertNull(viewModel.uiState.value.classes)
@@ -149,12 +155,36 @@ class MyClassesViewModelTest {
     fun `refresh is ignored while a load is running`() =
         runTest(mainDispatcherRule.testDispatcher) {
             repository.list = AppResult.Success(classes)
-            val viewModel = MyClassesViewModel(repository)
+            val viewModel = MyClassesViewModel(repository, overviews)
 
             viewModel.onRefresh()
             viewModel.onRetry()
             runCurrent()
 
             assertEquals(1, repository.listCalls)
+        }
+
+    @Test
+    fun `each class gets its next session, and the list works without it`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            repository.list = AppResult.Success(classes)
+            assertTrue(
+                started()
+                    .uiState.value.nextSessions
+                    .isEmpty(),
+            )
+
+            val soon = Instant.parse("2026-12-26T01:00:00Z")
+            val later = Instant.parse("2026-12-28T01:00:00Z")
+            overviews.overview =
+                AppResult.Success(
+                    StudyOverview(
+                        classes = classes,
+                        sessions = listOf(testSession("s1", soon), testSession("s2", later)),
+                        attendance = AttendanceSummary(),
+                    ),
+                )
+
+            assertEquals(mapOf("c1" to soon), started().uiState.value.nextSessions)
         }
 }

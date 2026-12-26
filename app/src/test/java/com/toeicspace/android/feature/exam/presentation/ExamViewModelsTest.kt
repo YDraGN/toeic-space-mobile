@@ -253,9 +253,14 @@ class ExamViewModelsTest {
 
     // ---- Result ----
 
-    private fun resultVm() =
+    private fun resultVm(forAssignment: Boolean = false) =
         ExamResultViewModel(
-            SavedStateHandle(mapOf(ExamResultDestination.ARG_ATTEMPT_ID to "a1")),
+            SavedStateHandle(
+                mapOf(
+                    ExamResultDestination.ARG_ATTEMPT_ID to "a1",
+                    ExamResultDestination.ARG_FOR_ASSIGNMENT to forAssignment,
+                ),
+            ),
             repository,
         )
 
@@ -268,6 +273,14 @@ class ExamViewModelsTest {
 
         assertEquals(listOf(RetakeScope.WRONG), repository.retakes)
         assertEquals("new", vm.uiState.value.openAttemptId)
+    }
+
+    @Test
+    fun `the result of a class assignment cannot be retaken from here`() {
+        val state = resultVm(forAssignment = true).uiState.value
+
+        assertTrue(state.forAssignment)
+        assertFalse(state.canRetakeWrong)
     }
 
     @Test

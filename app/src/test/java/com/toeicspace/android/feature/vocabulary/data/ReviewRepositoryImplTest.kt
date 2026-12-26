@@ -263,6 +263,25 @@ class ReviewRepositoryImplTest {
         }
 
     @Test
+    fun `a folder review is resumed offline only for the same folder`() =
+        runTest {
+            respond(SESSION_JSON.replace("\"Due\",\"id\":null", "\"Folder\",\"id\":\"f1\""))
+            respond(QUIZ_JSON)
+            val repository = repository()
+            repository.startSession(ReviewSource.FOLDER, folderId = "f1")
+            val body = bodyOf(server.takeRequest())
+            assertEquals("f1", body.getValue("folderId").jsonPrimitive.content)
+            assertNull(body["library"])
+            server.close()
+
+            val same = repository.startSession(ReviewSource.FOLDER, folderId = "f1")
+            val other = repository.startSession(ReviewSource.FOLDER, folderId = "f2")
+
+            assertEquals(ReviewSource.FOLDER, (same as AppResult.Success).data.source)
+            assertTrue(other is AppResult.Failure)
+        }
+
+    @Test
     fun `nothing to review is reported as an empty session`() =
         runTest {
             respond("""{"status":400,"code":"study_session_empty"}""", code = 400)

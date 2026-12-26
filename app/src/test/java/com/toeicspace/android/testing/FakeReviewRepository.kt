@@ -57,6 +57,7 @@ class FakeReviewRepository : ReviewRepository {
     var complete: AppResult<ReviewResult>? = null
 
     val starts = mutableListOf<Pair<ReviewSource, List<String>>>()
+    val folderIds = mutableListOf<String?>()
     val answers = mutableListOf<Pair<String, ReviewGrade>>()
     var summaryRequests = 0
         private set
@@ -71,7 +72,9 @@ class FakeReviewRepository : ReviewRepository {
     override suspend fun startSession(
         source: ReviewSource,
         wordIds: List<String>,
+        folderId: String?,
     ): AppResult<ReviewSession> {
+        folderIds += folderId
         starts += source to wordIds
         return start
     }

@@ -21,10 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,6 +81,8 @@ data class VocabularySetActions(
     /** Opens the flashcards on the card at the given index. */
     val onStudyClick: (setId: String, startIndex: Int) -> Unit,
     val onOpenSet: (setId: String) -> Unit,
+    val onToggleSave: (wordId: String) -> Unit = {},
+    val onSaveFailedShown: () -> Unit = {},
 )
 
 @Composable
@@ -96,6 +102,8 @@ internal fun VocabularySetRoute(
                 onRetry = viewModel::onRetry,
                 onStudyClick = onStudyClick,
                 onOpenSet = onOpenSet,
+                onToggleSave = viewModel::onToggleSave,
+                onSaveFailedShown = viewModel::onSaveFailedShown,
             ),
         speaker = rememberWordSpeaker(),
         modifier = modifier,
@@ -115,7 +123,15 @@ internal fun VocabularySetScreen(
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
     val set = state.set
+    val snackbarHostState = remember { SnackbarHostState() }
+    val saveFailedText = stringResource(R.string.library_msg_action_failed)
+    LaunchedEffect(state.saveFailed) {
+        if (!state.saveFailed) return@LaunchedEffect
+        snackbarHostState.showSnackbar(saveFailedText)
+        actions.onSaveFailedShown()
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier.background(SoftPageGradientBrush),
         containerColor = Color.Transparent,
         topBar = {
@@ -146,7 +162,7 @@ internal fun VocabularySetScreen(
                         title = stringResource(R.string.vocab_title_empty_set),
                         body = stringResource(R.string.vocab_body_empty_set),
                     )
-                set != null -> WordList(set, state.fromCache, actions, speaker, windowWidth)
+                set != null -> WordList(set, state, actions, speaker, windowWidth)
                 state.isLoading -> LoadingState()
                 error != null -> VocabErrorState(error = error, onRetry = actions.onRetry)
             }
@@ -157,7 +173,7 @@ internal fun VocabularySetScreen(
 @Composable
 private fun WordList(
     set: VocabularySetDetail,
-    fromCache: Boolean,
+    state: VocabularySetUiState,
     actions: VocabularySetActions,
     speaker: WordSpeaker,
     windowWidth: WindowWidth,
@@ -180,7 +196,7 @@ private fun WordList(
         item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
             SetSummary(set = set, onOpenSet = actions.onOpenSet)
         }
-        if (fromCache) {
+        if (state.fromCache) {
             item(key = "offline", span = { GridItemSpan(maxLineSpan) }) {
                 OfflineBanner(onRetry = actions.onRetry)
             }
@@ -191,6 +207,9 @@ private fun WordList(
                 index = index,
                 onClick = { actions.onStudyClick(set.id, index) },
                 onSpeak = { speaker.speak(word.headword) },
+                isSaved = state.savedWordIds?.containsKey(word.id),
+                isSaving = word.id in state.savingWordIds,
+                onToggleSave = { actions.onToggleSave(word.id) },
             )
         }
     }
@@ -250,12 +269,16 @@ private fun SetSummary(
 /** Parts of speech keep one tone each, so nouns and verbs can be told apart while scanning. */
 private fun PartOfSpeech.tone(): TagTone = TagTones[ordinal % TagTones.size]
 
+/** [isSaved] is null when there is no save button (guests). */
 @Composable
 private fun WordRow(
     word: VocabularyWord,
     index: Int,
     onClick: () -> Unit,
     onSpeak: () -> Unit,
+    isSaved: Boolean?,
+    isSaving: Boolean,
+    onToggleSave: () -> Unit,
 ) {
     ToeicCard(modifier = Modifier.fillMaxWidth(), onClick = onClick, itemSpacing = Spacing.xs) {
         Row(
@@ -292,6 +315,30 @@ private fun WordRow(
                 contentDescription = stringResource(R.string.vocab_cd_play_audio, word.headword),
             ) {
                 Icon(painter = painterResource(R.drawable.ic_volume), contentDescription = null)
+            }
+            if (isSaved != null) {
+                ToeicIconButton(
+                    onClick = onToggleSave,
+                    enabled = !isSaving,
+                    isSelected = isSaved,
+                    contentDescription =
+                        stringResource(
+                            if (isSaved) R.string.library_cd_unsave else R.string.library_cd_save,
+                            word.headword,
+                        ),
+                ) {
+                    Icon(
+                        painter =
+                            painterResource(
+                                if (isSaved) {
+                                    R.drawable.ic_bookmark_filled
+                                } else {
+                                    R.drawable.ic_bookmark
+                                },
+                            ),
+                        contentDescription = null,
+                    )
+                }
             }
         }
         word.phonetic?.let {
@@ -395,7 +442,12 @@ private val PreviewSpeaker = WordSpeaker { }
 private fun VocabularySetPhonePreview() {
     ToeicSpaceTheme {
         VocabularySetScreen(
-            state = VocabularySetUiState(isLoading = false, set = PreviewSetDetail),
+            state =
+                VocabularySetUiState(
+                    isLoading = false,
+                    set = PreviewSetDetail,
+                    savedWordIds = mapOf("w1" to "s1"),
+                ),
             actions = PreviewActions,
             speaker = PreviewSpeaker,
             windowWidth = WindowWidth.COMPACT,

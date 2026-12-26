@@ -1,8 +1,8 @@
-package com.toeicspace.android.feature.lesson.presentation
+package com.toeicspace.android.core.ui.markdown
 
 /*
- * Teachers write lesson text in Markdown (the web shows it with a Markdown preview). The app only
- * needs to read it, so this covers what the editor produces: headings, paragraphs, bullet and
+ * Lesson text and class posts are written in Markdown on the web. The app only needs to read it, so
+ * this covers what the editor produces: headings, paragraphs, bullet and
  * numbered lists, quotes, and bold / italic / code / links inside a line. Anything else is shown
  * as plain text rather than lost.
  */
@@ -35,6 +35,8 @@ data class MarkdownSpan(
     val italic: Boolean = false,
     val code: Boolean = false,
     val link: Boolean = false,
+    /** Where [link] leads; null when it is not a web address and only the label is shown. */
+    val url: String? = null,
 )
 
 private val HeadingPattern = Regex("^(#{1,6})\\s+(.*)$")
@@ -44,13 +46,21 @@ private val QuotePattern = Regex("^>\\s?(.*)$")
 private val RulePattern = Regex("^([-*_])(\\s*\\1){2,}$")
 private const val MAX_HEADING_LEVEL = 3
 
-fun parseMarkdown(markdown: String): List<MarkdownBlock> {
+private val WebAddress = Regex("https?://[^\\s<>\"]+")
+private const val ADDRESS_TAIL = ".,;:!?)]'"
+
+/** [keepLineBreaks] keeps single line breaks, for text typed outside a Markdown editor. */
+fun parseMarkdown(
+    markdown: String,
+    keepLineBreaks: Boolean = false,
+): List<MarkdownBlock> {
     val blocks = mutableListOf<MarkdownBlock>()
     val paragraph = mutableListOf<String>()
 
     fun flushParagraph() {
         if (paragraph.isNotEmpty()) {
-            blocks += MarkdownBlock.Paragraph(paragraph.joinToString(" "))
+            blocks +=
+                MarkdownBlock.Paragraph(paragraph.joinToString(if (keepLineBreaks) "\n" else " "))
             paragraph.clear()
         }
     }
@@ -95,6 +105,19 @@ fun parseMarkdown(markdown: String): List<MarkdownBlock> {
     return blocks
 }
 
+/** The text alone, one line per block, for a short excerpt. */
+fun markdownExcerpt(markdown: String): String =
+    parseMarkdown(markdown, keepLineBreaks = true).joinToString("\n") { block ->
+        val (marker, text) =
+            when (block) {
+                is MarkdownBlock.Heading -> "" to block.text
+                is MarkdownBlock.Paragraph -> "" to block.text
+                is MarkdownBlock.ListItem -> "${block.marker} " to block.text
+                is MarkdownBlock.Quote -> "" to block.text
+            }
+        marker + parseInline(text).joinToString("") { it.text }
+    }
+
 /** Splits one line into styled runs: `code`, **bold**, *italic* / _italic_, [link](url), ![image](url). */
 fun parseInline(text: String): List<MarkdownSpan> {
     val spans = mutableListOf<MarkdownSpan>()
@@ -135,13 +158,25 @@ fun parseInline(text: String): List<MarkdownSpan> {
             }
             (char == '[' || text.startsWith("![", index)) && linkAt(text, index) != null -> {
                 flush()
-                val (label, end) = checkNotNull(linkAt(text, index))
-                if (char ==
-                    '['
-                ) {
-                    spans += MarkdownSpan(label, bold = bold, italic = italic, link = true)
+                val link = checkNotNull(linkAt(text, index))
+                if (char == '[') {
+                    spans +=
+                        MarkdownSpan(
+                            link.label,
+                            bold = bold,
+                            italic = italic,
+                            link = true,
+                            url = link.url.takeIf(WebAddress::matches),
+                        )
                 }
-                index = end
+                index = link.end
+            }
+            addressAt(text, index) != null -> {
+                flush()
+                val address = checkNotNull(addressAt(text, index))
+                spans +=
+                    MarkdownSpan(address, bold = bold, italic = italic, link = true, url = address)
+                index += address.length
             }
             else -> {
                 plain.append(char)
@@ -167,15 +202,36 @@ private fun isEmphasisMarker(
     return opens || closes
 }
 
-/** `[label](url)` or `![label](url)` at [index]: the label and the index just past it. */
+private class MarkdownLink(
+    val label: String,
+    val url: String,
+    val end: Int,
+)
+
+/** `[label](url)` or `![label](url)` at [index]; its end is the index just past it. */
 private fun linkAt(
     text: String,
     index: Int,
-): Pair<String, Int>? {
+): MarkdownLink? {
     val open = if (text[index] == '!') index + 1 else index
     val closeLabel = text.indexOf("](", open)
     if (closeLabel < 0) return null
     val closeUrl = text.indexOf(')', closeLabel + 2)
     if (closeUrl < 0) return null
-    return text.substring(open + 1, closeLabel) to closeUrl + 1
+    return MarkdownLink(
+        label = text.substring(open + 1, closeLabel),
+        url = text.substring(closeLabel + 2, closeUrl).trim(),
+        end = closeUrl + 1,
+    )
 }
+
+/** A web address typed as is, without the punctuation of the sentence around it. */
+private fun addressAt(
+    text: String,
+    index: Int,
+): String? =
+    if (text[index] == 'h') {
+        WebAddress.matchAt(text, index)?.value?.trimEnd { it in ADDRESS_TAIL }
+    } else {
+        null
+    }
