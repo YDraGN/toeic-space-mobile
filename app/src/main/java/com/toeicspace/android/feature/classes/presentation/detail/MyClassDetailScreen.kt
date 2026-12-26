@@ -1,8 +1,8 @@
 package com.toeicspace.android.feature.classes.presentation.detail
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,13 +29,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
@@ -54,26 +54,26 @@ import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.ClassSession
 import com.toeicspace.android.feature.classes.domain.MeetState
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.StudentClass
-import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.classes.presentation.components.AttendanceCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassCodeText
 import com.toeicspace.android.feature.classes.presentation.components.ClassEntryCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassMascot
+import com.toeicspace.android.feature.classes.presentation.components.ClassStatusNote
 import com.toeicspace.android.feature.classes.presentation.components.ClassStatusTag
 import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
 import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
+import com.toeicspace.android.feature.classes.presentation.components.InstantMeetingCard
 import com.toeicspace.android.feature.classes.presentation.components.PreviewAttendance
 import com.toeicspace.android.feature.classes.presentation.components.PreviewClasses
 import com.toeicspace.android.feature.classes.presentation.components.PreviewConflicts
+import com.toeicspace.android.feature.classes.presentation.components.PreviewInstantMeeting
 import com.toeicspace.android.feature.classes.presentation.components.PreviewNow
 import com.toeicspace.android.feature.classes.presentation.components.PreviewSessions
 import com.toeicspace.android.feature.classes.presentation.components.ScheduleConflictNotice
@@ -89,7 +89,6 @@ import com.toeicspace.android.feature.classes.presentation.components.teacherTex
 
 private val SidePaneWidth = 360.dp
 private const val PAST_SESSIONS_FOLDED = 3
-private val NoteIconSize = 16.dp
 
 data class MyClassDetailActions(
     val onBackClick: () -> Unit = {},
@@ -105,6 +104,8 @@ data class MyClassDetailActions(
     val onTogglePastSessions: () -> Unit = {},
     val onJoinMeet: () -> Unit = {},
     val onCheckMeet: () -> Unit = {},
+    val onJoinInstantMeeting: () -> Unit = {},
+    val onCheckInstantMeeting: () -> Unit = {},
     // endregion
 )
 
@@ -120,16 +121,19 @@ internal fun MyClassDetailRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.watchInstantMeeting()
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is MyClassDetailEvent.OpenMeet ->
-                    try {
-                        // The Meet app takes the link when installed, the browser otherwise.
-                        context.startActivity(Intent(Intent.ACTION_VIEW, event.url.toUri()))
-                    } catch (_: ActivityNotFoundException) {
-                        viewModel.onMeetLinkNotOpened()
-                    }
+                    if (!context.openMeet(event.url)) viewModel.onMeetLinkNotOpened()
+                is MyClassDetailEvent.OpenInstantMeeting ->
+                    if (!context.openMeet(event.url)) viewModel.onInstantMeetingNotOpened()
             }
         }
     }
@@ -149,11 +153,22 @@ internal fun MyClassDetailRoute(
                 onTogglePastSessions = viewModel::onTogglePastSessions,
                 onJoinMeet = viewModel::onJoinMeet,
                 onCheckMeet = viewModel::onCheckMeet,
+                onJoinInstantMeeting = viewModel::onJoinInstantMeeting,
+                onCheckInstantMeeting = viewModel::onCheckInstantMeeting,
             ),
         windowWidth = currentWindowWidth(),
         modifier = modifier,
     )
 }
+
+/** The Meet app takes the link when installed, the browser otherwise; false when neither can. */
+private fun Context.openMeet(url: String): Boolean =
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
 
 /**
  * One class: code, name and status on top, then its sessions (the next one highlighted, with the
@@ -254,6 +269,7 @@ private fun SinglePaneContent(
     ) {
         staleBanner(state = state, onRetry = actions.onRetry)
         item(key = "hero") { HeroCard(studentClass = studentClass) }
+        instantMeetingItem(state = state, actions = actions)
         entryItems(actions = actions)
         sessionItems(state = state, actions = actions)
         attendanceItem(state = state)
@@ -280,6 +296,7 @@ private fun TwoPaneContent(
         ) {
             staleBanner(state = state, onRetry = actions.onRetry)
             item(key = "hero") { HeroCard(studentClass = studentClass) }
+            instantMeetingItem(state = state, actions = actions)
             entryItems(actions = actions)
             sessionItems(state = state, actions = actions)
         }
@@ -292,6 +309,23 @@ private fun TwoPaneContent(
             attendanceItem(state = state)
             item(key = "description") { DescriptionCard(description = studentClass.description) }
         }
+    }
+}
+
+private fun LazyListScope.instantMeetingItem(
+    state: MyClassDetailUiState,
+    actions: MyClassDetailActions,
+) {
+    val instant = state.instantMeeting
+    // While the whole page is stale its own banner already tells that nothing could be loaded.
+    val shown = if (state.isStale) instant.copy(error = null) else instant
+    if (shown.meeting == null && shown.error == null) return
+    item(key = "instant-meeting") {
+        InstantMeetingCard(
+            state = shown,
+            onJoin = actions.onJoinInstantMeeting,
+            onCheckAgain = actions.onCheckInstantMeeting,
+        )
     }
 }
 
@@ -511,41 +545,7 @@ private fun HeroCard(studentClass: StudentClass) {
             }
             ClassMascot(status = studentClass.status, size = Dimens.mascotSm)
         }
-        if (studentClass.isReadOnly) ReadOnlyNote(status = studentClass.status)
-    }
-}
-
-/** Completed and archived classes are kept for reference only, as the web page says. */
-@Composable
-private fun ReadOnlyNote(status: StudentClassStatus?) {
-    val tone = if (status == StudentClassStatus.ARCHIVED) LilacTone else SkyTone
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(tone.container, MaterialTheme.shapes.small)
-                .padding(horizontal = Spacing.smd, vertical = Spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_lock),
-            contentDescription = null,
-            tint = tone.content,
-            modifier = Modifier.size(NoteIconSize),
-        )
-        Text(
-            text =
-                stringResource(
-                    if (status == StudentClassStatus.ARCHIVED) {
-                        R.string.my_classes_note_archived
-                    } else {
-                        R.string.my_classes_note_completed
-                    },
-                ),
-            style = AppTextStyles.Caption,
-            color = tone.content,
-        )
+        studentClass.status?.let { ClassStatusNote(status = it) }
     }
 }
 
@@ -606,12 +606,21 @@ private val LoadedState =
         allAttendance = PreviewAttendance,
         conflicts = PreviewConflicts,
         selectedSessionId = "s3",
+        instantMeeting = InstantMeetingUiState(PreviewInstantMeeting),
         meet =
             MeetUiState(
                 sessionId = "s3",
                 status = MeetStatus(MeetState.READY, canJoin = true),
                 isChecking = false,
             ),
+    )
+
+private val PausedState =
+    MyClassDetailUiState(
+        studentClass = PreviewClasses.last(),
+        isLoading = false,
+        now = PreviewNow,
+        sessions = PreviewSessions.take(2),
     )
 
 private val SessionsLoadingState =
@@ -660,6 +669,14 @@ private fun MyClassDetailPhonePreview() {
 private fun MyClassDetailTabletPreview() {
     ToeicSpaceTheme {
         MyClassDetailScreen(LoadedState, MyClassDetailActions(), WindowWidth.EXPANDED)
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 860)
+@Composable
+private fun MyClassDetailPausedPhonePreview() {
+    ToeicSpaceTheme {
+        MyClassDetailScreen(PausedState, MyClassDetailActions(), WindowWidth.COMPACT)
     }
 }
 

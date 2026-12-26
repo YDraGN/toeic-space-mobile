@@ -134,10 +134,11 @@ internal fun PendingFilesCard(
         }
         MutedText(
             stringResource(
-                if (history.canSubmit) {
-                    R.string.assignment_body_file_rules
-                } else {
-                    R.string.assignment_body_no_more_files
+                when {
+                    history.canSubmit -> R.string.assignment_body_file_rules
+                    state.isClassPaused && history.remaining != 0 ->
+                        R.string.assignment_body_class_paused
+                    else -> R.string.assignment_body_no_more_files
                 },
             ),
         )
@@ -238,7 +239,15 @@ internal fun AttemptsCard(
             attempts.remaining == 0 ->
                 TonePill(stringResource(R.string.assignment_label_no_turns), BlushTone)
             !state.canTakeAssessment ->
-                MutedText(stringResource(R.string.assignment_body_cannot_start))
+                MutedText(
+                    stringResource(
+                        if (state.isClassPaused) {
+                            R.string.assignment_body_class_paused
+                        } else {
+                            R.string.assignment_body_cannot_start
+                        },
+                    ),
+                )
         }
     }
 }

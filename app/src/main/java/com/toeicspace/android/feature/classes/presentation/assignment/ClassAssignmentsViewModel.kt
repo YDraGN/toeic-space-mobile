@@ -8,6 +8,8 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.feature.classes.domain.ClassAssignment
 import com.toeicspace.android.feature.classes.domain.ClassAssignmentRepository
+import com.toeicspace.android.feature.classes.domain.StudentClassRepository
+import com.toeicspace.android.feature.classes.domain.isPaused
 import com.toeicspace.android.feature.classes.domain.sortedForStudent
 import com.toeicspace.android.feature.classes.navigation.ClassAssignmentsDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +33,7 @@ data class ClassAssignmentsUiState(
     val assignments: List<ClassAssignment>? = null,
     val filter: AssignmentFilter = AssignmentFilter.ALL,
     val now: Instant = Instant.EPOCH,
+    val isClassPaused: Boolean = false,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val error: AppError? = null,
@@ -52,6 +55,7 @@ class ClassAssignmentsViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val repository: ClassAssignmentRepository,
+        private val classRepository: StudentClassRepository,
         private val clock: Clock,
     ) : ViewModel() {
         private val classId: String =
@@ -81,6 +85,11 @@ class ClassAssignmentsViewModel
             loadJob?.cancel()
             loadJob =
                 viewModelScope.launch {
+                    // Classroom lists work of a paused class as open, but accepts none of it.
+                    launch {
+                        val isPaused = classRepository.isPaused(classId)
+                        _uiState.update { it.copy(isClassPaused = isPaused) }
+                    }
                     val result = repository.getAssignments(classId)
                     _uiState.update {
                         val loaded =

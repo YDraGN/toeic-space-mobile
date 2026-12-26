@@ -93,6 +93,34 @@ internal fun ClassStatusTag(
     )
 }
 
+/** Why a paused, completed or archived class is limited; draws nothing for the other statuses. */
+@Composable
+internal fun ClassStatusNote(
+    status: StudentClassStatus,
+    modifier: Modifier = Modifier,
+) {
+    val noteRes = status.noteRes ?: return
+    val tone = status.tone
+    val isPaused = status == StudentClassStatus.PAUSED
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(tone.container, MaterialTheme.shapes.small)
+                .padding(horizontal = Spacing.smd, vertical = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(if (isPaused) R.drawable.ic_pause else R.drawable.ic_lock),
+            contentDescription = null,
+            tint = tone.content,
+            modifier = Modifier.size(InfoIconSize),
+        )
+        Text(text = stringResource(noteRes), style = AppTextStyles.Caption, color = tone.content)
+    }
+}
+
 /** Class code, the small kicker above the class name. */
 @Composable
 internal fun ClassCodeText(
@@ -277,6 +305,17 @@ internal val PreviewClasses =
             startDate = LocalDate.of(2025, 10, 6),
             endDate = LocalDate.of(2026, 1, 18),
             teacherName = null,
+            hasTeacher = true,
+        ),
+        StudentClass(
+            id = "c5",
+            code = "LR-550-K10",
+            name = "Luyện đề TOEIC 550",
+            description = null,
+            status = StudentClassStatus.PAUSED,
+            startDate = LocalDate.of(2026, 10, 5),
+            endDate = LocalDate.of(2027, 2, 7),
+            teacherName = "Phạm Gia Bảo",
             hasTeacher = true,
         ),
     )

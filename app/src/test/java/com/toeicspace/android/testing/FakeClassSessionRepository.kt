@@ -6,6 +6,7 @@ import com.toeicspace.android.feature.classes.domain.AttendanceRecord
 import com.toeicspace.android.feature.classes.domain.AttendanceStatus
 import com.toeicspace.android.feature.classes.domain.ClassSession
 import com.toeicspace.android.feature.classes.domain.ClassSessionRepository
+import com.toeicspace.android.feature.classes.domain.InstantMeeting
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.ScheduleConflict
 import com.toeicspace.android.feature.classes.domain.SessionMode
@@ -18,6 +19,7 @@ class FakeClassSessionRepository : ClassSessionRepository {
     var meetStatus: AppResult<MeetStatus> = AppResult.Failure(AppError.Unknown)
     var meetLink: AppResult<String> = AppResult.Failure(AppError.Unknown)
     var conflicts: AppResult<List<ScheduleConflict>> = AppResult.Success(emptyList())
+    var instantMeeting: AppResult<InstantMeeting?> = AppResult.Success(null)
     var cachedSessionList: List<ClassSession>? = null
     var cachedAttendanceList: List<AttendanceRecord>? = null
 
@@ -26,6 +28,8 @@ class FakeClassSessionRepository : ClassSessionRepository {
     var meetStatusCalls = 0
         private set
     var meetLinkCalls = 0
+        private set
+    var instantMeetingCalls = 0
         private set
     var lastMeetSessionId: String? = null
         private set
@@ -60,6 +64,11 @@ class FakeClassSessionRepository : ClassSessionRepository {
         meetLinkCalls++
         lastMeetSessionId = sessionId
         return meetLink
+    }
+
+    override suspend fun getActiveInstantMeeting(classId: String): AppResult<InstantMeeting?> {
+        instantMeetingCalls++
+        return instantMeeting
     }
 
     override suspend fun getScheduleConflicts(

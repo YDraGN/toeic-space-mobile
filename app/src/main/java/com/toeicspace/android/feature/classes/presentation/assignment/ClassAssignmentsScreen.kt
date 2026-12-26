@@ -44,6 +44,8 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentAvailability
 import com.toeicspace.android.feature.classes.domain.AssignmentKind
 import com.toeicspace.android.feature.classes.domain.ClassAssignment
+import com.toeicspace.android.feature.classes.domain.StudentClassStatus
+import com.toeicspace.android.feature.classes.presentation.components.ClassStatusNote
 import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
 import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
 import com.toeicspace.android.feature.classes.presentation.components.TonePill
@@ -146,6 +148,9 @@ private fun AssignmentList(
                 item(key = "stale") {
                     OfflineBanner(error = error.staleBannerError, onRetry = actions.onRefresh)
                 }
+            }
+            if (state.isClassPaused) {
+                item(key = "paused") { ClassStatusNote(status = StudentClassStatus.PAUSED) }
             }
             if (state.assignments.orEmpty().isNotEmpty()) {
                 item(key = "filters") {

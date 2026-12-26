@@ -85,6 +85,19 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `a paused class stays on the page after the running ones, but is no task`() {
+        val paused = testClass("k1", StudentClassStatus.PAUSED)
+        classes.list = AppResult.Success(listOf(paused, testClass("k2")))
+        val both = viewModel().uiState.value
+        assertEquals(listOf("k2", "k1"), both.classes.map { it.id })
+
+        classes.list = AppResult.Success(listOf(paused))
+        val onlyPaused = viewModel().uiState.value
+        assertEquals(listOf("k1"), onlyPaused.classes.map { it.id })
+        assertEquals(both.openTasks - 1, onlyPaused.openTasks)
+    }
+
+    @Test
     fun `a failing source only hides its own row`() {
         enrollment.myCoursesFailure = AppError.Network
         review.summary = AppResult.Failure(AppError.ServerUnreachable)

@@ -6,6 +6,9 @@ import java.time.LocalDate
 enum class StudentClassStatus {
     DRAFT,
     ACTIVE,
+
+    /** Stopped for a while by the teacher; it goes back to [ACTIVE] when the class resumes. */
+    PAUSED,
     COMPLETED,
     ARCHIVED,
 }
@@ -31,4 +34,11 @@ data class StudentClass(
     /** Completed and archived classes can only be looked at. */
     val isReadOnly: Boolean
         get() = status == StudentClassStatus.COMPLETED || status == StudentClassStatus.ARCHIVED
+
+    /**
+     * Classroom opens assignments only in an active class, although it still lists them as open in
+     * the others. A status this app version does not know is left for the server to judge.
+     */
+    val acceptsWork: Boolean
+        get() = status == StudentClassStatus.ACTIVE || status == null
 }

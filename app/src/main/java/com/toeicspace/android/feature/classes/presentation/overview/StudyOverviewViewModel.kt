@@ -97,7 +97,7 @@ class StudyOverviewViewModel
                                     error = null,
                                 )
                             }
-                            loadTodo(result.data.classes.filterNot { it.isReadOnly })
+                            loadTodo(result.data.classes.filter { it.acceptsWork })
                         }
                     }
                 }

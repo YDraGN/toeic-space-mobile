@@ -95,6 +95,14 @@ data class MeetStatus(
     val canJoin: Boolean,
 )
 
+/** An online meeting the teacher opened outside the schedule and has not ended yet. */
+data class InstantMeeting(
+    val id: String,
+    val startedAt: Instant?,
+    /** Null when Classroom sent no valid Google Meet link, so there is nothing safe to open. */
+    val joinUrl: String?,
+)
+
 /** Two of the student's sessions overlap: [sessionId] of [classId] and one of another class. */
 data class ScheduleConflict(
     val classId: String,

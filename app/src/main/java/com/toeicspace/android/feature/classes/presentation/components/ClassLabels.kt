@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
@@ -28,24 +29,40 @@ internal val StudentClassStatus.labelRes: Int
         when (this) {
             StudentClassStatus.DRAFT -> R.string.my_classes_status_draft
             StudentClassStatus.ACTIVE -> R.string.my_classes_status_active
+            StudentClassStatus.PAUSED -> R.string.my_classes_status_paused
             StudentClassStatus.COMPLETED -> R.string.my_classes_status_completed
             StudentClassStatus.ARCHIVED -> R.string.my_classes_status_archived
         }
 
-/** Each status has its own tone: mint while running, peach before, sky when done, lilac archived. */
+/** What a class in this status no longer allows, in the web's words; null when nothing is limited. */
+@get:StringRes
+internal val StudentClassStatus.noteRes: Int?
+    get() =
+        when (this) {
+            StudentClassStatus.PAUSED -> R.string.my_classes_note_paused
+            StudentClassStatus.COMPLETED -> R.string.my_classes_note_completed
+            StudentClassStatus.ARCHIVED -> R.string.my_classes_note_archived
+            StudentClassStatus.DRAFT, StudentClassStatus.ACTIVE -> null
+        }
+
+/**
+ * Each status has its own tone: mint while running, blush while paused, peach before, sky when
+ * done, lilac archived.
+ */
 internal val StudentClassStatus.tone: TagTone
     get() =
         when (this) {
             StudentClassStatus.DRAFT -> PeachTone
             StudentClassStatus.ACTIVE -> MintTone
+            StudentClassStatus.PAUSED -> BlushTone
             StudentClassStatus.COMPLETED -> SkyTone
             StudentClassStatus.ARCHIVED -> LilacTone
         }
 
 /**
- * The mascot on a class card and the class header: reading while the class runs, determined before
- * it opens, proud once it is done, warm when it is kept as a memory. A status this app version does
- * not know gets the plain mascot.
+ * The mascot on a class card and the class header: reading while the class runs, waiting while it
+ * is paused, determined before it opens, proud once it is done, warm when it is kept as a memory.
+ * A status this app version does not know gets the plain mascot.
  */
 @get:DrawableRes
 internal val StudentClassStatus?.mascotRes: Int
@@ -53,6 +70,7 @@ internal val StudentClassStatus?.mascotRes: Int
         when (this) {
             StudentClassStatus.DRAFT -> R.drawable.oy2_determined
             StudentClassStatus.ACTIVE -> R.drawable.oy2_reading
+            StudentClassStatus.PAUSED -> R.drawable.oy2_waiting
             StudentClassStatus.COMPLETED -> R.drawable.oy2_proud
             StudentClassStatus.ARCHIVED -> R.drawable.oy2_warm
             null -> R.drawable.oy2_base

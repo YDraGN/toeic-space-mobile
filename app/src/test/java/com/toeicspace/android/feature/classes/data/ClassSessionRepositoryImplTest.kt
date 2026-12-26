@@ -7,6 +7,7 @@ import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.feature.classes.data.remote.ClassroomApiService
 import com.toeicspace.android.feature.classes.data.repository.ClassSessionRepositoryImpl
 import com.toeicspace.android.feature.classes.domain.AttendanceStatus
+import com.toeicspace.android.feature.classes.domain.InstantMeeting
 import com.toeicspace.android.feature.classes.domain.MeetState
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.SessionMode
@@ -86,6 +87,66 @@ class ClassSessionRepositoryImplTest {
             assertEquals("2026-12-31T00:00:00Z", url.queryParameter("to"))
             assertEquals("1", url.queryParameter("page"))
             assertEquals("100", url.queryParameter("pageSize"))
+        }
+
+    @Test
+    fun `the open meeting is read from the class, none open is a success without one`() =
+        runTest {
+            respond(
+                """{"id":"m1","classId":"c1","teacherId":"t1","status":"Active",
+                "meetingUrl":"https://meet.google.com/abc-defg-hij",
+                "createdAt":"2026-12-26T02:00:00Z","endedAt":null,"canEnd":false,
+                "conferenceEndConfirmed":false}""",
+            )
+            server.enqueue(MockResponse.Builder().code(204).build())
+
+            val open = repository.getActiveInstantMeeting("c1")
+            val none = repository.getActiveInstantMeeting("c1")
+
+            assertEquals(
+                AppResult.Success(
+                    InstantMeeting(
+                        id = "m1",
+                        startedAt = Instant.parse("2026-12-26T02:00:00Z"),
+                        joinUrl = "https://meet.google.com/abc-defg-hij",
+                    ),
+                ),
+                open,
+            )
+            assertEquals(AppResult.Success(null), none)
+            assertEquals(
+                "/classroom/api/v1/classes/c1/meetings/instant/active",
+                server.takeRequest().url.encodedPath,
+            )
+        }
+
+    @Test
+    fun `a meeting link that is not a Google Meet room is not opened`() =
+        runTest {
+            listOf(
+                "https://meet.google.com.evil.test/abc-defg-hij",
+                "https://user@meet.google.com/abc-defg-hij",
+                "http://meet.google.com/abc-defg-hij",
+                "https://meet.google.com/landing",
+            ).forEach { url ->
+                respond("""{"id":"m1","status":"Active","meetingUrl":"$url"}""")
+
+                val result = repository.getActiveInstantMeeting("c1") as AppResult.Success
+
+                assertEquals("m1", result.data?.id)
+                assertNull(result.data?.joinUrl)
+            }
+        }
+
+    @Test
+    fun `not being enrolled is an error, not a class without a meeting`() =
+        runTest {
+            respond("""{"code":"class_not_found","status":404}""", code = 404)
+
+            assertEquals(
+                AppResult.Failure(AppError.Server("CLASS_NOT_FOUND", status = 404)),
+                repository.getActiveInstantMeeting("c1"),
+            )
         }
 
     @Test

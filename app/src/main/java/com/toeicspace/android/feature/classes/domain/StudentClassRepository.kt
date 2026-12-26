@@ -19,3 +19,9 @@ interface StudentClassRepository {
     /** The class as last loaded for the current account (from its detail or from the list). */
     suspend fun cachedClass(id: String): StudentClass?
 }
+
+/** Asks for the class as it is now, or as last seen; false when neither is known. */
+suspend fun StudentClassRepository.isPaused(id: String): Boolean {
+    val current = (getMyClass(id) as? AppResult.Success)?.data ?: cachedClass(id)
+    return current?.status == StudentClassStatus.PAUSED
+}

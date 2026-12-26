@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.classes.data.remote
 
+import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -38,6 +39,12 @@ interface ClassroomApiService {
     suspend fun getMeetLink(
         @Path("id") sessionId: String,
     ): MeetLinkDto
+
+    /** 204 without a body when no meeting is open; 404 when the caller is not enrolled. */
+    @GET("classroom/api/v1/classes/{classId}/meetings/instant/active")
+    suspend fun getActiveInstantMeeting(
+        @Path("classId") classId: String,
+    ): Response<InstantMeetingDto>
 
     @GET("classroom/api/v1/students/me/attendance")
     suspend fun getMyAttendance(): List<AttendanceRecordDto>

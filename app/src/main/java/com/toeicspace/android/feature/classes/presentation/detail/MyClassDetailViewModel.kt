@@ -11,6 +11,7 @@ import com.toeicspace.android.feature.classes.domain.AttendanceStatus
 import com.toeicspace.android.feature.classes.domain.AttendanceSummary
 import com.toeicspace.android.feature.classes.domain.ClassSession
 import com.toeicspace.android.feature.classes.domain.ClassSessionRepository
+import com.toeicspace.android.feature.classes.domain.InstantMeeting
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.ScheduleConflict
 import com.toeicspace.android.feature.classes.domain.SessionStatus
@@ -24,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,8 +39,17 @@ import javax.inject.Inject
 
 private const val HTTP_FORBIDDEN = 403
 
+/** The same pace as the web page. */
+private const val INSTANT_MEETING_POLL_MS = 30_000L
+
 private val AppError?.isUnreachable: Boolean
     get() = this == AppError.Network || this == AppError.ServerUnreachable
+
+private val AppError.isDenied: Boolean
+    get() =
+        this == AppError.Unauthorized ||
+            isNotFound ||
+            (this as? AppError.Server)?.status == HTTP_FORBIDDEN
 
 /** The Meet room of the session the student opened. */
 data class MeetUiState(
@@ -50,6 +61,15 @@ data class MeetUiState(
     /** Asking for the link failed, typically because the room just closed (403). */
     val joinError: AppError? = null,
     /** The link came back but no app on the device could open it. */
+    val cannotOpenLink: Boolean = false,
+)
+
+/** The meeting the teacher has open outside the schedule, if any. */
+data class InstantMeetingUiState(
+    val meeting: InstantMeeting? = null,
+    val isChecking: Boolean = false,
+    /** The last check failed; [meeting] is then what the one before found. */
+    val error: AppError? = null,
     val cannotOpenLink: Boolean = false,
 )
 
@@ -70,6 +90,7 @@ data class MyClassDetailUiState(
     val selectedSessionId: String? = null,
     val meet: MeetUiState? = null,
     val showAllPast: Boolean = false,
+    val instantMeeting: InstantMeetingUiState = InstantMeetingUiState(),
     // endregion
 ) {
     /** Not enrolled any more, or the class was removed: there is nothing to retry. */
@@ -131,6 +152,11 @@ sealed interface MyClassDetailEvent {
     data class OpenMeet(
         val url: String,
     ) : MyClassDetailEvent
+
+    /** Open the room of the meeting going on outside the schedule. */
+    data class OpenInstantMeeting(
+        val url: String,
+    ) : MyClassDetailEvent
 }
 
 @HiltViewModel
@@ -155,6 +181,7 @@ class MyClassDetailViewModel
         val events: Flow<MyClassDetailEvent> = _events.receiveAsFlow()
 
         private var meetJob: Job? = null
+        private var instantMeetingJob: Job? = null
 
         init {
             viewModelScope.launch {
@@ -179,6 +206,7 @@ class MyClassDetailViewModel
         fun onRefresh() {
             if (isBusy()) return
             _uiState.update { it.copy(isRefreshing = true) }
+            onCheckInstantMeeting()
             viewModelScope.launch { fetch() }
         }
 
@@ -191,6 +219,7 @@ class MyClassDetailViewModel
                     state.copy(isRefreshing = true)
                 }
             }
+            onCheckInstantMeeting()
             viewModelScope.launch { fetch() }
         }
 
@@ -264,6 +293,65 @@ class MyClassDetailViewModel
             updateMeet(meet.sessionId) { it.copy(cannotOpenLink = true) }
         }
 
+        /**
+         * Looks for a meeting the teacher just opened, at once and then every
+         * [INSTANT_MEETING_POLL_MS] like the web. The screen runs it inside
+         * `repeatOnLifecycle(STARTED)`, so it only polls while the page is visible.
+         */
+        suspend fun watchInstantMeeting() {
+            while (true) {
+                onCheckInstantMeeting()
+                delay(INSTANT_MEETING_POLL_MS)
+            }
+        }
+
+        fun onCheckInstantMeeting() {
+            if (instantMeetingJob?.isActive == true) return
+            val state = _uiState.value
+            if (state.isNotFound || state.studentClass?.isReadOnly == true) {
+                // Only an active class can have one.
+                _uiState.update { it.copy(instantMeeting = InstantMeetingUiState()) }
+                return
+            }
+            updateInstantMeeting { it.copy(isChecking = true) }
+            instantMeetingJob =
+                viewModelScope.launch {
+                    val result = sessionRepository.getActiveInstantMeeting(classId)
+                    updateInstantMeeting { current ->
+                        when (result) {
+                            is AppResult.Success ->
+                                InstantMeetingUiState(
+                                    meeting = result.data,
+                                    cannotOpenLink =
+                                        current.cannotOpenLink && result.data == current.meeting,
+                                )
+                            is AppResult.Failure ->
+                                current.copy(
+                                    // The room of a class the student may no longer read goes away.
+                                    meeting =
+                                        current.meeting.takeUnless { result.error.isDenied },
+                                    isChecking = false,
+                                    error = result.error,
+                                )
+                        }
+                    }
+                }
+        }
+
+        fun onJoinInstantMeeting() {
+            val url =
+                _uiState.value.instantMeeting.meeting
+                    ?.joinUrl ?: return
+            updateInstantMeeting { it.copy(cannotOpenLink = false) }
+            viewModelScope.launch { _events.send(MyClassDetailEvent.OpenInstantMeeting(url)) }
+        }
+
+        fun onInstantMeetingNotOpened() = updateInstantMeeting { it.copy(cannotOpenLink = true) }
+
+        private fun updateInstantMeeting(
+            transform: (InstantMeetingUiState) -> InstantMeetingUiState,
+        ) = _uiState.update { it.copy(instantMeeting = transform(it.instantMeeting)) }
+
         // endregion
 
         private fun isBusy(): Boolean = _uiState.value.let { it.isLoading || it.isRefreshing }
@@ -310,7 +398,10 @@ class MyClassDetailViewModel
                 }
                 is AppResult.Failure -> {
                     val error = result.error
-                    if (error.isNotFound) meetJob?.cancel()
+                    if (error.isNotFound) {
+                        meetJob?.cancel()
+                        instantMeetingJob?.cancel()
+                    }
                     _uiState.update {
                         if (error.isNotFound) {
                             // A class the student left must not stay on screen from the cache.
@@ -319,6 +410,7 @@ class MyClassDetailViewModel
                                 sessions = null,
                                 selectedSessionId = null,
                                 meet = null,
+                                instantMeeting = InstantMeetingUiState(),
                                 isLoading = false,
                                 error = error,
                             )

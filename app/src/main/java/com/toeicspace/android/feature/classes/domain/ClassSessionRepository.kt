@@ -29,6 +29,9 @@ interface ClassSessionRepository {
     /** Fails with a 403 server error when the room is not open for the student right now. */
     suspend fun getMeetLink(sessionId: String): AppResult<String>
 
+    /** The meeting open in the class right now; success with null when there is none. */
+    suspend fun getActiveInstantMeeting(classId: String): AppResult<InstantMeeting?>
+
     /** Overlapping sessions of the student between [from] and [to], in any classes. */
     suspend fun getScheduleConflicts(
         from: Instant,

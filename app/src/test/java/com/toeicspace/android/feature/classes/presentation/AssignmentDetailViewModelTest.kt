@@ -8,13 +8,16 @@ import com.toeicspace.android.feature.classes.domain.AssignmentAvailability
 import com.toeicspace.android.feature.classes.domain.AssignmentKind
 import com.toeicspace.android.feature.classes.domain.FileProblem
 import com.toeicspace.android.feature.classes.domain.PickedFile
+import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.classes.navigation.AssignmentDetailDestination
 import com.toeicspace.android.feature.classes.presentation.assignment.AssignmentDetailEvent
 import com.toeicspace.android.feature.classes.presentation.assignment.AssignmentDetailViewModel
 import com.toeicspace.android.feature.classes.presentation.assignment.AssignmentMessage
 import com.toeicspace.android.testing.FakeClassAssignmentRepository
+import com.toeicspace.android.testing.FakeStudentClassRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.testAssignment
+import com.toeicspace.android.testing.testClass
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -31,6 +34,7 @@ class AssignmentDetailViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeClassAssignmentRepository()
+    private val classes = FakeStudentClassRepository()
 
     private fun viewModel(
         kind: AssignmentKind = AssignmentKind.FILE,
@@ -46,6 +50,7 @@ class AssignmentDetailViewModelTest {
                 ),
             ),
             repository,
+            classes,
             clock = { 0L },
         ).also { it.onResume() }
     }
@@ -189,5 +194,16 @@ class AssignmentDetailViewModelTest {
         assertNull(viewModel.uiState.value.assignment)
         assertTrue(viewModel.uiState.value.isNotFound)
         assertFalse(viewModel.uiState.value.isRefreshing)
+    }
+
+    @Test
+    fun `a test of a paused class is listed as open but cannot be taken`() {
+        classes.detail = AppResult.Success(testClass("c1", StudentClassStatus.PAUSED))
+        repository.attempts = attempts(canStart = false)
+
+        val state = viewModel(AssignmentKind.TEST).uiState.value
+
+        assertTrue(state.isClassPaused)
+        assertFalse(state.canTakeAssessment)
     }
 }

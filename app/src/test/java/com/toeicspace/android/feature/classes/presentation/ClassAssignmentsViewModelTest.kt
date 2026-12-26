@@ -3,15 +3,19 @@ package com.toeicspace.android.feature.classes.presentation
 import androidx.lifecycle.SavedStateHandle
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.classes.navigation.ClassAssignmentsDestination
 import com.toeicspace.android.feature.classes.presentation.assignment.AssignmentFilter
 import com.toeicspace.android.feature.classes.presentation.assignment.ClassAssignmentsViewModel
 import com.toeicspace.android.testing.FakeClassAssignmentRepository
+import com.toeicspace.android.testing.FakeStudentClassRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.testAssignment
+import com.toeicspace.android.testing.testClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -27,10 +31,13 @@ class ClassAssignmentsViewModelTest {
                 )
         }
 
+    private val classes = FakeStudentClassRepository()
+
     private fun viewModel() =
         ClassAssignmentsViewModel(
             SavedStateHandle(mapOf(ClassAssignmentsDestination.ARG_CLASS_ID to "c1")),
             repository,
+            classes,
             clock = { 0L },
         ).also { it.onResume() }
 
@@ -77,5 +84,17 @@ class ClassAssignmentsViewModelTest {
             empty.uiState.value.assignments
                 ?.size,
         )
+    }
+
+    @Test
+    fun `a paused class is told, also when only the class seen before is known`() {
+        classes.cachedDetail = testClass("c1", StudentClassStatus.PAUSED)
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.isClassPaused)
+        assertEquals(2, viewModel.ids().size)
+
+        classes.detail = AppResult.Success(testClass("c1"))
+        viewModel.onRefresh()
+        assertFalse(viewModel.uiState.value.isClassPaused)
     }
 }
