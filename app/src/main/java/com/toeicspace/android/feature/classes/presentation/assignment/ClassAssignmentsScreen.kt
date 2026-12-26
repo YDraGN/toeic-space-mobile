@@ -216,11 +216,13 @@ private fun AssignmentsEmpty(filter: AssignmentFilter) {
     }
 }
 
+/** [className] is only needed where work of several classes is listed together. */
 @Composable
-private fun AssignmentCard(
+internal fun AssignmentCard(
     assignment: ClassAssignment,
     now: Instant,
     onClick: () -> Unit,
+    className: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val cardState = assignment.stateAt(now)
@@ -241,6 +243,9 @@ private fun AssignmentCard(
                 modifier = Modifier.weight(1f),
             )
             TonePill(text = stringResource(cardState.labelRes), tone = cardState.tone)
+        }
+        className?.let {
+            Text(text = it, style = AppTextStyles.Caption, color = colors.onSurfaceVariant)
         }
         Text(
             text = assignment.formatText(),

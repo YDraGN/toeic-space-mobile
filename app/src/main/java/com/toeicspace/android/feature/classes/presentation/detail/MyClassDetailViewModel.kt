@@ -8,6 +8,7 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.feature.classes.domain.AttendanceRecord
 import com.toeicspace.android.feature.classes.domain.AttendanceStatus
+import com.toeicspace.android.feature.classes.domain.AttendanceSummary
 import com.toeicspace.android.feature.classes.domain.ClassSession
 import com.toeicspace.android.feature.classes.domain.ClassSessionRepository
 import com.toeicspace.android.feature.classes.domain.MeetStatus
@@ -51,24 +52,6 @@ data class MeetUiState(
     /** The link came back but no app on the device could open it. */
     val cannotOpenLink: Boolean = false,
 )
-
-/** Recorded sessions of one class, by status, and how many of them the student attended. */
-data class AttendanceSummary(
-    val present: Int = 0,
-    val late: Int = 0,
-    val absent: Int = 0,
-    val excused: Int = 0,
-) {
-    val recorded: Int get() = present + late + absent + excused
-
-    /** Present or late out of all recorded sessions, 0..100; null before anything is recorded. */
-    val attendedPercent: Int?
-        get() = if (recorded == 0) null else (present + late) * PERCENT / recorded
-
-    private companion object {
-        const val PERCENT = 100
-    }
-}
 
 data class MyClassDetailUiState(
     val studentClass: StudentClass? = null,

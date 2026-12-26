@@ -17,6 +17,7 @@ import com.toeicspace.android.feature.classes.domain.ClassPostRepository
 import com.toeicspace.android.feature.classes.domain.ClassResultsRepository
 import com.toeicspace.android.feature.classes.domain.ClassSessionRepository
 import com.toeicspace.android.feature.classes.domain.StudentClassRepository
+import com.toeicspace.android.feature.classes.domain.StudyOverviewRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -61,6 +62,11 @@ internal abstract class ClassesDataModule {
     abstract fun bindClassResultsRepository(
         impl: ClassLearningRepositoryImpl,
     ): ClassResultsRepository
+
+    @Binds
+    abstract fun bindStudyOverviewRepository(
+        impl: ClassLearningRepositoryImpl,
+    ): StudyOverviewRepository
 
     @Binds
     abstract fun bindAssignmentFileReader(impl: ContentFileReader): AssignmentFileReader

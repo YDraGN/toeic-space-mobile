@@ -27,6 +27,7 @@ import com.toeicspace.android.feature.classes.navigation.navigateToMyClassDetail
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClasses
 import com.toeicspace.android.feature.classes.navigation.navigateToPost
 import com.toeicspace.android.feature.classes.navigation.navigateToPostEditor
+import com.toeicspace.android.feature.classes.navigation.navigateToStudyOverview
 import com.toeicspace.android.feature.course.navigation.courseDetailScreen
 import com.toeicspace.android.feature.course.navigation.navigateToCourseDetail
 import com.toeicspace.android.feature.course.navigation.navigateToRelatedCourse
@@ -249,6 +250,7 @@ fun ToeicSpaceNavHost(
             onEditPost = { classId, postId ->
                 navController.navigateToPostEditor(classId, postId)
             },
+            onOverviewClick = { navController.navigateToStudyOverview() },
             onMaterialsClick = { navController.navigateToClassMaterials(it) },
             onResultsClick = { navController.navigateToClassResults(it) },
             onAssignmentsClick = { navController.navigateToClassAssignments(it) },

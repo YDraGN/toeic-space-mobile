@@ -48,13 +48,13 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AttendanceRecord
 import com.toeicspace.android.feature.classes.domain.AttendanceStatus
+import com.toeicspace.android.feature.classes.domain.AttendanceSummary
 import com.toeicspace.android.feature.classes.domain.ClassSession
 import com.toeicspace.android.feature.classes.domain.MeetState
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.ScheduleConflict
 import com.toeicspace.android.feature.classes.domain.SessionMode
 import com.toeicspace.android.feature.classes.domain.SessionStatus
-import com.toeicspace.android.feature.classes.presentation.detail.AttendanceSummary
 import com.toeicspace.android.feature.classes.presentation.detail.MeetUiState
 import java.time.Duration
 import java.time.Instant

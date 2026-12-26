@@ -37,6 +37,7 @@ import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
+import java.time.Instant
 import java.time.LocalDate
 
 private val InfoIconSize = 16.dp
@@ -183,6 +184,7 @@ internal fun ClassCard(
     studentClass: StudentClass,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    nextSessionAt: Instant? = null,
 ) {
     ToeicCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Row(
@@ -212,6 +214,17 @@ internal fun ClassCard(
                 )
                 ClassInfoLine(iconRes = R.drawable.ic_account, text = studentClass.teacherText())
                 ClassInfoLine(iconRes = R.drawable.ic_calendar, text = studentClass.dateRangeText())
+                nextSessionAt?.let {
+                    ClassInfoLine(
+                        iconRes = R.drawable.ic_clock,
+                        text =
+                            stringResource(
+                                R.string.my_classes_label_next_session,
+                                it.sessionTimeText(),
+                                it.sessionShortDayText(),
+                            ),
+                    )
+                }
             }
             ClassMascot(status = studentClass.status, size = CardMascotSize)
         }

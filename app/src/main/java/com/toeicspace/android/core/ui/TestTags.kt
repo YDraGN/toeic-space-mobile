@@ -60,6 +60,7 @@ object TestTags {
     const val VOCAB_REVIEW_OPTION = "vocab_review_option"
     const val LIBRARY_WORD = "library_word"
     const val LIBRARY_SAVE = "library_save"
+    const val OVERVIEW_SESSION = "overview_session"
     const val ASSIGNMENT_CARD = "assignment_card"
     const val ASSIGNMENT_ACTION = "assignment_action"
     const val MATERIAL_CARD = "material_card"

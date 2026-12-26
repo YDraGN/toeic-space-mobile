@@ -10,6 +10,9 @@ import com.toeicspace.android.feature.classes.domain.ClassMaterial
 import com.toeicspace.android.feature.classes.domain.ClassMaterialRepository
 import com.toeicspace.android.feature.classes.domain.ClassResults
 import com.toeicspace.android.feature.classes.domain.ClassResultsRepository
+import com.toeicspace.android.feature.classes.domain.OVERVIEW_DAYS_AHEAD
+import com.toeicspace.android.feature.classes.domain.StudyOverview
+import com.toeicspace.android.feature.classes.domain.StudyOverviewRepository
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
@@ -22,7 +25,8 @@ internal class ClassLearningRepositoryImpl
         private val api: ClassLearningApiService,
         private val json: Json,
     ) : ClassMaterialRepository,
-        ClassResultsRepository {
+        ClassResultsRepository,
+        StudyOverviewRepository {
         override suspend fun getMaterials(classId: String): AppResult<List<ClassMaterial>> =
             load { api.getMaterials(classId) }.map { list -> list.mapNotNull { it.toDomain() } }
 
@@ -57,6 +61,9 @@ internal class ClassLearningRepositoryImpl
 
         override suspend fun getResults(classId: String): AppResult<ClassResults> =
             load { api.getResults(classId) }.map { it.toDomain() }
+
+        override suspend fun getOverview(): AppResult<StudyOverview> =
+            load { api.getOverview(OVERVIEW_DAYS_AHEAD) }.map { it.toDomain() }
 
         private suspend fun <T> load(call: suspend () -> T): AppResult<T> =
             withLoadTimeout(CLASS_LOAD_TIMEOUT) { safeApiCall(json, call) }

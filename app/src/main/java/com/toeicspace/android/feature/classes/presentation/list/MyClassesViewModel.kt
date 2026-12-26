@@ -6,12 +6,14 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassRepository
+import com.toeicspace.android.feature.classes.domain.StudyOverviewRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
 
 data class MyClassesUiState(
@@ -23,6 +25,8 @@ data class MyClassesUiState(
     val isRefreshing: Boolean = false,
     /** The last load failed. With [classes] still set, the list shown is the one loaded before. */
     val error: AppError? = null,
+    /** Start of the next session by class id; without it the cards just leave that line out. */
+    val nextSessions: Map<String, Instant> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = classes?.isEmpty() == true
 
@@ -35,6 +39,7 @@ class MyClassesViewModel
     @Inject
     constructor(
         private val repository: StudentClassRepository,
+        private val overviewRepository: StudyOverviewRepository,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(MyClassesUiState())
         val uiState: StateFlow<MyClassesUiState> = _uiState.asStateFlow()
@@ -73,9 +78,22 @@ class MyClassesViewModel
             viewModelScope.launch { fetch() }
         }
 
+        private suspend fun fetchNextSessions() {
+            val overview = (overviewRepository.getOverview() as? AppResult.Success)?.data ?: return
+            _uiState.update {
+                it.copy(
+                    nextSessions =
+                        overview.nextSessionByClass.mapValues { (_, s) ->
+                            s.startAt
+                        },
+                )
+            }
+        }
+
         private fun isBusy(): Boolean = _uiState.value.let { it.isLoading || it.isRefreshing }
 
         private suspend fun fetch() {
+            viewModelScope.launch { fetchNextSessions() }
             when (val result = repository.getMyClasses()) {
                 is AppResult.Success ->
                     _uiState.update {
