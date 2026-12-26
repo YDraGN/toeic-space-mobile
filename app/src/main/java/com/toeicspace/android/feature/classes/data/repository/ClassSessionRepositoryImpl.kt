@@ -12,6 +12,7 @@ import com.toeicspace.android.feature.classes.data.remote.toDomainOrNull
 import com.toeicspace.android.feature.classes.domain.AttendanceRecord
 import com.toeicspace.android.feature.classes.domain.ClassSession
 import com.toeicspace.android.feature.classes.domain.ClassSessionRepository
+import com.toeicspace.android.feature.classes.domain.InstantMeeting
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.ScheduleConflict
 import kotlinx.coroutines.flow.filterIsInstance
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import retrofit2.HttpException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -133,6 +135,15 @@ internal class ClassSessionRepositoryImpl
                     } else {
                         AppResult.Failure(AppError.Unknown)
                     }
+                }
+            }
+
+        override suspend fun getActiveInstantMeeting(classId: String): AppResult<InstantMeeting?> =
+            withLoadTimeout(loadTimeout) {
+                safeApiCall(json) {
+                    val response = classroomApiService.getActiveInstantMeeting(classId)
+                    if (!response.isSuccessful) throw HttpException(response)
+                    response.body()?.toDomainOrNull()
                 }
             }
 

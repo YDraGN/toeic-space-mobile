@@ -508,6 +508,7 @@
     <string name="my_classes_title_detail">Chi tiết lớp học</string>
     <string name="my_classes_status_draft">Bản nháp</string>
     <string name="my_classes_status_active">Đang hoạt động</string>
+    <string name="my_classes_status_paused">Tạm ngưng</string>
     <string name="my_classes_status_completed">Đã hoàn thành</string>
     <string name="my_classes_status_archived">Đã lưu trữ</string>
     <string name="my_classes_section_info">Thông tin lớp</string>
@@ -521,6 +522,7 @@
     <string name="my_classes_value_teacher_unknown">Chưa có thông tin giáo viên</string>
     <string name="my_classes_value_teacher_unassigned">Chưa phân công</string>
     <string name="my_classes_value_no_description">Lớp học chưa có mô tả.</string>
+    <string name="my_classes_note_paused">Lớp đang tạm ngưng. Bạn vẫn xem được nội dung, bài tập sẽ mở lại khi lớp tiếp tục.</string>
     <string name="my_classes_note_completed">Lớp đã hoàn thành. Thông tin chỉ có thể xem.</string>
     <string name="my_classes_note_archived">Lớp đã lưu trữ. Thông tin chỉ có thể xem.</string>
     <string name="my_classes_label_loading">Đang tải lớp học…</string>
@@ -755,6 +757,7 @@
     <string name="home_body_review_done">Đã ôn xong hôm nay · %1$d từ</string>
     <string name="home_title_my_classes">Lớp đang học</string>
     <string name="home_body_my_classes_more">%1$s và %2$d lớp khác</string>
+    <string name="home_value_class_paused">%1$s (tạm ngưng)</string>
     <string name="home_action_open_classes">Xem lớp</string>
     <string name="home_title_dictation">Nghe chép chính tả</string>
     <string name="home_body_dictation">Level %1$d · Màn %2$d · %3$d/%4$d câu</string>
@@ -811,6 +814,11 @@
     <string name="sessions_meet_error_status">Không kiểm tra được phòng học. Bạn thử lại nhé.</string>
     <string name="sessions_meet_error_link">Liên kết phòng học hiện không khả dụng. Trạng thái phòng có thể vừa thay đổi.</string>
     <string name="sessions_meet_error_no_app">Không có ứng dụng nào mở được liên kết. Bạn cài trình duyệt hoặc Google Meet rồi thử lại nhé.</string>
+    <string name="sessions_instant_title">Lớp đang họp trực tuyến</string>
+    <string name="sessions_instant_started">Giáo viên mở phòng lúc %1$s, %2$s</string>
+    <string name="sessions_instant_action_join">Tham gia ngay</string>
+    <string name="sessions_instant_no_link">Phòng chưa có liên kết Google Meet hợp lệ. Bạn hỏi giáo viên nhé.</string>
+    <string name="sessions_instant_error">Chưa kiểm tra được lớp có đang họp trực tuyến không.</string>
     <string name="sessions_attendance_note">Chỉ tính các buổi giáo viên đã ghi nhận. Buổi chưa ghi nhận không bị tính là vắng.</string>
     <string name="sessions_attendance_rate">Chuyên cần %1$d%%</string>
     <string name="sessions_attendance_recorded">%1$d buổi đã ghi nhận</string>
@@ -1439,6 +1447,7 @@
     <string name="assignment_body_no_submissions">Bạn chưa nộp lần nào.</string>
     <string name="assignment_body_overdue">Đã quá hạn và bạn chưa nộp bài.</string>
     <string name="assignment_body_cannot_start">Hiện chưa thể làm bài này vì bài chưa mở hoặc đã đóng.</string>
+    <string name="assignment_body_class_paused">Lớp đang tạm ngưng nên bạn chưa làm hoặc nộp bài này được.</string>
     <string name="assignment_body_no_feedback">Chưa có nhận xét.</string>
     <string name="assignment_action_start">Bắt đầu làm bài</string>
     <string name="assignment_action_resume">Tiếp tục bài đang làm</string>

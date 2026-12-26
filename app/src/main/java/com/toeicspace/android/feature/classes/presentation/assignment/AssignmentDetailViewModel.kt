@@ -15,7 +15,9 @@ import com.toeicspace.android.feature.classes.domain.AssignmentLimits
 import com.toeicspace.android.feature.classes.domain.ClassAssignment
 import com.toeicspace.android.feature.classes.domain.ClassAssignmentRepository
 import com.toeicspace.android.feature.classes.domain.FileProblem
+import com.toeicspace.android.feature.classes.domain.StudentClassRepository
 import com.toeicspace.android.feature.classes.domain.SubmissionHistory
+import com.toeicspace.android.feature.classes.domain.isPaused
 import com.toeicspace.android.feature.classes.domain.problem
 import com.toeicspace.android.feature.classes.navigation.AssignmentDetailDestination
 import com.toeicspace.android.feature.classes.presentation.components.UploadUiState
@@ -57,6 +59,7 @@ sealed interface AssignmentMessage {
 data class AssignmentDetailUiState(
     val assignment: ClassAssignment? = null,
     val now: Instant = Instant.EPOCH,
+    val isClassPaused: Boolean = false,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val error: AppError? = null,
@@ -117,6 +120,7 @@ class AssignmentDetailViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val repository: ClassAssignmentRepository,
+        private val classRepository: StudentClassRepository,
         private val clock: Clock,
     ) : ViewModel() {
         private val classId: String =
@@ -297,6 +301,11 @@ class AssignmentDetailViewModel
             loadJob?.cancel()
             loadJob =
                 viewModelScope.launch {
+                    // Classroom lists work of a paused class as open, but accepts none of it.
+                    launch {
+                        val isPaused = classRepository.isPaused(classId)
+                        _uiState.update { it.copy(isClassPaused = isPaused) }
+                    }
                     val result = repository.getAssignment(classId, assignmentId)
                     _uiState.update {
                         val loaded =

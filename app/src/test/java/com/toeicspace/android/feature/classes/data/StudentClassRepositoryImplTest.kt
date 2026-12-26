@@ -122,6 +122,19 @@ class StudentClassRepositoryImplTest {
         }
 
     @Test
+    fun `a paused class can still be opened but takes no work`() =
+        runTest {
+            val pausedClass = ACTIVE_CLASS.replace("\"Active\"", "\"Paused\"")
+            respond(page(listOf(pausedClass), total = 1))
+
+            val paused = (repository.getMyClasses() as AppResult.Success).data.single()
+
+            assertEquals(StudentClassStatus.PAUSED, paused.status)
+            assertFalse(paused.isReadOnly)
+            assertFalse(paused.acceptsWork)
+        }
+
+    @Test
     fun `list reads every page until the total is reached`() =
         runTest {
             respond(page(listOf(ACTIVE_CLASS), total = 2, pageSize = 1))
@@ -215,7 +228,7 @@ class StudentClassRepositoryImplTest {
             """.trimIndent()
         val UNKNOWN_CLASS =
             """
-            {"id":"c3","code":"X-1","name":"Lớp mới","status":"Paused","teacherId":"t2","teacherName":" "}
+            {"id":"c3","code":"X-1","name":"Lớp mới","status":"Suspended","teacherId":"t2","teacherName":" "}
             """.trimIndent()
 
         fun page(

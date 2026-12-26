@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.classes.data.remote
 import com.toeicspace.android.feature.classes.domain.AttendanceRecord
 import com.toeicspace.android.feature.classes.domain.AttendanceStatus
 import com.toeicspace.android.feature.classes.domain.ClassSession
+import com.toeicspace.android.feature.classes.domain.InstantMeeting
 import com.toeicspace.android.feature.classes.domain.MeetState
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.ScheduleConflict
@@ -69,6 +70,15 @@ data class MeetStatusDto(
 @Serializable
 data class MeetLinkDto(
     val url: String? = null,
+)
+
+/** `InstantMeetingDto`; ending the meeting is for teachers, so those fields are not read. */
+@Serializable
+data class InstantMeetingDto(
+    val id: String,
+    val status: String? = null,
+    val meetingUrl: String? = null,
+    val createdAt: String? = null,
 )
 
 /** `StudentConflictPreview`, asked with its first details page. */
@@ -154,6 +164,23 @@ internal fun MeetStatusDto.toDomain(): MeetStatus {
     val state = status.toEnumOrNull<MeetState>() ?: MeetState.UNKNOWN
     // The join window only matters for a room that is ready.
     return MeetStatus(state = state, canJoin = canJoin && state == MeetState.READY)
+}
+
+/** The same links the web accepts: a Google Meet room and nothing else. */
+private val MeetRoomUrl =
+    Regex(
+        "^https://meet\\.google\\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}/?([?#].*)?$",
+        RegexOption.IGNORE_CASE,
+    )
+
+/** Null for a meeting that is already over ("Ended"). */
+internal fun InstantMeetingDto.toDomainOrNull(): InstantMeeting? {
+    if (!status.equals("Active", ignoreCase = true)) return null
+    return InstantMeeting(
+        id = id,
+        startedAt = createdAt.toInstantOrNull(),
+        joinUrl = meetingUrl?.trim()?.takeIf(MeetRoomUrl::matches),
+    )
 }
 
 /** Both sides of a conflict, each seen from its own session. */

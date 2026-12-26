@@ -534,17 +534,23 @@ private fun TodayRows(
         )
     }
     state.classes.firstOrNull()?.let { first ->
+        val name =
+            if (first.status == StudentClassStatus.PAUSED) {
+                stringResource(id = R.string.home_value_class_paused, first.name)
+            } else {
+                first.name
+            }
         TodayRow(
             title = stringResource(id = R.string.home_title_my_classes),
             body =
                 if (state.classes.size > 1) {
                     stringResource(
                         id = R.string.home_body_my_classes_more,
-                        first.name,
+                        name,
                         state.classes.size - 1,
                     )
                 } else {
-                    first.name
+                    name
                 },
             iconRes = R.drawable.ic_users,
             actionText = stringResource(id = R.string.home_action_open_classes),

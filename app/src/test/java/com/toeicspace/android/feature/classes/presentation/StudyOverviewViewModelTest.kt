@@ -30,6 +30,7 @@ class StudyOverviewViewModelTest {
                     testClass("c1"),
                     testClass("c2"),
                     testClass("old", StudentClassStatus.COMPLETED),
+                    testClass("paused", StudentClassStatus.PAUSED),
                 ),
             sessions = emptyList(),
             attendance = AttendanceSummary(present = 3, late = 1),
@@ -63,6 +64,8 @@ class StudyOverviewViewModelTest {
                         ),
                     ),
                 "old" to AppResult.Success(listOf(testAssignment("old"))),
+                // Classroom still calls it open, but takes no work until the class resumes.
+                "paused" to AppResult.Success(listOf(testAssignment("paused"))),
             )
 
         val state = viewModel().uiState.value

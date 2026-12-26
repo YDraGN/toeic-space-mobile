@@ -58,10 +58,12 @@ import com.toeicspace.android.feature.classes.domain.AssignmentFile
 import com.toeicspace.android.feature.classes.domain.AssignmentKind
 import com.toeicspace.android.feature.classes.domain.AssignmentLimits
 import com.toeicspace.android.feature.classes.domain.ClassAssignment
+import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.classes.domain.Submission
 import com.toeicspace.android.feature.classes.domain.SubmissionGrade
 import com.toeicspace.android.feature.classes.domain.SubmissionHistory
 import com.toeicspace.android.feature.classes.domain.SubmissionStatus
+import com.toeicspace.android.feature.classes.presentation.components.ClassStatusNote
 import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
 import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
 import com.toeicspace.android.feature.classes.presentation.components.TonePill
@@ -245,6 +247,7 @@ private fun AssignmentContent(
             (state.error ?: state.workError)?.let {
                 OfflineBanner(error = it.staleBannerError, onRetry = actions.onRetry)
             }
+            if (state.isClassPaused) ClassStatusNote(status = StudentClassStatus.PAUSED)
             SummaryCard(assignment = assignment, state = state)
             InstructionsCard(assignment = assignment, state = state, actions = actions)
             if (assignment.kind == AssignmentKind.FILE) {

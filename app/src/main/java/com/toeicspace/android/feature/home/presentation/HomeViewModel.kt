@@ -7,6 +7,7 @@ import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassRepository
+import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.dictation.domain.DictationRepository
 import com.toeicspace.android.feature.dictation.domain.DictationRoadmap
 import com.toeicspace.android.feature.enrollment.domain.EnrollmentRepository
@@ -45,7 +46,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val course: MyCourse? = null,
     val review: ReviewSummary? = null,
-    /** Classes the learner can still study in (not completed or archived). */
+    /** Classes not completed or archived; the paused ones come last. */
     val classes: List<StudentClass> = emptyList(),
     val dictation: HomeDictation? = null,
 ) {
@@ -70,7 +71,8 @@ data class HomeUiState(
             listOfNotNull(
                 course,
                 review?.takeUnless { reviewDone },
-                classes.firstOrNull(),
+                // A paused class has nothing to do until it resumes.
+                classes.firstOrNull()?.takeUnless { it.status == StudentClassStatus.PAUSED },
                 dictation,
             ).size
 
@@ -146,6 +148,7 @@ class HomeViewModel
                                 (classes.await() as? AppResult.Success)
                                     ?.data
                                     ?.filterNot { it.isReadOnly }
+                                    ?.sortedBy { it.status == StudentClassStatus.PAUSED }
                                     .orEmpty(),
                             dictation =
                                 (roadmap.await() as? AppResult.Success)
