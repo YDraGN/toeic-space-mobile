@@ -17,6 +17,9 @@ object TestTags {
     const val PROFILE_FULL_NAME = "profile_full_name"
     const val PROFILE_PHONE = "profile_phone"
     const val PROFILE_BIOGRAPHY = "profile_biography"
+    const val TEACHER_APPLICATION_ENTRY = "teacher_application_entry"
+    const val TEACHER_APPLICATION_STATEMENT = "teacher_application_statement"
+    const val TEACHER_APPLICATION_SUBMIT = "teacher_application_submit"
 
     const val COURSE_SEARCH = "course_search"
     const val COURSE_FILTER = "course_filter"

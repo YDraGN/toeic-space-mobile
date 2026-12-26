@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
+import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +30,7 @@ sealed interface Viewer {
         val email: String,
         /** Shown in the rail and the top bar once the profile has been fetched. */
         val avatarUrl: String? = null,
+        val role: UserRole = UserRole.User,
     ) : Viewer
 }
 
@@ -93,6 +95,7 @@ class MainViewModel
                                 fullName = session.user.fullName,
                                 email = session.user.email,
                                 avatarUrl = avatarUrl,
+                                role = session.user.role,
                             )
                         session.isGuest -> Viewer.Guest
                         else -> return@map MainUiState.SessionEnded

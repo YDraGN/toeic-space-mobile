@@ -51,6 +51,7 @@ fun NavGraphBuilder.mainScreen(
     onSessionEnded: () -> Unit,
     onNavigateToMyCourses: () -> Unit = {},
     onNavigateToMyClasses: () -> Unit = {},
+    onNavigateToTeacherApplication: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
     // --- Dictation (DICTATION) ---
@@ -85,6 +86,7 @@ fun NavGraphBuilder.mainScreen(
             onSessionEnded = onSessionEnded,
             onNavigateToMyCourses = onNavigateToMyCourses,
             onNavigateToMyClasses = onNavigateToMyClasses,
+            onNavigateToTeacherApplication = onNavigateToTeacherApplication,
             onNavigateToNews = onNavigateToNews,
             onNavigateToVideo = onNavigateToVideo,
             onNavigateToLibrary = onNavigateToLibrary,

@@ -124,6 +124,34 @@
     <string name="account_info_level_intermediate">Trung cấp</string>
     <string name="account_info_level_advanced">Nâng cao</string>
 
+    <!-- Teacher application -->
+    <string name="teacher_application_title">Đăng ký làm giáo viên</string>
+    <string name="teacher_application_body_entry">Gửi đơn và theo dõi kết quả xét duyệt</string>
+    <string name="teacher_application_title_instructions">Hướng dẫn</string>
+    <string name="teacher_application_label_statement">Kinh nghiệm và nguyện vọng giảng dạy</string>
+    <string name="teacher_application_hint_statement">%1$s/1.500 ký tự</string>
+    <string name="teacher_application_body_role">Khi được duyệt, tài khoản sẽ chuyển từ Học viên sang Giáo viên.</string>
+    <string name="teacher_application_action_submit">GỬI ĐƠN ĐĂNG KÝ</string>
+    <string name="teacher_application_action_submitting">Đang gửi…</string>
+    <string name="teacher_application_title_pending">Đơn đang chờ xét duyệt</string>
+    <string name="teacher_application_body_pending">Quản trị viên đang xem đơn của bạn. Bạn quay lại đây để biết kết quả nhé.</string>
+    <string name="teacher_application_label_submitted">Đã gửi ngày %1$s</string>
+    <string name="teacher_application_action_refresh">Cập nhật</string>
+    <string name="teacher_application_title_approved">Đơn gần nhất đã được duyệt</string>
+    <string name="teacher_application_title_rejected">Đơn gần nhất chưa được duyệt</string>
+    <string name="teacher_application_body_rejected">Bạn có thể bổ sung thông tin và gửi lại.</string>
+    <string name="teacher_application_label_note">Phản hồi từ quản trị viên</string>
+    <string name="teacher_application_title_teacher">Bạn đã là giáo viên</string>
+    <string name="teacher_application_title_role_changed">Vai trò của bạn đã thay đổi</string>
+    <string name="teacher_application_body_role_changed">Bạn đăng nhập lại để cập nhật quyền nhé.</string>
+    <string name="teacher_application_title_closed">Đang tạm ngừng nhận đơn</string>
+    <string name="teacher_application_body_closed">Hệ thống chưa nhận đơn đăng ký mới. Bạn quay lại sau nhé.</string>
+    <string name="teacher_application_title_not_allowed">Bạn chưa thể đăng ký</string>
+    <string name="teacher_application_body_not_allowed">Chỉ học viên đang hoạt động và đã xác minh email mới đăng ký được.</string>
+    <string name="teacher_application_error_too_long">Nội dung tối đa 1.500 ký tự. Bạn rút gọn lại nhé.</string>
+    <string name="teacher_application_error_pending">Bạn đã có một đơn đang chờ xét duyệt.</string>
+    <string name="teacher_application_error_statement">Nội dung chưa hợp lệ. Bạn kiểm tra lại nhé.</string>
+
     <!-- Auth: fields -->
     <string name="auth_label_email">Email</string>
     <string name="auth_label_password">Mật khẩu</string>

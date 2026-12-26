@@ -86,6 +86,7 @@ internal fun MainRoute(
     modifier: Modifier = Modifier,
     onNavigateToMyCourses: () -> Unit = {},
     onNavigateToMyClasses: () -> Unit = {},
+    onNavigateToTeacherApplication: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
     // --- Dictation (DICTATION) ---
@@ -126,6 +127,7 @@ internal fun MainRoute(
                 onCourseClick = onNavigateToCourseDetail,
                 onMyCoursesClick = onNavigateToMyCourses,
                 onMyClassesClick = onNavigateToMyClasses,
+                onTeacherApplicationClick = onNavigateToTeacherApplication,
                 onVocabularySetClick = onNavigateToVocabularySet,
                 onStartReview = onNavigateToReview,
                 onDictationClick = onNavigateToDictation,
@@ -162,6 +164,7 @@ internal fun MainShell(
     modifier: Modifier = Modifier,
     onMyCoursesClick: () -> Unit = {},
     onMyClassesClick: () -> Unit = {},
+    onTeacherApplicationClick: () -> Unit = {},
     onVocabularySetClick: (setId: String) -> Unit = {},
     onStartReview: (source: ReviewSource) -> Unit = {},
     // --- Dictation (DICTATION) ---
@@ -309,6 +312,7 @@ internal fun MainShell(
                         onCourseClick = onCourseClick,
                         onMyCoursesClick = onMyCoursesClick,
                         onMyClassesClick = onMyClassesClick,
+                        onTeacherApplicationClick = onTeacherApplicationClick,
                         onVocabularySetClick = onVocabularySetClick,
                         onStartReview = onStartReview,
                         onDictationClick = onDictationClick,
@@ -359,6 +363,7 @@ private fun MainTabsNavHost(
     onCourseClick: (courseId: String) -> Unit,
     onMyCoursesClick: () -> Unit,
     onMyClassesClick: () -> Unit,
+    onTeacherApplicationClick: () -> Unit,
     onVocabularySetClick: (setId: String) -> Unit,
     onStartReview: (source: ReviewSource) -> Unit,
     onDictationClick: () -> Unit,
@@ -443,6 +448,7 @@ private fun MainTabsNavHost(
                     snackbarHostState = snackbarHostState,
                     onMyCoursesClick = onMyCoursesClick,
                     onMyClassesClick = onMyClassesClick,
+                    onTeacherApplicationClick = onTeacherApplicationClick,
                 )
             }
         }
