@@ -42,6 +42,7 @@ import com.toeicspace.android.feature.exam.navigation.examScreens
 import com.toeicspace.android.feature.exam.navigation.navigateToExamPlayer
 import com.toeicspace.android.feature.exam.navigation.navigateToExamResult
 import com.toeicspace.android.feature.grammar.navigation.grammarScreens
+import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarComments
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarMistakes
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarQuiz
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarRoadmap
@@ -218,6 +219,7 @@ fun ToeicSpaceNavHost(
             onBack = { navController.popBackStack() },
             onOpenTopic = { topic, part -> navController.navigateToGrammarTopic(topic, part) },
             onOpenQuiz = { navController.navigateToGrammarQuiz(it) },
+            onOpenComments = { navController.navigateToGrammarComments(it) },
             onOpenMistakes = { navController.navigateToGrammarMistakes() },
             onSignInClick = { navController.navigateToSignIn() },
             onSignUpClick = { navController.navigateToSignUp() },

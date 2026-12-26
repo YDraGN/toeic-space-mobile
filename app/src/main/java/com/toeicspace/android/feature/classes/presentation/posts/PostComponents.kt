@@ -205,13 +205,22 @@ internal fun MaterialsLink(
 internal fun HeartButton(
     post: ClassPost,
     onClick: () -> Unit,
+) = HeartButton(isHearted = post.isHearted, count = post.heartCount, onClick = onClick)
+
+/** Also used for comments elsewhere; a guest sees the count but cannot tap. */
+@Composable
+internal fun HeartButton(
+    isHearted: Boolean,
+    count: Int,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
-    val description = stringResource(R.string.post_cd_heart, post.heartCount)
+    val description = stringResource(R.string.post_cd_heart, count)
     CountRow(
-        iconRes = if (post.isHearted) R.drawable.ic_heart_filled else R.drawable.ic_heart,
-        count = post.heartCount,
+        iconRes = if (isHearted) R.drawable.ic_heart_filled else R.drawable.ic_heart,
+        count = count,
         color =
-            if (post.isHearted) {
+            if (isHearted) {
                 BlushTone.content
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -220,7 +229,8 @@ internal fun HeartButton(
             Modifier
                 .clip(PillShape)
                 .toggleable(
-                    value = post.isHearted,
+                    value = isHearted,
+                    enabled = enabled,
                     role = Role.Switch,
                     onValueChange = { onClick() },
                 ).semantics { contentDescription = description },

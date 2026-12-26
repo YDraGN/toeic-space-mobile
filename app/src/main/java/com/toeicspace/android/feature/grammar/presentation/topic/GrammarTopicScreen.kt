@@ -61,6 +61,7 @@ import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.PaperRow
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.classes.presentation.components.ClassEntryCard
 import com.toeicspace.android.feature.grammar.domain.GrammarBlock
 import com.toeicspace.android.feature.grammar.domain.GrammarKnowledge
 import com.toeicspace.android.feature.grammar.domain.GrammarTopicContent
@@ -87,6 +88,7 @@ data class GrammarTopicActions(
     val onConfirm: (LessonPart) -> Unit,
     val onToggleKnown: (String) -> Unit,
     val onStartBlock: (blockKey: String) -> Unit,
+    val onCommentsClick: () -> Unit,
     val onRetry: () -> Unit,
     val onMessageShown: () -> Unit,
 )
@@ -95,6 +97,7 @@ data class GrammarTopicActions(
 internal fun GrammarTopicRoute(
     onBackClick: () -> Unit,
     onStartBlock: (topic: Int, block: String) -> Unit,
+    onCommentsClick: (topic: Int) -> Unit,
     viewModel: GrammarTopicViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,6 +110,7 @@ internal fun GrammarTopicRoute(
                 onConfirm = viewModel::onConfirm,
                 onToggleKnown = viewModel::onToggleKnown,
                 onStartBlock = { onStartBlock(state.topic, it) },
+                onCommentsClick = { onCommentsClick(state.topic) },
                 onRetry = viewModel::onRetry,
                 onMessageShown = viewModel::onMessageShown,
             ),
@@ -324,6 +328,15 @@ private fun LazyListScope.theoryItems(
             onConfirm = { actions.onConfirm(LessonPart.THEORY) },
         )
     }
+    // Only an entry: the comments load on their own page, not with the lesson.
+    item(key = "comments") {
+        ClassEntryCard(
+            iconRes = R.drawable.ic_message,
+            title = stringResource(R.string.grammar_title_comments),
+            body = stringResource(R.string.grammar_body_comments_entry),
+            onClick = actions.onCommentsClick,
+        )
+    }
 }
 
 private fun LazyListScope.vocabItems(
@@ -500,7 +513,7 @@ private fun TheoryOutline(
 
 // ---- Previews ----
 
-private val PreviewActions = GrammarTopicActions({}, {}, {}, {}, {}, {}, {})
+private val PreviewActions = GrammarTopicActions({}, {}, {}, {}, {}, {}, {}, {})
 
 private val PreviewContent =
     GrammarTopicContent(
