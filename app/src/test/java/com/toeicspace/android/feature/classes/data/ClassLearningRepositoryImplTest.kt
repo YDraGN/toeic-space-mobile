@@ -131,6 +131,34 @@ class ClassLearningRepositoryImplTest {
             assertEquals(1, results.trend.size)
         }
 
+    @Test
+    fun `the overview keeps coming sessions in order`() =
+        runTest {
+            respond(
+                """{"studentId":"u1","enrolledClasses":[{"classId":"c1","code":"K1","name":"Lớp 1",
+                "status":"Active","startDate":"2026-09-01","endDate":null,"teacherName":"Hà"}],
+                "upcomingSessions":[
+                {"sessionId":"s2","classId":"c1","title":"B","startAt":"2026-12-28T01:00:00Z",
+                "endAt":"2026-12-28T02:00:00Z","mode":"Online","status":"Scheduled"},
+                {"sessionId":"s1","classId":"c1","title":"A","startAt":"2026-12-27T01:00:00Z",
+                "endAt":"2026-12-27T02:00:00Z","mode":"Offline","roomName":"P1",
+                "status":"Scheduled"}],
+                "attendanceSummary":{"totalRecorded":4,"presentCount":2,"lateCount":1,
+                "absentCount":1,"excusedCount":0}}""",
+            )
+
+            val overview = repository.getOverview().data()
+
+            assertEquals(
+                "/classroom/api/v1/students/me/workspace?daysAhead=14",
+                server.takeRequest().target,
+            )
+            assertEquals(listOf("c1"), overview.classes.map { it.id })
+            assertEquals(listOf("s1", "s2"), overview.sessions.map { it.id })
+            assertEquals("s1", overview.nextSessionByClass["c1"]?.id)
+            assertEquals(75, overview.attendance.attendedPercent)
+        }
+
     private companion object {
         const val MATERIALS_C1 = "/classroom/api/v1/classes/c1/materials"
         const val RESULTS_JSON =

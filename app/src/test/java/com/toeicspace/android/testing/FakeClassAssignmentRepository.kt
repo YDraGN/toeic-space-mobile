@@ -33,7 +33,11 @@ class FakeClassAssignmentRepository : ClassAssignmentRepository {
     var startCalls = 0
     var submissionCalls = 0
 
-    override suspend fun getAssignments(classId: String) = assignments
+    /** Takes the place of [assignments] for the classes in it. */
+    var assignmentsByClass: Map<String, AppResult<List<ClassAssignment>>> = emptyMap()
+
+    override suspend fun getAssignments(classId: String) =
+        assignmentsByClass[classId] ?: assignments
 
     override suspend fun getAssignment(
         classId: String,

@@ -10,6 +10,7 @@ import com.toeicspace.android.feature.classes.presentation.assignment.ClassAssig
 import com.toeicspace.android.feature.classes.presentation.detail.MyClassDetailRoute
 import com.toeicspace.android.feature.classes.presentation.list.MyClassesRoute
 import com.toeicspace.android.feature.classes.presentation.material.ClassMaterialsRoute
+import com.toeicspace.android.feature.classes.presentation.overview.StudyOverviewRoute
 import com.toeicspace.android.feature.classes.presentation.posts.ClassPostsRoute
 import com.toeicspace.android.feature.classes.presentation.posts.PostDetailRoute
 import com.toeicspace.android.feature.classes.presentation.posts.PostEditorRoute
@@ -19,6 +20,10 @@ import kotlinx.serialization.Serializable
 /** The student's classes, full screen above the shell in the root graph. */
 @Serializable
 data object MyClassesDestination
+
+/** Next sessions, open work and attendance over all classes. */
+@Serializable
+data object StudyOverviewDestination
 
 @Serializable
 data class MyClassDetailDestination(
@@ -111,6 +116,8 @@ private val SingleTop = navOptions { launchSingleTop = true }
 
 fun NavController.navigateToMyClasses() = navigate(MyClassesDestination, SingleTop)
 
+fun NavController.navigateToStudyOverview() = navigate(StudyOverviewDestination, SingleTop)
+
 fun NavController.navigateToMyClassDetail(classId: String) =
     navigate(MyClassDetailDestination(classId), SingleTop)
 
@@ -148,6 +155,7 @@ fun NavController.navigateToClassResults(classId: String) =
 fun NavGraphBuilder.myClassesScreens(
     onBack: () -> Unit,
     onClassClick: (classId: String) -> Unit,
+    onOverviewClick: () -> Unit,
     onPostsClick: (classId: String) -> Unit,
     onPostClick: (classId: String, postId: String) -> Unit,
     onEditPost: (classId: String, postId: String?) -> Unit,
@@ -158,7 +166,18 @@ fun NavGraphBuilder.myClassesScreens(
     onOpenAttempt: (attemptId: String) -> Unit,
 ) {
     composable<MyClassesDestination> {
-        MyClassesRoute(onBackClick = onBack, onClassClick = onClassClick)
+        MyClassesRoute(
+            onBackClick = onBack,
+            onClassClick = onClassClick,
+            onOverviewClick = onOverviewClick,
+        )
+    }
+    composable<StudyOverviewDestination> {
+        StudyOverviewRoute(
+            onBackClick = onBack,
+            onClassClick = onClassClick,
+            onAssignmentClick = onAssignmentClick,
+        )
     }
     composable<MyClassDetailDestination> { entry ->
         val classId = entry.toRoute<MyClassDetailDestination>().classId

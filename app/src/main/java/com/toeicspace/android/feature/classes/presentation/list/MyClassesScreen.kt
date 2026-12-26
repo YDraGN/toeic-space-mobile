@@ -37,6 +37,7 @@ import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.presentation.components.ClassCard
+import com.toeicspace.android.feature.classes.presentation.components.ClassEntryCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassesPageBackground
 import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
 import com.toeicspace.android.feature.classes.presentation.components.PreviewClasses
@@ -51,12 +52,14 @@ data class MyClassesActions(
     val onRefresh: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onClassClick: (classId: String) -> Unit = {},
+    val onOverviewClick: () -> Unit = {},
 )
 
 @Composable
 internal fun MyClassesRoute(
     onBackClick: () -> Unit,
     onClassClick: (classId: String) -> Unit,
+    onOverviewClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyClassesViewModel = hiltViewModel(),
 ) {
@@ -69,6 +72,7 @@ internal fun MyClassesRoute(
                 onRefresh = viewModel::onRefresh,
                 onRetry = viewModel::onRetry,
                 onClassClick = onClassClick,
+                onOverviewClick = onOverviewClick,
             ),
         windowWidth = currentWindowWidth(),
         modifier = modifier,
@@ -202,10 +206,19 @@ private fun ClassGrid(
                 OfflineBanner(error = error.staleBannerError, onRetry = actions.onRetry)
             }
         }
+        fullWidthItem(key = "overview") {
+            ClassEntryCard(
+                iconRes = R.drawable.ic_bar_chart,
+                title = stringResource(R.string.overview_title),
+                body = stringResource(R.string.overview_body_entry),
+                onClick = actions.onOverviewClick,
+            )
+        }
         items(items = state.classes.orEmpty(), key = { it.id }) { studentClass ->
             ClassCard(
                 studentClass = studentClass,
                 onClick = { actions.onClassClick(studentClass.id) },
+                nextSessionAt = state.nextSessions[studentClass.id],
             )
         }
     }
