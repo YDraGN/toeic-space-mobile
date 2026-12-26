@@ -2,8 +2,11 @@ package com.toeicspace.android.feature.vocabulary.presentation
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.feature.vocabulary.domain.AiFillResult
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
+import com.toeicspace.android.feature.vocabulary.domain.WordField
+import com.toeicspace.android.feature.vocabulary.presentation.library.AiFillStatus
 import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryDialog
 import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryMessage
 import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryViewModel
@@ -14,6 +17,7 @@ import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.TestUser
 import com.toeicspace.android.testing.WordsRequest
 import com.toeicspace.android.testing.testWord
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -187,4 +191,68 @@ class LibraryViewModelTest {
             assertEquals("s-w9", selected?.savedWordId)
             assertEquals(2, selected?.mistakeCount)
         }
+
+    private val customWord =
+        LibraryWord(testWord("w1").copy(example = null), savedWordId = "s-w1", isCustom = true)
+
+    @Test
+    fun `an AI fill adds to the open word and keeps a folder chosen meanwhile`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            repository.words = listOf(customWord)
+            repository.aiFillGate = gate
+            repository.aiFillResult =
+                AppResult.Success(
+                    AiFillResult(testWord("w1").copy(example = "New."), listOf(WordField.EXAMPLE)),
+                )
+            val viewModel = started()
+            viewModel.onWordClick(customWord)
+
+            viewModel.onAiFill()
+            viewModel.onAiFill()
+            runCurrent()
+            viewModel.onMoveWord("f1")
+            runCurrent()
+            repository.requests.clear()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertEquals(1, repository.changes.count { it == "aiFill:s-w1" })
+            val state = viewModel.uiState.value
+            assertEquals("New.", state.selected?.word?.example)
+            assertEquals("f1", state.selected?.folderId)
+            assertEquals(AiFillStatus.Done(listOf(WordField.EXAMPLE)), state.aiFill?.status)
+            assertEquals(1, repository.requests.size)
+        }
+
+    @Test
+    fun `a failed AI fill can be tried again and is gone with the sheet`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val busy = AppError.Server(code = "RATE_LIMITED", status = 429)
+            repository.aiFillResult = AppResult.Failure(busy)
+            val viewModel = started()
+            viewModel.onWordClick(customWord)
+            viewModel.onAiFill()
+            runCurrent()
+            assertEquals(
+                AiFillStatus.Failed(busy),
+                viewModel.uiState.value.aiFill
+                    ?.status,
+            )
+
+            viewModel.onAiFill()
+            runCurrent()
+            assertEquals(2, repository.changes.size)
+
+            viewModel.onWordDismiss()
+            assertNull(viewModel.uiState.value.aiFill)
+        }
+
+    @Test
+    fun `AI is only for private words with a blank field`() {
+        assertTrue(customWord.canAiFill)
+        assertFalse(customWord.copy(isCustom = false).canAiFill)
+        val full = testWord("w1").copy(definitionEn = "a word", exampleVi = "Ví dụ.")
+        assertFalse(customWord.copy(word = full).canAiFill)
+    }
 }

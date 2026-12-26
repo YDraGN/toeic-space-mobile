@@ -1,11 +1,13 @@
 package com.toeicspace.android.feature.vocabulary.presentation.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,16 +25,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
+import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicTextField
+import com.toeicspace.android.core.ui.components.toErrorStateContent
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -40,6 +48,7 @@ import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLimits
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
+import com.toeicspace.android.feature.vocabulary.domain.WordField
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 
@@ -84,6 +93,7 @@ internal fun LibraryWordContent(
         WordHeader(word = word.word, speaker = speaker)
         WordStateLabels(word)
         WordMeaning(word.word)
+        AiFillSection(word = word, aiFill = state.aiFill, onAiFill = actions.onAiFill)
         if (word.savedWordId == null) {
             PrimaryButton(
                 text = stringResource(R.string.library_action_save_word),
@@ -163,6 +173,77 @@ private fun WordMeaning(word: VocabularyWord) {
         Text(text = it, style = AppTextStyles.Caption, color = colors.onSurfaceVariant)
     }
 }
+
+/** Offers AI for the blank fields of a private word, then says what it added. */
+@Composable
+private fun AiFillSection(
+    word: LibraryWord,
+    aiFill: AiFillState?,
+    onAiFill: () -> Unit,
+) {
+    val mine = aiFill?.takeIf { it.savedWordId == word.savedWordId }
+    if (word.canAiFill) {
+        SecondaryButton(
+            text = stringResource(R.string.library_action_ai_fill),
+            onClick = onAiFill,
+            enabled = aiFill?.isRunning != true,
+            isLoading = mine?.isRunning == true,
+            shape = PillShape,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_sparkles),
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.iconSm),
+                )
+            },
+        )
+    }
+    val text =
+        when (val status = mine?.status) {
+            null -> null
+            AiFillStatus.Running -> stringResource(R.string.library_msg_ai_fill_running)
+            is AiFillStatus.Done ->
+                if (status.filled.isEmpty()) {
+                    stringResource(R.string.library_msg_ai_fill_nothing)
+                } else {
+                    stringResource(
+                        R.string.library_msg_ai_fill_done,
+                        status.filled.map { stringResource(it.labelRes()) }.joinToString(", "),
+                    )
+                }
+            is AiFillStatus.Failed ->
+                if ((status.error as? AppError.Server)?.status == HTTP_TOO_MANY_REQUESTS) {
+                    stringResource(R.string.library_msg_ai_fill_busy)
+                } else {
+                    stringResource(status.error.toErrorStateContent().bodyRes)
+                }
+        }
+    text?.let {
+        Text(
+            text = it,
+            style = AppTextStyles.Caption,
+            color =
+                if (mine?.status is AiFillStatus.Failed) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+private const val HTTP_TOO_MANY_REQUESTS = 429
+
+@StringRes
+private fun WordField.labelRes(): Int =
+    when (this) {
+        WordField.MEANING_VI -> R.string.library_field_meaning
+        WordField.PHONETIC -> R.string.library_field_phonetic
+        WordField.DEFINITION_EN -> R.string.library_field_definition
+        WordField.EXAMPLE -> R.string.library_field_example
+        WordField.EXAMPLE_VI -> R.string.library_field_example_vi
+    }
 
 /** One chip per folder plus "none"; shared by the word sheet and the add-word form. */
 @Composable

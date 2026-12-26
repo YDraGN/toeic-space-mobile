@@ -9,6 +9,7 @@ import com.toeicspace.android.feature.vocabulary.data.remote.LookupRequest
 import com.toeicspace.android.feature.vocabulary.data.remote.SaveWordRequest
 import com.toeicspace.android.feature.vocabulary.data.remote.toDomain
 import com.toeicspace.android.feature.vocabulary.data.remote.toRequest
+import com.toeicspace.android.feature.vocabulary.domain.AiFillResult
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
@@ -94,6 +95,10 @@ internal class LibraryRepositoryImpl
 
         override suspend fun removeWord(savedWordId: String): AppResult<Unit> =
             safeApiCall(json) { api.removeWord(savedWordId) }
+
+        override suspend fun aiFill(savedWordId: String): AppResult<AiFillResult> =
+            safeApiCall(json) { api.aiFill(savedWordId, currentTzOffsetMinutes()) }
+                .map { it.toDomain() }
 
         override suspend fun lookup(text: String): AppResult<LibraryLookup> =
             safeApiCall(json) { api.lookup(LookupRequest(text.trim())) }.map { it.toDomain() }

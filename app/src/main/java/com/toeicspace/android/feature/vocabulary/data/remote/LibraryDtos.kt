@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.data.remote
 
+import com.toeicspace.android.feature.vocabulary.domain.AiFillResult
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
 import com.toeicspace.android.feature.vocabulary.domain.LibraryPage
@@ -7,6 +8,7 @@ import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyLibrary
 import com.toeicspace.android.feature.vocabulary.domain.WordDraft
+import com.toeicspace.android.feature.vocabulary.domain.WordField
 import com.toeicspace.android.feature.vocabulary.domain.WordStatus
 import kotlinx.serialization.Serializable
 
@@ -47,6 +49,13 @@ data class SavedWordDto(
     val isCustom: Boolean = false,
     val word: WordDto,
     val progress: WordProgressDto = WordProgressDto(),
+)
+
+/** The updated `SavedWordDto` with the names of the filled fields; only what can have changed. */
+@Serializable
+data class AiFillResultDto(
+    val word: WordDto,
+    val filled: List<String> = emptyList(),
 )
 
 @Serializable
@@ -132,7 +141,7 @@ data class WordLookupDto(
 private fun String?.orNull(): String? = this?.takeIf(String::isNotBlank)
 
 /** Enum names go out as the backend writes them ("Noun"). */
-private val PartOfSpeech.apiName: String
+internal val PartOfSpeech.apiName: String
     get() = name.lowercase().replaceFirstChar(Char::uppercaseChar)
 
 private fun String?.toWordStatus(): WordStatus =
@@ -158,6 +167,15 @@ internal fun SavedWordDto.toDomain() =
         isCustom = isCustom,
         status = progress.status.toWordStatus(),
         isDue = progress.isDue,
+    )
+
+internal fun AiFillResultDto.toDomain() =
+    AiFillResult(
+        word = word.toDomain(),
+        filled =
+            WordField.entries.filter { field ->
+                filled.any { it.equals(field.name.replace("_", ""), ignoreCase = true) }
+            },
     )
 
 internal fun MistakeItemDto.toDomain() =

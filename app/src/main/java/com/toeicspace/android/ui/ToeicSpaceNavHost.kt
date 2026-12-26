@@ -79,6 +79,8 @@ import com.toeicspace.android.feature.vocabulary.navigation.navigateToFlashcards
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToLibrary
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToReviewSession
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToVocabularySet
+import com.toeicspace.android.feature.vocabulary.navigation.navigateToWordImport
+import com.toeicspace.android.feature.vocabulary.navigation.returnToLibrary
 import com.toeicspace.android.feature.vocabulary.navigation.reviewSessionScreen
 import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
 
@@ -201,6 +203,8 @@ fun ToeicSpaceNavHost(
         libraryScreens(
             onBack = { navController.popBackStack() },
             onAddWord = { navController.navigateToAddWord(it) },
+            onImportWords = { navController.navigateToWordImport(it) },
+            onImportDone = { navController.returnToLibrary() },
             onStartReview = { source, folderId ->
                 navController.navigateToReviewSession(source, folderId)
             },

@@ -83,6 +83,13 @@ interface LibraryApiService {
         @Path("id") savedWordId: String,
     )
 
+    /** Fills only the blank fields of a private word, so asking again is harmless. */
+    @POST("$ME/words/{id}/ai-fill")
+    suspend fun aiFill(
+        @Path("id") savedWordId: String,
+        @Query("tzOffset") tzOffset: Int,
+    ): AiFillResultDto
+
     @POST("content/api/v1/vocabulary/lookup")
     suspend fun lookup(
         @Body body: LookupRequest,
