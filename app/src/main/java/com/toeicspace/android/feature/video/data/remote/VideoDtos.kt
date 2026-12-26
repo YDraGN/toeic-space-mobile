@@ -3,13 +3,17 @@ package com.toeicspace.android.feature.video.data.remote
 import com.toeicspace.android.feature.video.domain.CatalogTopic
 import com.toeicspace.android.feature.video.domain.CatalogTopicPage
 import com.toeicspace.android.feature.video.domain.CatalogVideo
+import com.toeicspace.android.feature.video.domain.LearningPath
+import com.toeicspace.android.feature.video.domain.MyVideos
 import com.toeicspace.android.feature.video.domain.OpenedVideo
+import com.toeicspace.android.feature.video.domain.PathStep
 import com.toeicspace.android.feature.video.domain.SubtitleCue
 import com.toeicspace.android.feature.video.domain.SubtitleLanguage
 import com.toeicspace.android.feature.video.domain.VideoSubtitles
 import com.toeicspace.android.feature.video.domain.VideoTrack
 import com.toeicspace.android.feature.video.domain.VideoWordInfo
 import com.toeicspace.android.feature.video.domain.WatchProgress
+import com.toeicspace.android.feature.video.domain.WatchedVideo
 import com.toeicspace.android.feature.video.domain.WordSense
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -123,6 +127,89 @@ data class GlossEntryDto(
     val partOfSpeech: String = "",
     val example: String = "",
     val exampleTranslation: String = "",
+    val definition: String = "",
+)
+
+@Serializable
+data class GlossRequestDto(
+    val words: List<String>,
+    val level: String,
+)
+
+@Serializable
+data class GlossResultDto(
+    val gloss: Map<String, GlossEntryDto> = emptyMap(),
+)
+
+@Serializable
+data class WatchedVideoDto(
+    val id: String,
+    val videoId: String,
+    val title: String = "",
+    val duration: Int = 0,
+    val isPublic: Boolean = false,
+    val userName: String = "",
+    val shareCount: Int = 0,
+    val thumbnail: String = "",
+)
+
+@Serializable
+data class MyVideosDto(
+    val mine: List<WatchedVideoDto> = emptyList(),
+    val shared: List<WatchedVideoDto> = emptyList(),
+)
+
+@Serializable
+data class SetVideoPublicRequestDto(
+    val isPublic: Boolean,
+    val displayName: String?,
+)
+
+@Serializable
+data class DuplicateShareDto(
+    val count: Int = 0,
+    val firstBy: String = "",
+)
+
+@Serializable
+data class SetVideoPublicResultDto(
+    val duplicate: DuplicateShareDto? = null,
+)
+
+@Serializable
+data class CatalogPathVideoDto(
+    val videoId: String,
+    val title: String = "",
+    val duration: Int = 0,
+    val channelTitle: String = "",
+    val thumbnail: String = "",
+    val cefr: String = "",
+    val track: String = "",
+    val levelSource: String = "",
+    val topicTitle: String = "",
+)
+
+@Serializable
+data class CatalogPathDto(
+    val tracks: Map<String, Int> = emptyMap(),
+    val videos: List<CatalogPathVideoDto> = emptyList(),
+)
+
+/** The app only uses the path track; reader settings and listen mode belong to the web reader. */
+@Serializable
+data class VideoLearnerStateDto(
+    val pathTrack: String? = null,
+)
+
+@Serializable
+data class ReportUnplayableRequestDto(
+    val videoId: String,
+    val code: Int,
+)
+
+@Serializable
+data class UnplayableResultDto(
+    val hidden: Boolean = false,
 )
 
 @Serializable
@@ -160,10 +247,52 @@ internal fun CatalogTopicDto.toDomain() =
         videos = videos.map { it.toDomain() },
         hasMore = hasMore,
         nextOffset = nextOffset,
-        trackCounts =
-            tracks.entries
-                .mapNotNull { (key, count) -> VideoTrack.fromApi(key)?.let { it to count } }
-                .toMap(),
+        trackCounts = tracks.toTrackCounts(),
+    )
+
+private fun Map<String, Int>.toTrackCounts(): Map<VideoTrack, Int> =
+    entries
+        .mapNotNull { (key, count) -> VideoTrack.fromApi(key)?.let { it to count } }
+        .toMap()
+
+internal fun CatalogPathDto.toDomain(track: VideoTrack) =
+    LearningPath(
+        track = track,
+        steps =
+            videos.map {
+                PathStep(
+                    video =
+                        CatalogVideo(
+                            videoId = it.videoId,
+                            title = it.title,
+                            durationSeconds = it.duration,
+                            channelTitle = it.channelTitle,
+                            thumbnailUrl = it.thumbnail,
+                            cefr = it.cefr,
+                            track = VideoTrack.fromApi(it.track),
+                        ),
+                    topicTitle = it.topicTitle,
+                    isLevelEstimated = it.levelSource != LEVEL_FROM_SUBTITLES,
+                )
+            },
+        trackCounts = tracks.toTrackCounts(),
+    )
+
+private const val LEVEL_FROM_SUBTITLES = "subtitles"
+
+internal fun MyVideosDto.toDomain() =
+    MyVideos(mine = mine.map { it.toDomain() }, shared = shared.map { it.toDomain() })
+
+private fun WatchedVideoDto.toDomain() =
+    WatchedVideo(
+        id = id,
+        videoId = videoId,
+        title = title,
+        durationSeconds = duration,
+        thumbnailUrl = thumbnail,
+        isPublic = isPublic,
+        sharerName = userName,
+        shareCount = shareCount,
     )
 
 internal fun CatalogTopicPageDto.toDomain() =
@@ -234,4 +363,18 @@ internal fun WordInfoDto.toDomain(requested: String) =
                 .filter { it.definition.isNotBlank() }
                 .map { WordSense(it.partOfSpeech, it.definition, it.example) },
         synonyms = synonyms.filter { it.isNotBlank() },
+    )
+
+internal fun GlossEntryDto.toDomain(requested: String) =
+    VideoWordInfo(
+        word = requested,
+        ipa = ipa,
+        partOfSpeech = partOfSpeech,
+        meaning = meaning,
+        example = example,
+        exampleTranslation = exampleTranslation,
+        definitions =
+            listOf(WordSense(partOfSpeech = "", definition = definition, example = ""))
+                .filter { it.definition.isNotBlank() },
+        synonyms = emptyList(),
     )

@@ -18,11 +18,12 @@ import com.toeicspace.android.feature.video.domain.VideoRepository
 import com.toeicspace.android.feature.video.domain.VideoWordInfo
 import com.toeicspace.android.feature.video.domain.activeIndexAt
 import com.toeicspace.android.feature.video.domain.buildTranscript
-import com.toeicspace.android.feature.video.domain.lookupWord
+import com.toeicspace.android.feature.video.domain.phraseAt
 import com.toeicspace.android.feature.video.domain.resumeSeconds
 import com.toeicspace.android.feature.video.domain.sourceLanguage
 import com.toeicspace.android.feature.video.domain.spokenWords
 import com.toeicspace.android.feature.video.domain.stopSecondsAt
+import com.toeicspace.android.feature.video.domain.tapWord
 import com.toeicspace.android.feature.video.navigation.VideoWatchDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,14 @@ internal const val PROGRESS_SAVE_STEP_SECONDS = 15.0
 internal const val CODE_NO_ENGLISH = "NO_ENGLISH"
 internal const val CODE_VIDEO_UNAVAILABLE = "VIDEO_UNAVAILABLE"
 internal const val CODE_SUBTITLES_TIMEOUT = "SUBS_TIMEOUT"
+internal const val CODE_QUOTA_EXCEEDED = "VIDEO_QUOTA_EXCEEDED"
+internal const val CODE_UPSTREAM_UNAVAILABLE = "UPSTREAM_UNAVAILABLE"
+
+/** IFrame codes for a removed video and one that may not be embedded; other codes are the player's own. */
+private val UnplayableCodes = setOf(100, 101, 150)
+
+/** Choosing a phrase takes several taps: only the finished one is looked up. */
+internal const val PHRASE_LOOKUP_DELAY_MILLIS = 500L
 
 /** "Replay" jumps back to the start of the line only when this far into it; earlier, to the line before. */
 private const val REPLAY_GRACE_SECONDS = 1.5
@@ -86,9 +95,15 @@ sealed interface SubtitleLoad {
 }
 
 data class WordCardState(
+    /** The word or phrase looked up, without punctuation. */
     val word: String,
     val isLoading: Boolean = true,
     val info: VideoWordInfo? = null,
+    /** The word is known but not its Vietnamese meaning, which is still being asked for. */
+    val isMeaningLoading: Boolean = false,
+    /** The sentence it was tapped in, to pick the words around it. */
+    val line: TranscriptLine? = null,
+    val selection: IntRange = IntRange.EMPTY,
     val error: AppError? = null,
 )
 
@@ -184,7 +199,10 @@ class VideoWatchViewModel
             if (!playing) saveProgress()
         }
 
-        fun onPlayerError(code: Int) =
+        fun onPlayerError(code: Int) {
+            if (_uiState.value.playerErrorCode == null && code in UnplayableCodes) {
+                viewModelScope.launch { videoRepository.reportUnplayable(videoId, code) }
+            }
             _uiState.update {
                 // Nothing to listen to: only the transcript is left.
                 it.copy(
@@ -193,6 +211,7 @@ class VideoWatchViewModel
                     exercise = it.exercise.copy(mode = ReaderMode.READ),
                 )
             }
+        }
 
         fun onLineClick(index: Int) {
             val line = _uiState.value.lines.getOrNull(index) ?: return
@@ -296,37 +315,25 @@ class VideoWatchViewModel
             onListen()
         }
 
-        fun onWordClick(raw: String) {
-            val word = raw.lookupWord()
-            if (word.isEmpty()) return
-            wordJob?.cancel()
-            _uiState.update { it.copy(wordCard = WordCardState(word = word)) }
-            wordJob =
-                viewModelScope.launch {
-                    val result = videoRepository.getWordInfo(word)
-                    _uiState.update { state ->
-                        val card = state.wordCard?.takeIf { it.word == word } ?: return@update state
-                        state.copy(
-                            wordCard =
-                                when (result) {
-                                    is AppResult.Success ->
-                                        card.copy(
-                                            isLoading = false,
-                                            info = result.data,
-                                        )
-                                    is AppResult.Failure ->
-                                        card.copy(
-                                            isLoading = false,
-                                            error = result.error,
-                                        )
-                                },
-                        )
-                    }
-                }
+        fun onWordClick(
+            lineIndex: Int,
+            position: Int,
+        ) {
+            val line = _uiState.value.lines.getOrNull(lineIndex) ?: return
+            lookUp(line, position..position)
+        }
+
+        /** Another word of the sentence was tapped in the card: neighbours are looked up as one phrase. */
+        fun onCardWordClick(position: Int) {
+            val card = _uiState.value.wordCard ?: return
+            val line = card.line ?: return
+            val selection = card.selection.tapWord(position)
+            if (selection != card.selection) lookUp(line, selection)
         }
 
         fun onRetryWord() {
-            _uiState.value.wordCard?.let { onWordClick(it.word) }
+            val card = _uiState.value.wordCard ?: return
+            card.line?.let { lookUp(it, card.selection) }
         }
 
         fun onWordCardDismiss() {
@@ -349,6 +356,62 @@ class VideoWatchViewModel
             }
             super.onCleared()
         }
+
+        private fun lookUp(
+            line: TranscriptLine,
+            selection: IntRange,
+        ) {
+            val text = line.phraseAt(selection)
+            if (text.isEmpty()) return
+            wordJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    wordCard = WordCardState(word = text, line = line, selection = selection),
+                )
+            }
+            wordJob =
+                viewModelScope.launch {
+                    if (' ' in text) {
+                        delay(PHRASE_LOOKUP_DELAY_MILLIS)
+                        showLookup(videoRepository.getPhraseInfo(text))
+                    } else {
+                        lookUpWord(text)
+                    }
+                }
+        }
+
+        private suspend fun lookUpWord(word: String) {
+            val result = videoRepository.getWordInfo(word)
+            val needsMeaning = result is AppResult.Success && result.data.meaning.isBlank()
+            showLookup(result, isMeaningLoading = needsMeaning)
+            if (!needsMeaning) return
+            // The free dictionaries have no meaning: ask once more with AI, like the web.
+            val gloss = (videoRepository.getPhraseInfo(word) as? AppResult.Success)?.data
+            updateWordCard { card ->
+                card.copy(
+                    isMeaningLoading = false,
+                    info = card.info?.copy(meaning = gloss?.meaning.orEmpty()),
+                )
+            }
+        }
+
+        private fun showLookup(
+            result: AppResult<VideoWordInfo>,
+            isMeaningLoading: Boolean = false,
+        ) = updateWordCard { card ->
+            when (result) {
+                is AppResult.Success ->
+                    card.copy(
+                        isLoading = false,
+                        info = result.data,
+                        isMeaningLoading = isMeaningLoading,
+                    )
+                is AppResult.Failure -> card.copy(isLoading = false, error = result.error)
+            }
+        }
+
+        private fun updateWordCard(change: (WordCardState) -> WordCardState) =
+            _uiState.update { it.copy(wordCard = it.wordCard?.let(change)) }
 
         private fun updateExercise(change: (ExerciseState) -> ExerciseState) {
             val state = _uiState.value

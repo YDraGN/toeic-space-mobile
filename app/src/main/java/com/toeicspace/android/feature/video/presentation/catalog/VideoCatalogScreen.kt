@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.video.presentation.catalog
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.oceanBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
@@ -83,6 +85,8 @@ private const val LOAD_MORE_THRESHOLD = 3
 data class VideoCatalogActions(
     val onBackClick: () -> Unit = {},
     val onVideoClick: (videoId: String, title: String) -> Unit = { _, _ -> },
+    val onMyVideosClick: () -> Unit = {},
+    val onPathClick: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onLoadMore: (slug: String) -> Unit = {},
@@ -92,6 +96,8 @@ data class VideoCatalogActions(
 internal fun VideoCatalogRoute(
     onBackClick: () -> Unit,
     onVideoClick: (videoId: String, title: String) -> Unit,
+    onMyVideosClick: () -> Unit,
+    onPathClick: () -> Unit,
     viewModel: VideoCatalogViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -101,6 +107,8 @@ internal fun VideoCatalogRoute(
             VideoCatalogActions(
                 onBackClick = onBackClick,
                 onVideoClick = onVideoClick,
+                onMyVideosClick = onMyVideosClick,
+                onPathClick = onPathClick,
                 onRetry = viewModel::onRetry,
                 onRefresh = viewModel::onRefresh,
                 onLoadMore = viewModel::onLoadMore,
@@ -163,6 +171,8 @@ internal fun VideoCatalogScreen(
                     EmptyState(
                         title = stringResource(R.string.video_title_empty),
                         body = stringResource(R.string.video_body_empty),
+                        actionText = stringResource(R.string.video_title_mine),
+                        onAction = actions.onMyVideosClick,
                     )
                 else ->
                     PullToRefreshBox(
@@ -197,6 +207,7 @@ private fun CatalogList(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                EntryButtons(actions)
                 state.refreshError?.let { OfflineBanner(error = it, onRetry = actions.onRefresh) }
             }
         }
@@ -210,6 +221,34 @@ private fun CatalogList(
         }
     }
 }
+
+/** The listening path and the learner's own videos; both load only once opened. */
+@Composable
+private fun EntryButtons(actions: VideoCatalogActions) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        SecondaryButton(
+            text = stringResource(R.string.video_title_path),
+            onClick = actions.onPathClick,
+            modifier = Modifier.weight(1f),
+            leadingIcon = { EntryIcon(R.drawable.ic_headphones) },
+        )
+        SecondaryButton(
+            text = stringResource(R.string.video_title_mine),
+            onClick = actions.onMyVideosClick,
+            modifier = Modifier.weight(1f),
+            leadingIcon = { EntryIcon(R.drawable.ic_video) },
+        )
+    }
+}
+
+@Composable
+private fun EntryIcon(
+    @DrawableRes iconRes: Int,
+) = Icon(
+    painter = painterResource(iconRes),
+    contentDescription = null,
+    modifier = Modifier.size(Dimens.iconSm),
+)
 
 @Composable
 private fun TopicRow(

@@ -100,4 +100,25 @@ class TranscriptTest {
         assertEquals(0, progress(290).resumeSeconds())
         assertEquals(0, progress(120, completed = true).resumeSeconds())
     }
+
+    @Test
+    fun `tapping words grows, shrinks or restarts the phrase`() {
+        assertEquals(2..3, (2..2).tapWord(3))
+        assertEquals(1..3, (2..3).tapWord(1))
+        assertEquals(2..2, (2..2).tapWord(2))
+        assertEquals(2..3, (1..3).tapWord(1))
+        assertEquals(1..2, (1..3).tapWord(3))
+        assertEquals(2..2, (1..3).tapWord(2))
+        assertEquals(7..7, (1..3).tapWord(7))
+        // Five words is the most the server looks up.
+        assertEquals(5..5, (0..4).tapWord(5))
+    }
+
+    @Test
+    fun `a phrase is sent without punctuation`() {
+        val line = TranscriptLine(0, 0.0, 1.0, "\"Look forward — to it,\" she said.", null)
+
+        assertEquals("look forward to it", line.phraseAt(0..4))
+        assertEquals("", line.phraseAt(2..2))
+    }
 }
