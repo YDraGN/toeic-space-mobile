@@ -5,8 +5,11 @@ import com.toeicspace.android.feature.profile.data.avatar.AndroidAvatarImageEnco
 import com.toeicspace.android.feature.profile.data.avatar.AvatarImageEncoder
 import com.toeicspace.android.feature.profile.data.avatar.AvatarStorageConfig
 import com.toeicspace.android.feature.profile.data.remote.ProfileApiService
+import com.toeicspace.android.feature.profile.data.remote.TeacherApplicationApiService
 import com.toeicspace.android.feature.profile.data.repository.ProfileRepositoryImpl
+import com.toeicspace.android.feature.profile.data.repository.TeacherApplicationRepositoryImpl
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
+import com.toeicspace.android.feature.profile.domain.TeacherApplicationRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -23,6 +26,11 @@ internal abstract class ProfileDataModule {
     abstract fun bindProfileRepository(impl: ProfileRepositoryImpl): ProfileRepository
 
     @Binds
+    abstract fun bindTeacherApplicationRepository(
+        impl: TeacherApplicationRepositoryImpl,
+    ): TeacherApplicationRepository
+
+    @Binds
     abstract fun bindAvatarImageEncoder(impl: AndroidAvatarImageEncoder): AvatarImageEncoder
 
     companion object {
@@ -34,5 +42,10 @@ internal abstract class ProfileDataModule {
         @Singleton
         fun provideProfileApiService(retrofit: Retrofit): ProfileApiService =
             retrofit.create(ProfileApiService::class.java)
+
+        @Provides
+        @Singleton
+        fun provideTeacherApplicationApiService(retrofit: Retrofit): TeacherApplicationApiService =
+            retrofit.create(TeacherApplicationApiService::class.java)
     }
 }

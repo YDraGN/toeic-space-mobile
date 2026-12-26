@@ -34,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.BuildConfig
 import com.toeicspace.android.R
+import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EditableAvatar
 import com.toeicspace.android.core.ui.components.SecondaryButton
@@ -72,6 +73,7 @@ internal fun ProfileTab(
     snackbarHostState: SnackbarHostState,
     onMyCoursesClick: () -> Unit = {},
     onMyClassesClick: () -> Unit = {},
+    onTeacherApplicationClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -115,6 +117,7 @@ internal fun ProfileTab(
         onAvatarPicked = viewModel::onAvatarPicked,
         onMyCoursesClick = onMyCoursesClick,
         onMyClassesClick = onMyClassesClick,
+        onTeacherApplicationClick = onTeacherApplicationClick,
         notificationsEnabled = notifications.enabled,
         onNotificationsToggle = notifications.onToggle,
         devTools =
@@ -153,6 +156,7 @@ internal fun ProfileContent(
     onAvatarPicked: (String) -> Unit = {},
     onMyCoursesClick: () -> Unit = {},
     onMyClassesClick: () -> Unit = {},
+    onTeacherApplicationClick: () -> Unit = {},
     notificationsEnabled: Boolean = false,
     onNotificationsToggle: (Boolean) -> Unit = {},
     devTools: DevTools? = null,
@@ -206,6 +210,18 @@ internal fun ProfileContent(
                         iconBackground = Pearl,
                         onClick = onChangePasswordClick,
                     )
+                    // Teachers and admins have nothing to apply for.
+                    if (viewer.role == UserRole.User) {
+                        ToeicListDivider()
+                        ToeicListRow(
+                            iconRes = R.drawable.ic_graduation_cap,
+                            label = stringResource(id = R.string.teacher_application_title),
+                            supportingText =
+                                stringResource(id = R.string.teacher_application_body_entry),
+                            onClick = onTeacherApplicationClick,
+                            modifier = Modifier.testTag(TestTags.TEACHER_APPLICATION_ENTRY),
+                        )
+                    }
                 }
             }
         }

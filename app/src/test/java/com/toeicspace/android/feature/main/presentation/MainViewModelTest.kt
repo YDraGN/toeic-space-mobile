@@ -1,6 +1,7 @@
 package com.toeicspace.android.feature.main.presentation
 
 import com.toeicspace.android.core.common.Clock
+import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.components.BottomNavTab
 import com.toeicspace.android.feature.main.navigation.startTab
 import com.toeicspace.android.feature.profile.domain.UserProfile
@@ -39,6 +40,21 @@ class MainViewModelTest {
                 Viewer.Member(fullName = TestUser.fullName, email = TestUser.email),
                 state.viewer,
             )
+        }
+
+    @Test
+    fun `a member keeps the role that decides who may apply to teach`() =
+        runTest {
+            val viewModel =
+                MainViewModel(
+                    FakeSessionRepository(user = TestUser.copy(role = UserRole.Teacher)),
+                    FakeProfileRepository(initial = null),
+                    clock,
+                )
+
+            val state = viewModel.uiState.first { it is MainUiState.Ready } as MainUiState.Ready
+
+            assertEquals(UserRole.Teacher, (state.viewer as Viewer.Member).role)
         }
 
     @Test

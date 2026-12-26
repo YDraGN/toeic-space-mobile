@@ -63,6 +63,8 @@ import com.toeicspace.android.feature.onboarding.navigation.navigateToOnboarding
 import com.toeicspace.android.feature.onboarding.navigation.onboardingScreen
 import com.toeicspace.android.feature.profile.navigation.accountInfoScreen
 import com.toeicspace.android.feature.profile.navigation.navigateToAccountInfo
+import com.toeicspace.android.feature.profile.navigation.navigateToTeacherApplication
+import com.toeicspace.android.feature.profile.navigation.teacherApplicationScreen
 import com.toeicspace.android.feature.splash.navigation.SplashDestination
 import com.toeicspace.android.feature.splash.navigation.splashScreen
 import com.toeicspace.android.feature.video.navigation.navigateToVideoCatalog
@@ -159,6 +161,7 @@ fun ToeicSpaceNavHost(
             onSessionEnded = { navController.navigateToSignIn(navOptions = clearAll()) },
             onNavigateToMyCourses = { navController.navigateToMyCourses() },
             onNavigateToMyClasses = { navController.navigateToMyClasses() },
+            onNavigateToTeacherApplication = { navController.navigateToTeacherApplication() },
             onNavigateToVocabularySet = { navController.navigateToVocabularySet(it) },
             onNavigateToReview = { navController.navigateToReviewSession(it) },
             onNavigateToDictation = { navController.navigateToDictation() },
@@ -178,6 +181,10 @@ fun ToeicSpaceNavHost(
             onOpenTarget = navController::openNotificationTarget,
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
+        teacherApplicationScreen(
+            onBack = { navController.popBackStack() },
+            onSessionEnded = { navController.navigateToSignIn(navOptions = clearAll()) },
+        )
         vocabularyScreens(
             onBack = { navController.popBackStack() },
             onStudySet = {
