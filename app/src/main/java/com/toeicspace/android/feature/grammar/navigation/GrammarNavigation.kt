@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
+import com.toeicspace.android.feature.grammar.presentation.comments.GrammarCommentsRoute
 import com.toeicspace.android.feature.grammar.presentation.mistakes.GrammarMistakesRoute
 import com.toeicspace.android.feature.grammar.presentation.quiz.GrammarQuizRoute
 import com.toeicspace.android.feature.grammar.presentation.roadmap.GrammarRoadmapRoute
@@ -45,6 +46,16 @@ data class GrammarQuizDestination(
     }
 }
 
+/** The comments on the theory of one topic. */
+@Serializable
+data class GrammarCommentsDestination(
+    val topic: Int,
+) {
+    companion object {
+        const val ARG_TOPIC = "topic"
+    }
+}
+
 /** "Sổ lỗi": questions still answered wrong, and the most common traps. */
 @Serializable
 data object GrammarMistakesDestination
@@ -61,12 +72,16 @@ fun NavController.navigateToGrammarTopic(
 fun NavController.navigateToGrammarQuiz(destination: GrammarQuizDestination) =
     navigate(destination, SingleTop)
 
+fun NavController.navigateToGrammarComments(topic: Int) =
+    navigate(GrammarCommentsDestination(topic), SingleTop)
+
 fun NavController.navigateToGrammarMistakes() = navigate(GrammarMistakesDestination, SingleTop)
 
 fun NavGraphBuilder.grammarScreens(
     onBack: () -> Unit,
     onOpenTopic: (topic: Int, part: String) -> Unit,
     onOpenQuiz: (GrammarQuizDestination) -> Unit,
+    onOpenComments: (topic: Int) -> Unit,
     onOpenMistakes: () -> Unit,
     onSignInClick: () -> Unit,
     onSignUpClick: () -> Unit,
@@ -89,7 +104,11 @@ fun NavGraphBuilder.grammarScreens(
                 ->
                 onOpenQuiz(GrammarQuizDestination(topic = topic, block = block))
             },
+            onCommentsClick = onOpenComments,
         )
+    }
+    composable<GrammarCommentsDestination> {
+        GrammarCommentsRoute(onBackClick = onBack, onSignInClick = onSignInClick)
     }
     composable<GrammarQuizDestination> {
         GrammarQuizRoute(onBackClick = onBack, onSignInClick = onSignInClick)

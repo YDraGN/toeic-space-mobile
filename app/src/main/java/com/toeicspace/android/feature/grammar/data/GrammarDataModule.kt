@@ -5,7 +5,10 @@ import com.toeicspace.android.feature.grammar.data.local.FileGrammarLocalStore
 import com.toeicspace.android.feature.grammar.data.local.GrammarLocalStore
 import com.toeicspace.android.feature.grammar.data.local.GrammarStoreDir
 import com.toeicspace.android.feature.grammar.data.remote.GrammarApiService
+import com.toeicspace.android.feature.grammar.data.remote.GrammarCommentApiService
+import com.toeicspace.android.feature.grammar.data.repository.GrammarCommentRepositoryImpl
 import com.toeicspace.android.feature.grammar.data.repository.GrammarRepositoryImpl
+import com.toeicspace.android.feature.grammar.domain.GrammarCommentRepository
 import com.toeicspace.android.feature.grammar.domain.GrammarRepository
 import dagger.Binds
 import dagger.Module
@@ -29,11 +32,21 @@ internal abstract class GrammarDataModule {
     @Singleton
     abstract fun bindGrammarLocalStore(impl: FileGrammarLocalStore): GrammarLocalStore
 
+    @Binds
+    abstract fun bindGrammarCommentRepository(
+        impl: GrammarCommentRepositoryImpl,
+    ): GrammarCommentRepository
+
     companion object {
         @Provides
         @Singleton
         fun provideGrammarApiService(retrofit: Retrofit): GrammarApiService =
             retrofit.create(GrammarApiService::class.java)
+
+        @Provides
+        @Singleton
+        fun provideGrammarCommentApiService(retrofit: Retrofit): GrammarCommentApiService =
+            retrofit.create(GrammarCommentApiService::class.java)
 
         /** App-private files, not the cache folder: a guest's progress lives here. */
         @Provides
