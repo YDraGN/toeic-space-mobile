@@ -41,6 +41,7 @@ internal fun MainTopBar(
     onNotificationsClick: () -> Unit,
     onSignInClick: () -> Unit,
     modifier: Modifier = Modifier,
+    unreadCount: Int = 0,
     navigationMenu: (@Composable () -> Unit)? = null,
 ) {
     AppTopBar(
@@ -90,10 +91,16 @@ internal fun MainTopBar(
                     is Viewer.Member ->
                         ToeicIconButton(
                             onClick = onNotificationsClick,
+                            badgeCount = unreadCount.takeIf { it > 0 },
                             contentDescription =
-                                stringResource(
-                                    id = R.string.common_cd_notifications,
-                                ),
+                                if (unreadCount > 0) {
+                                    stringResource(
+                                        R.string.notification_cd_bell_unread,
+                                        unreadCount,
+                                    )
+                                } else {
+                                    stringResource(R.string.common_cd_notifications)
+                                },
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_bell),
@@ -159,6 +166,7 @@ private fun MainTopBarMemberPreview() {
             onSearchClick = {},
             onNotificationsClick = {},
             onSignInClick = {},
+            unreadCount = 3,
         )
     }
 }

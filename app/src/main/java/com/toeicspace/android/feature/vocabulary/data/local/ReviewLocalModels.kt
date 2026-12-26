@@ -33,6 +33,8 @@ data class ReviewSnapshot(
     val reviewCount: Int = 0,
     val words: List<WordDto> = emptyList(),
     val questions: List<QuizQuestionDto> = emptyList(),
+    /** The folder of a FOLDER review, so another folder never resumes it. */
+    val folderId: String? = null,
 )
 
 internal fun ReviewSnapshot.toDomain() =

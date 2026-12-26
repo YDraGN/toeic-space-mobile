@@ -26,7 +26,7 @@ foundationLayout = "1.12.1"
 uiUnit = "1.12.1"
 media3 = "1.11.1"
 browser = "1.10.0"
-firebaseBom = "35.1.0"
+firebaseBom = "35.3.0"
 googleServices = "4.6.0"
 firebaseCrashlyticsGradle = "3.0.8"
 

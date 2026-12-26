@@ -2,6 +2,7 @@ package com.toeicspace.android.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -16,8 +17,17 @@ import com.toeicspace.android.feature.auth.navigation.navigateToSignUp
 import com.toeicspace.android.feature.checkout.navigation.checkoutScreen
 import com.toeicspace.android.feature.checkout.navigation.navigateToCheckout
 import com.toeicspace.android.feature.classes.navigation.myClassesScreens
+import com.toeicspace.android.feature.classes.navigation.navigateToAssignment
+import com.toeicspace.android.feature.classes.navigation.navigateToClassAssignments
+import com.toeicspace.android.feature.classes.navigation.navigateToClassMaterials
+import com.toeicspace.android.feature.classes.navigation.navigateToClassPosts
+import com.toeicspace.android.feature.classes.navigation.navigateToClassResults
+import com.toeicspace.android.feature.classes.navigation.navigateToMaterial
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClassDetail
 import com.toeicspace.android.feature.classes.navigation.navigateToMyClasses
+import com.toeicspace.android.feature.classes.navigation.navigateToPost
+import com.toeicspace.android.feature.classes.navigation.navigateToPostEditor
+import com.toeicspace.android.feature.classes.navigation.navigateToStudyOverview
 import com.toeicspace.android.feature.course.navigation.courseDetailScreen
 import com.toeicspace.android.feature.course.navigation.navigateToCourseDetail
 import com.toeicspace.android.feature.course.navigation.navigateToRelatedCourse
@@ -29,6 +39,8 @@ import com.toeicspace.android.feature.enrollment.navigation.myCoursesScreen
 import com.toeicspace.android.feature.enrollment.navigation.navigateToMyCourses
 import com.toeicspace.android.feature.exam.navigation.examEntry
 import com.toeicspace.android.feature.exam.navigation.examScreens
+import com.toeicspace.android.feature.exam.navigation.navigateToExamPlayer
+import com.toeicspace.android.feature.exam.navigation.navigateToExamResult
 import com.toeicspace.android.feature.grammar.navigation.grammarScreens
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarMistakes
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarQuiz
@@ -42,6 +54,9 @@ import com.toeicspace.android.feature.main.navigation.returnToMainTab
 import com.toeicspace.android.feature.news.navigation.navigateToNewsArticle
 import com.toeicspace.android.feature.news.navigation.navigateToNewsList
 import com.toeicspace.android.feature.news.navigation.newsScreens
+import com.toeicspace.android.feature.notification.domain.NotificationTarget
+import com.toeicspace.android.feature.notification.navigation.navigateToNotifications
+import com.toeicspace.android.feature.notification.navigation.notificationsScreen
 import com.toeicspace.android.feature.onboarding.navigation.OnboardingDestination
 import com.toeicspace.android.feature.onboarding.navigation.navigateToOnboarding
 import com.toeicspace.android.feature.onboarding.navigation.onboardingScreen
@@ -49,11 +64,34 @@ import com.toeicspace.android.feature.profile.navigation.accountInfoScreen
 import com.toeicspace.android.feature.profile.navigation.navigateToAccountInfo
 import com.toeicspace.android.feature.splash.navigation.SplashDestination
 import com.toeicspace.android.feature.splash.navigation.splashScreen
+import com.toeicspace.android.feature.video.navigation.navigateToVideoCatalog
+import com.toeicspace.android.feature.video.navigation.navigateToVideoWatch
+import com.toeicspace.android.feature.video.navigation.videoScreens
+import com.toeicspace.android.feature.vocabulary.navigation.libraryScreens
+import com.toeicspace.android.feature.vocabulary.navigation.navigateToAddWord
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToFlashcards
+import com.toeicspace.android.feature.vocabulary.navigation.navigateToLibrary
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToReviewSession
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToVocabularySet
 import com.toeicspace.android.feature.vocabulary.navigation.reviewSessionScreen
 import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
+
+private fun NavController.openNotificationTarget(target: NotificationTarget) =
+    when (target) {
+        NotificationTarget.MyClasses -> navigateToMyClasses()
+        is NotificationTarget.ClassDetail -> navigateToMyClassDetail(target.classId)
+        is NotificationTarget.ClassAssignments -> navigateToClassAssignments(target.classId)
+        is NotificationTarget.Assignment ->
+            navigateToAssignment(target.classId, target.assignmentId)
+        is NotificationTarget.ClassPost -> navigateToPost(target.classId, target.postId)
+        is NotificationTarget.ClassMaterials -> navigateToClassMaterials(target.classId)
+        is NotificationTarget.Material -> navigateToMaterial(target.materialId)
+        is NotificationTarget.ClassResults -> navigateToClassResults(target.classId)
+        is NotificationTarget.ExamResult -> navigateToExamResult(target.attemptId)
+        is NotificationTarget.Course -> navigateToCourseDetail(target.courseId)
+        NotificationTarget.MyCourses -> navigateToMyCourses()
+        NotificationTarget.Account -> navigateToAccountInfo()
+    }
 
 /**
  * Root navigation graph: Splash → Onboarding → Auth / Main shell (tabs) → Account info, Change
@@ -130,6 +168,13 @@ fun ToeicSpaceNavHost(
             exam = navController.examEntry(),
             onNavigateToGrammar = { navController.navigateToGrammarRoadmap() },
             onNavigateToNews = { navController.navigateToNewsList() },
+            onNavigateToVideo = { navController.navigateToVideoCatalog() },
+            onNavigateToLibrary = { navController.navigateToLibrary() },
+            onNavigateToNotifications = { navController.navigateToNotifications() },
+        )
+        notificationsScreen(
+            onBack = { navController.popBackStack() },
+            onOpenTarget = navController::openNotificationTarget,
         )
         accountInfoScreen(onBack = { navController.popBackStack() })
         vocabularyScreens(
@@ -141,6 +186,15 @@ fun ToeicSpaceNavHost(
                 navController.navigateToFlashcards(setId, startIndex)
             },
             onOpenSet = { navController.navigateToVocabularySet(it) },
+        )
+        libraryScreens(
+            onBack = { navController.popBackStack() },
+            onAddWord = { navController.navigateToAddWord(it) },
+            onStartReview = { source, folderId ->
+                navController.navigateToReviewSession(source, folderId)
+            },
+            onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
         )
         reviewSessionScreen(
             onBack = { navController.popBackStack() },
@@ -191,12 +245,32 @@ fun ToeicSpaceNavHost(
         myClassesScreens(
             onBack = { navController.popBackStack() },
             onClassClick = { navController.navigateToMyClassDetail(it) },
+            onPostsClick = { navController.navigateToClassPosts(it) },
+            onPostClick = { classId, postId -> navController.navigateToPost(classId, postId) },
+            onEditPost = { classId, postId ->
+                navController.navigateToPostEditor(classId, postId)
+            },
+            onOverviewClick = { navController.navigateToStudyOverview() },
+            onMaterialsClick = { navController.navigateToClassMaterials(it) },
+            onResultsClick = { navController.navigateToClassResults(it) },
+            onAssignmentsClick = { navController.navigateToClassAssignments(it) },
+            onAssignmentClick = { classId, assignmentId ->
+                navController.navigateToAssignment(classId, assignmentId)
+            },
+            onOpenAttempt = { navController.navigateToExamPlayer(it, forAssignment = true) },
         )
         // --- News reader (G-1) ---
         newsScreens(
             onBack = { navController.popBackStack() },
             onArticleClick = { navController.navigateToNewsArticle(it) },
             onSignInClick = { navController.navigateToSignIn() },
+        )
+        // --- Bilingual video (VIDEO) ---
+        videoScreens(
+            onBack = { navController.popBackStack() },
+            onVideoClick = { videoId, title -> navController.navigateToVideoWatch(videoId, title) },
+            onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
         )
         changePasswordScreen(
             onBack = { navController.popBackStack() },

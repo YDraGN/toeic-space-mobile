@@ -3,7 +3,9 @@ package com.toeicspace.android.feature.main.presentation
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -45,6 +48,7 @@ import com.toeicspace.android.core.ui.components.oceanBackground
 import com.toeicspace.android.core.ui.components.rememberComingSoonAction
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.exam.navigation.ExamEntry
 import com.toeicspace.android.feature.explore.presentation.ExploreTab
 import com.toeicspace.android.feature.home.presentation.HomeTab
@@ -58,11 +62,13 @@ import com.toeicspace.android.feature.main.navigation.navigateToTab
 import com.toeicspace.android.feature.main.navigation.route
 import com.toeicspace.android.feature.main.navigation.startTab
 import com.toeicspace.android.feature.main.navigation.toTab
+import com.toeicspace.android.feature.notification.presentation.NotificationBadgeViewModel
 import com.toeicspace.android.feature.practice.presentation.PracticeHub
 import com.toeicspace.android.feature.practice.presentation.practiceGames
 import com.toeicspace.android.feature.profile.presentation.ProfileTab
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.presentation.home.VocabularyTab
+import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryEntryCard
 import com.toeicspace.android.feature.vocabulary.presentation.review.ReviewDueCard
 
 /** Content stays readable on wide screens; past this it is centered with sea on both sides. */
@@ -91,9 +97,18 @@ internal fun MainRoute(
     exam: ExamEntry = ExamEntry(),
     onNavigateToGrammar: () -> Unit = {},
     onNavigateToNews: () -> Unit = {},
+    onNavigateToVideo: () -> Unit = {},
+    onNavigateToLibrary: () -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {},
     viewModel: MainViewModel = hiltViewModel(),
+    badgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val unreadCount by badgeViewModel.unreadCount.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(badgeViewModel) {
+        badgeViewModel.onResume()
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(uiState) {
         if (uiState == MainUiState.SessionEnded) onSessionEnded()
@@ -121,6 +136,10 @@ internal fun MainRoute(
                 onGrammarClick = onNavigateToGrammar,
                 modifier = modifier,
                 onNewsClick = onNavigateToNews,
+                onVideoClick = onNavigateToVideo,
+                onLibraryClick = onNavigateToLibrary,
+                onNotificationsClick = onNavigateToNotifications,
+                unreadCount = unreadCount,
             )
         // The session is read from local storage, so this lasts a frame or two.
         else -> Box(modifier = modifier.fillMaxSize().oceanBackground())
@@ -154,6 +173,10 @@ internal fun MainShell(
     exam: ExamEntry = ExamEntry(),
     onGrammarClick: () -> Unit = {},
     onNewsClick: () -> Unit = {},
+    onVideoClick: () -> Unit = {},
+    onLibraryClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
+    unreadCount: Int = 0,
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -217,7 +240,8 @@ internal fun MainShell(
                 timeOfDay = state.timeOfDay,
                 onAvatarClick = { onTabSelected(BottomNavTab.PROFILE) },
                 onSearchClick = onComingSoon,
-                onNotificationsClick = onComingSoon,
+                onNotificationsClick = onNotificationsClick,
+                unreadCount = unreadCount,
                 onSignInClick = onSignInClick,
                 navigationMenu =
                     if (useRail) {
@@ -296,6 +320,8 @@ internal fun MainShell(
                         snackbarHostState = snackbarHostState,
                         modifier = Modifier.fillMaxSize(),
                         onNewsClick = onNewsClick,
+                        onVideoClick = onVideoClick,
+                        onLibraryClick = onLibraryClick,
                     )
                 }
             }
@@ -344,6 +370,8 @@ private fun MainTabsNavHost(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     onNewsClick: () -> Unit = {},
+    onVideoClick: () -> Unit = {},
+    onLibraryClick: () -> Unit = {},
 ) {
     NavHost(
         navController = navController,
@@ -380,6 +408,7 @@ private fun MainTabsNavHost(
                             onExamClick = exam.onHomeClick,
                             onGrammarClick = onGrammarClick,
                             onNewsClick = onNewsClick,
+                            onVideoClick = onVideoClick,
                         ),
                 )
             }
@@ -389,12 +418,15 @@ private fun MainTabsNavHost(
             VocabularyTab(
                 onSetClick = onVocabularySetClick,
                 header = { windowWidth ->
-                    ReviewDueCard(
-                        windowWidth = windowWidth,
-                        onStartReview = onStartReview,
-                        onSignInClick = onSignInClick,
-                        onSignUpClick = onSignUpClick,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+                        ReviewDueCard(
+                            windowWidth = windowWidth,
+                            onStartReview = onStartReview,
+                            onSignInClick = onSignInClick,
+                            onSignUpClick = onSignUpClick,
+                        )
+                        LibraryEntryCard(onClick = onLibraryClick)
+                    }
                 },
             )
         }

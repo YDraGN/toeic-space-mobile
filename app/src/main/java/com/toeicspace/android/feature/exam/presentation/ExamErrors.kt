@@ -20,6 +20,7 @@ internal fun AppError.examMessageRes(): Int? {
         "ATTEMPT_TIME_UP" -> R.string.exam_error_time_up
         "ATTEMPT_NOT_ACTIVE" -> R.string.exam_error_not_active
         "ATTEMPT_NOT_COMPLETED" -> R.string.exam_error_not_completed
+        "ASSIGNMENT_RETAKE_REQUIRES_LAUNCH" -> R.string.exam_error_assignment_retake
         "CHECK_NOT_ALLOWED" -> R.string.exam_error_check_not_allowed
         "NOTHING_TO_PRACTICE" -> R.string.exam_error_nothing_to_practice
         "STALE_START_GENERATION", "CONCURRENCY_CONFLICT" -> R.string.exam_error_changed

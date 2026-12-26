@@ -1,0 +1,190 @@
+package com.toeicspace.android.feature.vocabulary.presentation
+
+import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
+import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
+import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryDialog
+import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryMessage
+import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryViewModel
+import com.toeicspace.android.feature.vocabulary.presentation.library.SEARCH_DEBOUNCE_MILLIS
+import com.toeicspace.android.testing.FakeLibraryRepository
+import com.toeicspace.android.testing.FakeSessionRepository
+import com.toeicspace.android.testing.MainDispatcherRule
+import com.toeicspace.android.testing.TestUser
+import com.toeicspace.android.testing.WordsRequest
+import com.toeicspace.android.testing.testWord
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LibraryViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
+
+    private val repository = FakeLibraryRepository()
+
+    private fun TestScope.started(signedIn: Boolean = true) =
+        LibraryViewModel(
+            repository = repository,
+            sessionRepository =
+                FakeSessionRepository(
+                    isOnboardingCompleted = true,
+                    user = TestUser.takeIf { signedIn },
+                    isGuest = !signedIn,
+                ),
+        ).also { runCurrent() }
+
+    @Test
+    fun `guests are asked to sign in and nothing is loaded`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            assertEquals(false, started(signedIn = false).uiState.value.isSignedIn)
+            assertTrue(repository.requests.isEmpty())
+        }
+
+    @Test
+    fun `the first page loads with the counts, more pages are appended`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            assertEquals(
+                3,
+                viewModel.uiState.value.library
+                    ?.total,
+            )
+            assertEquals(2, viewModel.uiState.value.words.size)
+
+            viewModel.onLoadMore()
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf("w1", "w2", "w3"), state.words.map { it.word.id })
+            assertFalse(state.hasMore)
+        }
+
+    @Test
+    fun `typing searches once, after a pause`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            repository.requests.clear()
+
+            viewModel.onQueryChange("a")
+            viewModel.onQueryChange("ag ")
+            runCurrent()
+            assertTrue(repository.requests.isEmpty())
+            advanceTimeBy(SEARCH_DEBOUNCE_MILLIS + 1)
+
+            assertEquals(
+                listOf(WordsRequest(LibraryFilter.All, "ag", 1)),
+                repository.requests,
+            )
+        }
+
+    @Test
+    fun `mistakes ignore the search text`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onQueryChange("ag")
+            viewModel.onFilterSelect(LibraryFilter.Mistakes)
+            runCurrent()
+
+            assertEquals(WordsRequest(LibraryFilter.Mistakes, "", 1), repository.requests.last())
+        }
+
+    @Test
+    fun `a failed refresh keeps the words on screen`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            repository.wordsFailure = AppResult.Failure(AppError.Network)
+            viewModel.onRefresh()
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(2, state.words.size)
+            assertEquals(AppError.Network, state.error)
+            assertFalse(state.isRefreshing)
+        }
+
+    @Test
+    fun `a new folder is opened, a taken name stays in the dialog`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onCreateFolderClick()
+            repository.failure =
+                AppResult.Failure(AppError.Server(code = "FOLDER_NAME_TAKEN", status = 409))
+            viewModel.onFolderNameSubmit("Part 7")
+            runCurrent()
+            assertTrue((viewModel.uiState.value.dialog as LibraryDialog.EditFolder).nameTaken)
+            assertNull(viewModel.uiState.value.message)
+
+            repository.failure = null
+            viewModel.onFolderNameSubmit("Part 5")
+            runCurrent()
+            assertNull(viewModel.uiState.value.dialog)
+            assertEquals(LibraryFilter.Folder("new"), viewModel.uiState.value.filter)
+        }
+
+    @Test
+    fun `deleting the open folder goes back to all words`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onFilterSelect(LibraryFilter.Folder("f1"))
+            viewModel.onDeleteFolderClick()
+            viewModel.onDeleteFolderConfirm()
+            runCurrent()
+
+            assertEquals(listOf("deleteFolder:f1"), repository.changes)
+            assertEquals(LibraryFilter.All, viewModel.uiState.value.filter)
+        }
+
+    @Test
+    fun `a word is moved, noted and removed from its sheet`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onWordClick(repository.words.first())
+            viewModel.onMoveWord("f1")
+            runCurrent()
+            assertEquals(
+                "f1",
+                viewModel.uiState.value.selected
+                    ?.folderId,
+            )
+
+            viewModel.onNoteSave("nhớ")
+            runCurrent()
+            assertEquals(LibraryMessage.NOTE_SAVED, viewModel.uiState.value.message)
+
+            viewModel.onRemoveWordClick()
+            viewModel.onRemoveWordConfirm()
+            runCurrent()
+            assertNull(viewModel.uiState.value.selected)
+            assertEquals(listOf("move:s-w1:f1", "note:s-w1:nhớ", "remove:s-w1"), repository.changes)
+        }
+
+    @Test
+    fun `a mistake is saved from its sheet, a failed change says so`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onWordClick(LibraryWord(testWord("w9"), savedWordId = null, mistakeCount = 2))
+            repository.failure = AppResult.Failure(AppError.Network)
+            viewModel.onSaveMistake()
+            runCurrent()
+            assertEquals(LibraryMessage.ACTION_FAILED, viewModel.uiState.value.message)
+
+            repository.failure = null
+            viewModel.onSaveMistake()
+            runCurrent()
+            val selected = viewModel.uiState.value.selected
+            assertEquals("s-w9", selected?.savedWordId)
+            assertEquals(2, selected?.mistakeCount)
+        }
+}

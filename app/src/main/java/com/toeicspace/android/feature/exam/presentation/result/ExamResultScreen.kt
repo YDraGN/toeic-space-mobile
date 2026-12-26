@@ -205,24 +205,34 @@ private fun ResultBody(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        SecondaryButton(
-            text =
+        if (!state.forAssignment) {
+            SecondaryButton(
+                text =
+                    stringResource(
+                        if (result.mode ==
+                            AttemptMode.FULL_TEST
+                        ) {
+                            R.string.exam_action_mock_again
+                        } else {
+                            R.string.exam_action_practice_again
+                        },
+                    ),
+                onClick = actions.onAgain,
+                isLoading = state.pendingAction == RetakeAction.AGAIN,
+                enabled = state.pendingAction == null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        TextButton(onClick = actions.onBackClick, modifier = Modifier.fillMaxWidth()) {
+            Text(
                 stringResource(
-                    if (result.mode ==
-                        AttemptMode.FULL_TEST
-                    ) {
-                        R.string.exam_action_mock_again
+                    if (state.forAssignment) {
+                        R.string.assignment_action_back
                     } else {
-                        R.string.exam_action_practice_again
+                        R.string.exam_action_back_to_practice
                     },
                 ),
-            onClick = actions.onAgain,
-            isLoading = state.pendingAction == RetakeAction.AGAIN,
-            enabled = state.pendingAction == null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        TextButton(onClick = actions.onBackClick, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.exam_action_back_to_practice))
+            )
         }
     }
 }

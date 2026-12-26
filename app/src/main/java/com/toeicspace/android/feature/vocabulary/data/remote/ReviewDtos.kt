@@ -51,6 +51,8 @@ data class StartSessionRequest(
     val tzOffset: Int,
     val due: Boolean? = null,
     val mistakes: Boolean? = null,
+    val library: Boolean? = null,
+    val folderId: String? = null,
     val wordIds: List<String>? = null,
     val limit: Int? = null,
 )
@@ -129,6 +131,8 @@ internal fun StudySourceDto.toReviewSource(): ReviewSource =
     when (kind.lowercase()) {
         "due" -> ReviewSource.DUE
         "mistakes" -> ReviewSource.MISTAKES
+        "library" -> ReviewSource.LIBRARY
+        "folder" -> ReviewSource.FOLDER
         else -> ReviewSource.WORDS
     }
 
