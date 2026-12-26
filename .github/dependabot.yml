@@ -8,6 +8,10 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: build(deps)
+    ignore:
+      # Android Studio refuses a newer AGP than it knows: raise it together with the team's Studio.
+      - dependency-name: "com.android.*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       androidx-compose:
         patterns: ["androidx.compose*"]
