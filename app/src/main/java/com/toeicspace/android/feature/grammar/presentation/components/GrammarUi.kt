@@ -36,6 +36,7 @@ import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.feature.grammar.domain.DiagramTone
 import com.toeicspace.android.feature.grammar.domain.LessonPart
+import com.toeicspace.android.feature.grammar.domain.StageProgress
 
 private const val HTTP_NOT_FOUND = 404
 private const val STAR_THREE = 0.9f
@@ -94,6 +95,19 @@ internal fun starsFor(
         else -> 0
     }
 }
+
+/** How close a stage is to opening its test. */
+internal fun StageProgress.unlockProgress(): Float =
+    completedTopics.toFloat() / requiredTopics.coerceAtLeast(1)
+
+@Composable
+internal fun stageLockedText(status: StageProgress): String =
+    stringResource(
+        R.string.grammar_body_stage_locked,
+        status.completedTopics,
+        status.topicCount,
+        status.requiredTopics,
+    )
 
 /** A sea background under the full-screen grammar pages, as on the flashcards. */
 @Composable
