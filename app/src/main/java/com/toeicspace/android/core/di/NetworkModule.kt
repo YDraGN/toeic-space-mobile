@@ -5,6 +5,7 @@ import com.toeicspace.android.core.network.AUTHORIZATION_HEADER
 import com.toeicspace.android.core.network.AuthInterceptor
 import com.toeicspace.android.core.network.ClientHeadersInterceptor
 import com.toeicspace.android.core.network.ConnectivityInterceptor
+import com.toeicspace.android.core.network.DeviceApiService
 import com.toeicspace.android.core.network.SessionApiService
 import com.toeicspace.android.core.network.TokenAuthenticator
 import dagger.Module
@@ -88,6 +89,11 @@ object NetworkModule {
         @SessionHttpClient sessionClient: OkHttpClient,
         json: Json,
     ): SessionApiService = buildRetrofit(sessionClient, json).create(SessionApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideDeviceApiService(retrofit: Retrofit): DeviceApiService =
+        retrofit.create(DeviceApiService::class.java)
 
     private fun buildRetrofit(
         client: OkHttpClient,
