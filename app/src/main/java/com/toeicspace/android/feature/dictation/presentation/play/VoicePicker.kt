@@ -3,7 +3,6 @@ package com.toeicspace.android.feature.dictation.presentation.play
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,11 +12,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,39 +39,29 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CardSurface
-import com.toeicspace.android.core.ui.theme.CoralBadge
-import com.toeicspace.android.core.ui.theme.DeepSeaFill
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.NightSea
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.SeaDeep
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.SubtleBorder
-import com.toeicspace.android.core.ui.theme.SunlitGold
-import com.toeicspace.android.core.ui.theme.TaglineCream
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.dictation.domain.DictationVoice
-import com.toeicspace.android.feature.dictation.presentation.components.PixelShape
 
-private val TriggerNameMaxWidth = 96.dp
 private val RowMinHeight = 56.dp
 private val MarkerSize = 18.dp
 private val MarkerDot = 8.dp
 private val SheetMaxWidth = 560.dp
 
-/**
- * The voice trigger in the play screen's top bar: a small pixel button, like the listen button,
- * with the voice in use. Opens [VoiceSheet].
- */
+/** The key in the play header that opens [VoiceSheet]; a screen reader hears the voice in use. */
 @Composable
 internal fun VoicePicker(
     voices: List<DictationVoice>,
@@ -83,38 +72,11 @@ internal fun VoicePicker(
     var open by rememberSaveable { mutableStateOf(false) }
     val current = voices.firstOrNull { it.key == selected }
     val description = stringResource(R.string.dictation_cd_voice)
-    val shape = PixelShape(step = 3.dp)
-    Row(
-        modifier =
-            Modifier
-                .heightIn(min = Dimens.progressMd)
-                .background(DeepSeaFill, shape)
-                .border(BorderStroke(Dimens.strokeThin, NightSea), shape)
-                .clickable(role = Role.Button, onClickLabel = description) { open = true }
-                .semantics {
-                    contentDescription =
-                        description + (current?.let { ": ${it.name}" } ?: "")
-                }.padding(horizontal = Spacing.smd, vertical = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ToeicIconButton(
+        onClick = { open = true },
+        contentDescription = description + (current?.let { ": ${it.name}" } ?: ""),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_headphones),
-            contentDescription = null,
-            tint = TaglineCream,
-            modifier = Modifier.size(Dimens.iconSm),
-        )
-        if (current != null) {
-            Text(
-                text = current.name,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = OnHero,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = TriggerNameMaxWidth),
-            )
-        }
+        Icon(painter = painterResource(R.drawable.ic_headphones), contentDescription = null)
     }
     if (open) {
         VoiceSheet(
@@ -168,11 +130,6 @@ private fun VoiceSheetContent(
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
                 Text(
-                    text = stringResource(R.string.dictation_label_voice_kicker),
-                    style = AppTextStyles.HeroTagline,
-                    color = CoralBadge,
-                )
-                Text(
                     text = stringResource(R.string.dictation_title_voice_sheet),
                     style = MaterialTheme.typography.headlineSmall,
                     color = OceanicInk,
@@ -221,7 +178,7 @@ private fun VoiceRow(
     onSelect: () -> Unit,
     onPreview: (() -> Unit)?,
 ) {
-    val shape = PixelShape(step = 3.dp)
+    val shape = MaterialTheme.shapes.small
     Row(
         modifier =
             Modifier
@@ -231,7 +188,7 @@ private fun VoiceRow(
                 .then(
                     if (isSelected) {
                         Modifier
-                            .background(CardSurface, shape)
+                            .background(SkyTone.container, shape)
                             .border(BorderStroke(Dimens.strokeThin, SeaDeep), shape)
                     } else {
                         Modifier.border(BorderStroke(Dimens.strokeThin, CardBorder), shape)
@@ -241,7 +198,7 @@ private fun VoiceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
-        PixelMarker(isSelected)
+        VoiceMark(isSelected)
         Column(modifier = Modifier.weight(1f).padding(vertical = Spacing.sm)) {
             Text(
                 text = voice.name,
@@ -272,22 +229,21 @@ private fun VoiceRow(
     }
 }
 
-/** A pixel radio: an empty frame, or a sea frame with a gold pixel when picked. */
+/** A radio mark: an empty ring, or a filled one for the voice in use. */
 @Composable
-private fun PixelMarker(isSelected: Boolean) {
-    val shape = PixelShape(step = 2.dp, steps = 1)
+private fun VoiceMark(isSelected: Boolean) {
     Box(
         modifier =
             Modifier
                 .size(MarkerSize)
-                .background(if (isSelected) DeepSeaFill else CardSurface, shape)
                 .border(
-                    BorderStroke(Dimens.strokeThin, if (isSelected) NightSea else SubtleBorder),
-                    shape,
+                    Dimens.strokeThin,
+                    if (isSelected) AccentBlue else CardBorder,
+                    CircleShape,
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        if (isSelected) Box(Modifier.size(MarkerDot).background(SunlitGold))
+        if (isSelected) Box(Modifier.size(MarkerDot).background(AccentBlue, CircleShape))
     }
 }
 
