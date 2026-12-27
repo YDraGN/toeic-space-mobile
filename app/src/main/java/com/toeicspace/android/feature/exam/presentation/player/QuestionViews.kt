@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,13 +45,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CardSurface
-import com.toeicspace.android.core.ui.theme.CoralBadge
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
+import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
@@ -67,16 +71,13 @@ import com.toeicspace.android.feature.exam.domain.QuestionReveal
 import com.toeicspace.android.feature.exam.domain.formatClock
 import com.toeicspace.android.feature.exam.domain.markOf
 import com.toeicspace.android.feature.exam.domain.splitTranslation
-import com.toeicspace.android.feature.exam.presentation.components.ExamPaper
-import com.toeicspace.android.feature.exam.presentation.components.PaperPadding
 import com.toeicspace.android.feature.exam.presentation.components.PartLabel
-import com.toeicspace.android.feature.exam.presentation.components.PixelShape
-import com.toeicspace.android.feature.exam.presentation.components.examHeadingStyle
 import com.toeicspace.android.feature.exam.presentation.components.plainText
 import com.toeicspace.android.feature.exam.presentation.components.richText
 
 private val BubbleSize = 32.dp
-private val CellSize = 40.dp
+private val CellSize = 44.dp
+private val CellShape = RoundedCornerShape(12.dp)
 private val ImageMaxHeight = 420.dp
 
 /** One screen of the paper: shared audio, images and passage, then its questions. */
@@ -119,21 +120,14 @@ internal fun GroupSheet(
         ) {
             PassageSheet(group, showTranslation = isReview)
         }
-        ExamPaper(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = PaperPadding.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
-                group.questions.forEach { question ->
-                    QuestionBlock(
-                        question = question,
-                        canAnswer = canAnswer && !question.checked && question.reveal == null,
-                        showFlag = !isReview,
-                        onAnswer = { onAnswer(question.id, it) },
-                        onFlag = { onFlag(question.id) },
-                    )
-                }
-            }
+        group.questions.forEach { question ->
+            QuestionBlock(
+                question = question,
+                canAnswer = canAnswer && !question.checked && question.reveal == null,
+                showFlag = !isReview,
+                onAnswer = { onAnswer(question.id, it) },
+                onFlag = { onFlag(question.id) },
+            )
         }
     }
 }
@@ -154,47 +148,42 @@ private fun PaperImage(url: String) {
     )
 }
 
-/** Passage title and text on plain journal paper (long texts read better without rules). */
+/** Passage title and text on one card. */
 @Composable
 private fun PassageSheet(
     group: QuestionGroup,
     showTranslation: Boolean,
 ) {
     var translationOpen by rememberSaveable(group.id) { mutableStateOf(false) }
-    ExamPaper(modifier = Modifier.fillMaxWidth(), ruled = false) {
-        Column(
-            modifier = PaperPadding.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            if (group.title.isNotEmpty()) {
+    ToeicCard(modifier = Modifier.fillMaxWidth()) {
+        if (group.title.isNotEmpty()) {
+            Text(
+                text = group.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = HintText,
+            )
+        }
+        group.content?.let {
+            Text(text = richText(it), style = AppTextStyles.ReadingBody, color = OceanicInk)
+        }
+        if (showTranslation && group.translation != null) {
+            TextButton(onClick = { translationOpen = !translationOpen }) {
                 Text(
-                    text = group.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = HintText,
+                    stringResource(
+                        if (translationOpen) {
+                            R.string.exam_action_hide_translation
+                        } else {
+                            R.string.exam_action_show_translation
+                        },
+                    ),
                 )
             }
-            group.content?.let {
-                Text(text = richText(it), style = AppTextStyles.ReadingBody, color = OceanicInk)
-            }
-            if (showTranslation && group.translation != null) {
-                TextButton(onClick = { translationOpen = !translationOpen }) {
-                    Text(
-                        stringResource(
-                            if (translationOpen) {
-                                R.string.exam_action_hide_translation
-                            } else {
-                                R.string.exam_action_show_translation
-                            },
-                        ),
-                    )
-                }
-                if (translationOpen) {
-                    Text(
-                        text = richText(group.translation),
-                        style = AppTextStyles.ReadingBody,
-                        color = HintText,
-                    )
-                }
+            if (translationOpen) {
+                Text(
+                    text = richText(group.translation),
+                    style = AppTextStyles.ReadingBody,
+                    color = HintText,
+                )
             }
         }
     }
@@ -208,48 +197,32 @@ private fun QuestionBlock(
     onAnswer: (AnswerOption) -> Unit,
     onFlag: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Row(
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            Text(
-                text = "${question.number}.",
-                style = examHeadingStyle(),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+        ToeicCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Text(
+                    text = stringResource(R.string.exam_label_question_number, question.number),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = OceanicInk,
+                    modifier = Modifier.weight(1f),
+                )
+                if (showFlag) FlagButton(isFlagged = question.flagged, onClick = onFlag)
+            }
             Text(
                 text =
-                    if (question.text.isNotEmpty()) {
-                        richText(
-                            question.text,
-                        )
-                    } else {
-                        richText(stringResource(R.string.exam_label_listen_choose))
-                    },
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (question.text.isNotEmpty()) OceanicInk else HintText,
-                modifier = Modifier.weight(1f).padding(top = Spacing.xs),
+                    richText(
+                        question.text.ifEmpty { stringResource(R.string.exam_label_listen_choose) },
+                    ),
+                style = AppTextStyles.ReadingBody,
+                color = if (question.text.isNotEmpty()) OceanicInk else InkSoft,
             )
-            if (showFlag) {
-                IconButton(onClick = onFlag) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_flag),
-                        contentDescription =
-                            stringResource(
-                                if (question.flagged) {
-                                    R.string.exam_cd_unflag
-                                } else {
-                                    R.string.exam_cd_flag
-                                },
-                            ),
-                        tint = if (question.flagged) CoralBadge else HintText,
-                    )
-                }
-            }
         }
         Column(
             modifier = Modifier.selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             question.options.forEach { (key, text) ->
                 OptionRow(
@@ -262,6 +235,36 @@ private fun QuestionBlock(
             }
         }
         question.reveal?.let { reveal -> RevealBox(reveal) }
+    }
+}
+
+@Composable
+private fun FlagButton(
+    isFlagged: Boolean,
+    onClick: () -> Unit,
+) {
+    val description =
+        stringResource(if (isFlagged) R.string.exam_cd_unflag else R.string.exam_cd_flag)
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
+        Icon(
+            painter =
+                painterResource(
+                    if (isFlagged) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
+                ),
+            contentDescription = null,
+            modifier = Modifier.size(Dimens.iconSm),
+        )
+        Text(
+            text =
+                stringResource(
+                    if (isFlagged) R.string.exam_label_flagged else R.string.exam_action_flag,
+                ),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = Spacing.xs),
+        )
     }
 }
 
@@ -291,14 +294,14 @@ private fun OptionRow(
 ) {
     val (container, content, border) =
         when (state) {
-            OptionState.IDLE -> Triple(Color.Transparent, OceanicInk, SubtleBorder)
-            OptionState.SELECTED -> Triple(SkyTone.container, SeaDeep, SeaDeep)
+            OptionState.IDLE -> Triple(CardSurface, OceanicInk, CardBorder)
+            OptionState.SELECTED -> Triple(SkyTone.container, AccentBlue, AccentBlue)
             OptionState.CORRECT -> Triple(MintTone.container, MintTone.content, MintTone.content)
             OptionState.WRONG -> Triple(BlushTone.container, BlushTone.content, BlushTone.content)
         }
     val label = plainText(text)
     Surface(
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = MaterialTheme.shapes.medium,
         color = container,
         border = BorderStroke(Dimens.strokeThin, border),
         modifier =
@@ -312,7 +315,7 @@ private fun OptionRow(
                 ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+            modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
@@ -334,7 +337,7 @@ private fun OptionRow(
             }
             Text(
                 text = label.ifEmpty { stringResource(R.string.exam_label_option_audio) },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = if (label.isEmpty()) HintText else content,
                 modifier = Modifier.weight(1f).padding(vertical = Spacing.xs),
             )
@@ -364,7 +367,8 @@ private fun RevealBox(reveal: QuestionReveal) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(tone.container.copy(alpha = 0.5f), MaterialTheme.shapes.extraSmall)
+                .background(CardSurface, MaterialTheme.shapes.medium)
+                .border(Dimens.strokeThin, tone.content, MaterialTheme.shapes.medium)
                 .padding(Spacing.smd),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
@@ -441,7 +445,7 @@ internal fun AudioBar(
     Surface(
         shape = MaterialTheme.shapes.small,
         color = CardSurface,
-        border = BorderStroke(Dimens.borderHairline, SkyTone.content.copy(alpha = 0.35f)),
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
@@ -512,7 +516,7 @@ internal fun AudioBar(
                         color = if (selected) CardSurface else SeaDeep,
                         modifier =
                             Modifier
-                                .background(if (selected) SeaDeep else QuietFill, PixelShape)
+                                .background(if (selected) SeaDeep else QuietFill, CellShape)
                                 .selectable(
                                     selected = selected,
                                     role = Role.RadioButton,
@@ -575,8 +579,8 @@ private fun NavigatorCell(
     Box(
         modifier =
             Modifier
-                .size(CellSize)
-                .background(container, PixelShape)
+                .defaultMinSize(minWidth = CellSize, minHeight = CellSize)
+                .background(container, CellShape)
                 .border(
                     width =
                         if (mark ==
@@ -587,7 +591,7 @@ private fun NavigatorCell(
                             Dimens.borderHairline
                         },
                     color = if (mark == QuestionMark.CURRENT) SeaDeep else SubtleBorder,
-                    shape = PixelShape,
+                    shape = CellShape,
                 ).selectable(
                     selected = mark == QuestionMark.CURRENT,
                     role = Role.Button,
@@ -649,8 +653,8 @@ private fun NavigatorLegend() {
                             12.dp,
                         ).background(
                             container,
-                            PixelShape,
-                        ).border(Dimens.borderHairline, SubtleBorder, PixelShape),
+                            CellShape,
+                        ).border(Dimens.borderHairline, SubtleBorder, CellShape),
                 )
                 Text(
                     stringResource(markLabelRes(mark)),

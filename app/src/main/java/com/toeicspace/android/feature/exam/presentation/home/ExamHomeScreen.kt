@@ -1,14 +1,16 @@
 package com.toeicspace.android.feature.exam.presentation.home
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -17,10 +19,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,28 +40,34 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.HeroButton
+import com.toeicspace.android.core.ui.components.HeroCard
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.SceneAppBar
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
+import com.toeicspace.android.core.ui.components.StatTile
+import com.toeicspace.android.core.ui.components.TaskRow
+import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.CardSurface
-import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.HeroInks
 import com.toeicspace.android.core.ui.theme.HintText
+import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.TagTone
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.exam.domain.AttemptMode
 import com.toeicspace.android.feature.exam.domain.AttemptStatus
 import com.toeicspace.android.feature.exam.domain.AttemptSummary
@@ -74,11 +81,10 @@ import com.toeicspace.android.feature.exam.domain.ToeicParts
 import com.toeicspace.android.feature.exam.domain.ToeicTest
 import com.toeicspace.android.feature.exam.domain.groupTestsBySeries
 import com.toeicspace.android.feature.exam.domain.percentOf
-import com.toeicspace.android.feature.exam.domain.testLabel
 import com.toeicspace.android.feature.exam.domain.toItemProgress
+import com.toeicspace.android.feature.exam.presentation.components.ExamBadge
+import com.toeicspace.android.feature.exam.presentation.components.ExamProgress
 import com.toeicspace.android.feature.exam.presentation.components.PartLabel
-import com.toeicspace.android.feature.exam.presentation.components.PixelBadge
-import com.toeicspace.android.feature.exam.presentation.components.PixelProgress
 import com.toeicspace.android.feature.exam.presentation.components.examHeadingStyle
 import com.toeicspace.android.feature.exam.presentation.components.partNameRes
 import com.toeicspace.android.feature.exam.presentation.components.partTone
@@ -169,6 +175,7 @@ fun ExamHomeRoute(
 }
 
 private val CardMinWidth = 300.dp
+private val HeroMascot = 96.dp
 
 @Composable
 internal fun ExamHomeContent(
@@ -183,13 +190,12 @@ internal fun ExamHomeContent(
             PaddingValues(
                 start = Spacing.md,
                 end = Spacing.md,
-                top = Spacing.sm,
+                top = Spacing.md,
                 bottom = Spacing.xl,
             ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         verticalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
-        full("header") { HomeHeader(state.stats) }
         full("segments") { SegmentRow(state.segment, actions.onSegmentSelect) }
         when (state.segment) {
             ExamSegment.EXAM -> examSegment(state, actions)
@@ -205,98 +211,67 @@ private fun LazyGridScope.full(
 ) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
 @Composable
-private fun HomeHeader(stats: PracticeStats?) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(
-            text = stringResource(R.string.exam_label_tagline),
-            style = AppTextStyles.HeroTagline,
-            color = MaterialTheme.colorScheme.primary,
+private fun StatsRow(stats: PracticeStats) {
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        val tile = Modifier.weight(1f).fillMaxHeight()
+        StatTile(
+            value = "${stats.testsCompleted}/${stats.testsTotal}",
+            label = stringResource(R.string.exam_stat_tests),
+            modifier = tile,
         )
-        Text(
-            text = stringResource(R.string.exam_title_home),
-            style = examHeadingStyle().copy(color = MaterialTheme.colorScheme.onBackground),
+        StatTile(
+            value = "${(stats.correctRate * PERCENT).toInt()}%",
+            label = stringResource(R.string.exam_stat_correct),
+            tone = MintTone,
+            modifier = tile,
         )
-        Text(
-            text = stringResource(R.string.exam_body_home),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (stats != null) {
-            Row(
-                modifier =
-                    Modifier
-                        .horizontalScroll(
-                            rememberScrollState(),
-                        ).padding(top = Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                StatBadge(
-                    stringResource(R.string.exam_stat_tests),
-                    "${stats.testsCompleted}/${stats.testsTotal}",
-                    SkyTone,
-                )
-                StatBadge(
-                    stringResource(R.string.exam_stat_answered),
-                    stats.questionsAnswered.toString(),
-                    LilacTone,
-                )
-                StatBadge(
-                    stringResource(R.string.exam_stat_correct),
-                    "${(stats.correctRate * PERCENT).toInt()}%",
-                    MintTone,
-                )
-                stats.scoreTrend.lastOrNull()?.let {
-                    StatBadge(
-                        stringResource(R.string.exam_stat_last_score),
-                        it.toString(),
-                        PeachTone,
-                    )
-                }
-            }
+        stats.scoreTrend.lastOrNull()?.let {
+            StatTile(
+                value = it.toString(),
+                label = stringResource(R.string.exam_stat_last_score),
+                tone = LilacTone,
+                modifier = tile,
+            )
         }
     }
 }
 
 private const val PERCENT = 100
 
-@Composable
-private fun StatBadge(
-    label: String,
-    value: String,
-    tone: TagTone,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        PixelBadge(text = value, tone = tone)
-        Text(text = label, style = AppTextStyles.Caption, color = HintText)
-    }
-}
-
+/** Three ways in. Listening and reading are one: their parts are the chips below. */
 @Composable
 private fun SegmentRow(
     selected: ExamSegment,
     onSelect: (ExamSegment) -> Unit,
 ) {
+    val isPart = selected.isPart
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        ExamSegment.entries.forEach { segment ->
-            ToeicFilterChip(
-                text = stringResource(segment.labelRes()),
-                selected = segment == selected,
-                onClick = { onSelect(segment) },
-            )
-        }
+        ToeicFilterChip(
+            text = stringResource(R.string.exam_segment_exam),
+            selected = selected == ExamSegment.EXAM,
+            onClick = { onSelect(ExamSegment.EXAM) },
+        )
+        ToeicFilterChip(
+            text = stringResource(R.string.exam_segment_parts),
+            selected = isPart,
+            onClick = { if (!isPart) onSelect(ExamSegment.LISTENING) },
+        )
+        ToeicFilterChip(
+            text = stringResource(R.string.exam_segment_history),
+            selected = selected == ExamSegment.HISTORY,
+            onClick = { onSelect(ExamSegment.HISTORY) },
+        )
     }
 }
 
-private fun ExamSegment.labelRes(): Int =
-    when (this) {
-        ExamSegment.EXAM -> R.string.exam_segment_exam
-        ExamSegment.LISTENING -> R.string.exam_segment_listening
-        ExamSegment.READING -> R.string.exam_segment_reading
-        ExamSegment.HISTORY -> R.string.exam_segment_history
-    }
+private val ExamSegment.isPart: Boolean
+    get() = this == ExamSegment.LISTENING || this == ExamSegment.READING
 
 // ---- Thi thử ----
 
@@ -324,21 +299,29 @@ private fun LazyGridScope.examSegment(
                 )
             }
         else -> {
+            val doing =
+                tests.data.firstOrNull { state.testProgress[it.id]?.activeAttemptId != null }
+            if (doing != null) {
+                full("doing") {
+                    DoingCard(
+                        test = doing,
+                        progress = state.testProgress.getValue(doing.id),
+                        onContinue = { actions.onAttemptClick(it, false) },
+                    )
+                }
+            }
             val other = "\u0000other"
             groupTestsBySeries(tests.data, otherLabel = other).forEach { (series, items) ->
                 full("series-$series") {
-                    Text(
-                        text =
-                            if (series ==
-                                other
-                            ) {
+                    ToeicSectionHeader(
+                        title =
+                            if (series == other) {
                                 stringResource(R.string.exam_label_other_series)
                             } else {
                                 series
                             },
-                        style = AppTextStyles.SectionTitle,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = Spacing.sm),
+                        iconRes = R.drawable.ic_file_text,
+                        modifier = Modifier.padding(top = Spacing.xs),
                     )
                 }
                 items(items, key = { "test-${it.id}" }) { test ->
@@ -355,15 +338,47 @@ private fun PaperCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.small
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().hardShadow(shape),
-        shape = shape,
-        color = CardSurface,
-        border = BorderStroke(Dimens.strokeThin, CardBorder),
-    ) {
-        Box(modifier = Modifier.padding(Spacing.md)) { content() }
+    ToeicCard(modifier = modifier.fillMaxWidth(), onClick = onClick) { content() }
+}
+
+/** The exam left half way, first on the page. */
+@Composable
+private fun DoingCard(
+    test: ToeicTest,
+    progress: TestProgress,
+    onContinue: (attemptId: String) -> Unit,
+) {
+    HeroCard(brush = HeroBrushes.Coral) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.exam_label_doing),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(text = test.title, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    text =
+                        stringResource(
+                            R.string.exam_label_answered_of,
+                            progress.answeredCount,
+                            progress.totalQuestions,
+                        ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Image(
+                painter = painterResource(R.drawable.oy2_determined),
+                contentDescription = null,
+                modifier = Modifier.size(HeroMascot),
+            )
+        }
+        HeroButton(
+            text = stringResource(R.string.exam_action_continue),
+            onClick = { progress.activeAttemptId?.let(onContinue) },
+            contentColor = HeroInks.Coral,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -375,64 +390,46 @@ private fun TestCard(
 ) {
     val progress = state.testProgress[test.id]
     val item = progress.toItemProgress()
-    PaperCard(onClick = onClick) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Text(
-                    text = testLabel(test),
-                    style = examHeadingStyle(),
-                    modifier = Modifier.weight(1f),
-                )
-                progress?.bestTotalScaled?.let { PixelBadge(text = it.toString(), tone = MintTone) }
-            }
-            Text(
-                text = test.title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = OceanicInk,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text =
+    val isDone = item.state == ProgressState.DONE
+    TaskRow(
+        title = test.title,
+        body =
+            when (item.state) {
+                ProgressState.TODO ->
                     stringResource(
                         R.string.exam_label_test_meta,
                         test.totalQuestions,
                         test.durationMinutes,
-                    ),
-                style = AppTextStyles.Caption,
-                color = HintText,
-            )
-            ProgressLine(
-                state = item.state,
-                percent = item.percent,
-                activeMock =
-                    progress?.activeMode == AttemptMode.FULL_TEST,
-            )
-        }
-    }
+                    )
+                ProgressState.DOING -> stringResource(R.string.exam_progress_doing, item.percent)
+                ProgressState.DONE ->
+                    progress?.bestTotalScaled?.let {
+                        stringResource(R.string.exam_label_best_score, it)
+                    } ?: stringResource(R.string.exam_progress_done)
+            },
+        iconRes = R.drawable.ic_file_text,
+        tone = if (isDone) MintTone else SkyTone,
+        actionText =
+            stringResource(
+                when (item.state) {
+                    ProgressState.TODO -> R.string.exam_action_enter
+                    ProgressState.DOING -> R.string.exam_action_continue_short
+                    ProgressState.DONE -> R.string.exam_action_look_back
+                },
+            ),
+        onClick = onClick,
+    )
 }
 
 @Composable
 private fun ProgressLine(
     state: ProgressState,
     percent: Int,
-    activeMock: Boolean = false,
 ) {
     val label =
         when (state) {
             ProgressState.TODO -> stringResource(R.string.exam_progress_todo)
-            ProgressState.DOING ->
-                stringResource(
-                    if (activeMock) {
-                        R.string.exam_progress_doing_mock
-                    } else {
-                        R.string.exam_progress_doing
-                    },
-                    percent,
-                )
+            ProgressState.DOING -> stringResource(R.string.exam_progress_doing, percent)
             ProgressState.DONE -> stringResource(R.string.exam_progress_done)
         }
     Column(
@@ -440,19 +437,10 @@ private fun ProgressLine(
         modifier = Modifier.padding(top = Spacing.xs),
     ) {
         if (state != ProgressState.TODO) {
-            PixelProgress(
-                percent = percent,
-                color =
-                    if (state ==
-                        ProgressState.DONE
-                    ) {
-                        MintTone.content
-                    } else {
-                        SkyTone.content
-                    },
-            )
+            val tone = if (state == ProgressState.DONE) MintTone else SkyTone
+            ExamProgress(percent = percent, color = tone.content)
         }
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = HintText)
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = InkSoft)
     }
 }
 
@@ -462,24 +450,25 @@ private fun LazyGridScope.partSegment(
     state: ExamHomeUiState,
     actions: ExamHomeActions,
 ) {
-    val parts =
-        if (state.segment ==
-            ExamSegment.LISTENING
-        ) {
-            ToeicParts.LISTENING
-        } else {
-            ToeicParts.READING
-        }
     full("parts") {
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            parts.forEach { part ->
+            ToeicParts.ALL.forEach { part ->
                 ToeicFilterChip(
                     text = stringResource(R.string.exam_label_part, part),
                     selected = part == state.selectedPart,
-                    onClick = { actions.onPartSelect(part) },
+                    onClick = {
+                        val segment =
+                            if (ToeicParts.isListening(part)) {
+                                ExamSegment.LISTENING
+                            } else {
+                                ExamSegment.READING
+                            }
+                        actions.onPartSelect(part)
+                        if (segment != state.segment) actions.onSegmentSelect(segment)
+                    },
                 )
             }
         }
@@ -563,7 +552,7 @@ private fun SetCard(
                     style = examHeadingStyle(),
                     modifier = Modifier.weight(1f),
                 )
-                set.targetScore?.let { PixelBadge(text = "$it+", tone = partTone(set.part)) }
+                set.targetScore?.let { ExamBadge(text = "$it+", tone = partTone(set.part)) }
             }
             if (setHeadline(set) != set.title) {
                 Text(
@@ -636,6 +625,7 @@ private fun LazyGridScope.historySegment(
                 )
             }
         else -> {
+            state.stats?.let { stats -> full("stats") { StatsRow(stats) } }
             items(history.items, key = { "attempt-${it.id}" }) { attempt ->
                 HistoryCard(attempt) {
                     // An abandoned attempt has nothing left to open.
@@ -669,24 +659,18 @@ private fun HistoryCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
-            Icon(
-                painter =
-                    painterResource(
-                        if (attempt.mode ==
-                            AttemptMode.FULL_TEST
-                        ) {
-                            R.drawable.ic_clock
-                        } else {
-                            R.drawable.ic_target
-                        },
-                    ),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(Dimens.iconMd),
+            IconTile(
+                iconRes =
+                    if (attempt.mode == AttemptMode.FULL_TEST) {
+                        R.drawable.ic_clock
+                    } else {
+                        R.drawable.ic_target
+                    },
+                tone = SkyTone,
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.space2),
             ) {
                 Text(
                     text = attempt.title,
@@ -732,12 +716,12 @@ private fun HistoryCard(
             }
             when {
                 attempt.totalScaled != null ->
-                    PixelBadge(
+                    ExamBadge(
                         text = attempt.totalScaled.toString(),
                         tone = MintTone,
                     )
                 attempt.status == AttemptStatus.COMPLETED ->
-                    PixelBadge(
+                    ExamBadge(
                         text = "${percentOf(attempt.correct, attempt.questionCount)}%",
                         tone =
                             partTone(
@@ -745,7 +729,7 @@ private fun HistoryCard(
                             ),
                     )
                 else ->
-                    PixelBadge(
+                    ExamBadge(
                         text = stringResource(R.string.exam_action_continue_short),
                         tone = PeachTone,
                     )
@@ -849,16 +833,10 @@ private val previewState =
         stats = PracticeStats(1, 3, 260, 0.72, emptyList(), listOf(650, 785)),
     )
 
-@Preview(
-    name = "Home · phone",
-    widthDp = 390,
-    heightDp = 860,
-    showBackground = true,
-    backgroundColor = 0xFFE7FAFF,
-)
+@ScreenPreviews
 @Composable
 private fun ExamHomePhonePreview() {
-    ToeicSpaceTheme { ExamHomeContent(state = previewState, actions = ExamHomeActions()) }
+    PreviewTheme { ExamHomeContent(state = previewState, actions = ExamHomeActions()) }
 }
 
 @Preview(
@@ -870,7 +848,7 @@ private fun ExamHomePhonePreview() {
 )
 @Composable
 private fun ExamHomeTabletPreview() {
-    ToeicSpaceTheme { ExamHomeContent(state = previewState, actions = ExamHomeActions()) }
+    PreviewTheme { ExamHomeContent(state = previewState, actions = ExamHomeActions()) }
 }
 
 @Preview(
@@ -882,7 +860,7 @@ private fun ExamHomeTabletPreview() {
 )
 @Composable
 private fun ExamHomeSetsPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamHomeContent(
             state =
                 previewState.copy(
@@ -904,7 +882,7 @@ private fun ExamHomeSetsPreview() {
 )
 @Composable
 private fun ExamHomeGuestHistoryPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamHomeContent(
             state =
                 ExamHomeUiState(
@@ -925,7 +903,7 @@ private fun ExamHomeGuestHistoryPreview() {
 )
 @Composable
 private fun ExamHomeErrorPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamHomeContent(
             state = ExamHomeUiState(tests = Loadable(isLoading = false, error = AppError.Network)),
             actions = ExamHomeActions(),
