@@ -25,13 +25,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,12 +61,13 @@ import com.toeicspace.android.core.ui.components.NotebookMarginInset
 import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PaperRow
 import com.toeicspace.android.core.ui.theme.PeachTone
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
@@ -190,7 +191,7 @@ internal fun GrammarQuizScreen(
                     })
                 }
             },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
         ) { innerPadding ->
             Box(
                 modifier =
@@ -295,6 +296,8 @@ private fun TimerPill(seconds: Int) {
 }
 
 /** The colour of a question's palette cell. */
+@Composable
+@ReadOnlyComposable
 private fun paletteTone(
     state: GrammarQuizUiState,
     question: GrammarQuestion,
@@ -314,7 +317,7 @@ private fun PaletteCellView(
     current: Boolean,
     onClick: () -> Unit,
 ) {
-    val fill = tone?.container ?: PaperRow
+    val fill = tone?.container ?: QuietFill
     val ink = tone?.content ?: MaterialTheme.colorScheme.onSurfaceVariant
     val currentColor = MaterialTheme.colorScheme.primary
     Box(
@@ -567,7 +570,7 @@ private fun RevealCard(
     val main = reveals.first()
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = PaperRow,
+        color = QuietFill,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -696,7 +699,7 @@ private fun QuizBottomBar(
     val question = state.current
     val inQuestion = state.phase == QuizPhase.ANSWERING || state.phase == QuizPhase.REVIEW
     if (!inQuestion || question == null) return
-    Surface(color = BarSurface, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = CardSurface, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier =
                 Modifier

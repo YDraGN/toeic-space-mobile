@@ -46,11 +46,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.theme.BrandBlue
 import com.toeicspace.android.core.ui.theme.CoralBadge
 import com.toeicspace.android.core.ui.theme.DancingScript
-import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PrimaryGradientCenter
-import com.toeicspace.android.core.ui.theme.PrimaryGradientStart
+import com.toeicspace.android.core.ui.theme.NightSea
 import com.toeicspace.android.core.ui.theme.SeaTurquoise
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -66,7 +65,7 @@ private val MascotGlowBrush =
     )
 
 private val ProgressBarBrush =
-    Brush.horizontalGradient(colors = listOf(PrimaryGradientCenter, PrimaryGradientStart))
+    Brush.horizontalGradient(colors = listOf(BrandBlue, SeaTurquoise))
 
 @Composable
 internal fun SplashRoute(
@@ -144,7 +143,7 @@ private fun BrandHeader(modifier: Modifier = Modifier) {
             fontStyle = FontStyle.Italic,
             fontWeight = FontWeight.Medium,
             fontSize = 22.sp,
-            color = OceanicInk,
+            color = NightSea,
         )
     }
 }
@@ -184,7 +183,7 @@ private fun PearlLoadingIndicator(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(id = R.string.splash_msg_loading),
             style = MaterialTheme.typography.bodySmall,
-            color = OceanicInk,
+            color = NightSea,
         )
     }
 }
@@ -210,7 +209,7 @@ private fun SmoothLinearProgressBar(modifier: Modifier = Modifier) {
                 .widthIn(min = 140.dp, max = 220.dp)
                 .height(5.dp)
                 .clip(CircleShape)
-                .background(PrimaryGradientStart.copy(alpha = 0.18f)),
+                .background(BrandBlue.copy(alpha = 0.18f)),
     ) {
         val trackWidth = maxWidth
         val barWidth = trackWidth * 0.45f

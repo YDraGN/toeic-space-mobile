@@ -38,6 +38,7 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -81,7 +82,7 @@ internal fun CourseSearchField(
             Surface(
                 shape = PillShape,
                 color = colors.surface,
-                modifier = Modifier.border(1.dp, CardBorder, PillShape),
+                modifier = Modifier.border(Dimens.strokeThin, CardBorder, PillShape),
             ) {
                 Row(
                     modifier =

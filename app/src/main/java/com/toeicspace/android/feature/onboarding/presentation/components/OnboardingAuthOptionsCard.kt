@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.onboarding.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,12 +30,16 @@ import androidx.compose.ui.unit.sp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SeaTurquoise
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.hardShadow
 
 /** Last onboarding page: sign up, sign in or continue as a guest. */
 @Composable
@@ -50,10 +54,11 @@ internal fun OnboardingAuthOptionsCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp),
+                .padding(top = 10.dp)
+                .hardShadow(ToeicSpaceShapes.large),
         shape = ToeicSpaceShapes.large,
-        color = Color.White,
-        shadowElevation = 8.dp,
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 22.dp, vertical = Spacing.lg),
@@ -65,7 +70,7 @@ internal fun OnboardingAuthOptionsCard(
                     MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = SeaTurquoise,
+                        color = InkSoft,
                         lineHeight = 22.sp,
                     ),
                 maxLines = 1,

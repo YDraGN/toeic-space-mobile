@@ -30,6 +30,7 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
@@ -99,6 +100,7 @@ internal fun TestDetailScreen(
 ) {
     val detail = state.detail
     DetailScaffold(
+        scene = ToeicScene.WINDMILL,
         title = detail?.let { testLabel(it.test) } ?: stringResource(R.string.exam_title_test),
         onBackClick = actions.onBackClick,
         snackbarHostState = snackbarHostState,

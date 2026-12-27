@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +58,7 @@ import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.SkyTone
@@ -192,7 +192,7 @@ internal fun GrammarCommentsScreen(
     GrammarBackground(modifier = modifier) {
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 GrammarTopBar(
                     title =
@@ -310,7 +310,7 @@ private fun CommentList(
         }
         when {
             state.isLoadingMore ->
-                item(key = "more-loading") { LoadingState(fullScreen = false) }
+                item(key = "more-loading") { LoadingState(fullScreen = false, skeletonRows = 0) }
             state.next != null ->
                 item(key = "more") {
                     TextButton(onClick = actions.onLoadMore, modifier = Modifier.fillMaxWidth()) {

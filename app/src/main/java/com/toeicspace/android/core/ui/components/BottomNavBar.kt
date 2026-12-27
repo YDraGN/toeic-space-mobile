@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,19 +38,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.core.ui.theme.AccentBlue
+import com.toeicspace.android.core.ui.theme.BrandGradientBrush
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
+import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.PrimaryGradientStart
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 
-internal val BarShape = RoundedCornerShape(28.dp)
+internal val BarShape = RoundedCornerShape(24.dp)
+private val BarMinHeight = 70.dp
+private val BarLip = 5.dp
 
 enum class BottomNavTab(
     @get:StringRes val labelRes: Int,
@@ -74,15 +78,18 @@ fun BottomNavBar(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.smd, vertical = Spacing.sm)
-                .softShadow(BarShape)
-                .height(68.dp),
+                .hardShadow(
+                    shape = BarShape,
+                    offsetX = 0.dp,
+                    offsetY = BarLip,
+                    color = LocalToeicColors.current.buttonShadow,
+                ).heightIn(min = BarMinHeight),
         shape = BarShape,
-        color = BarSurface,
-        border = BorderStroke(1.dp, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.smd),
-            horizontalArrangement = Arrangement.SpaceAround,
+            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BottomNavTab.entries.forEach { tab ->
@@ -90,6 +97,7 @@ fun BottomNavBar(
                     tab = tab,
                     isSelected = tab == selectedTab,
                     onClick = { onTabSelected(tab) },
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -123,7 +131,7 @@ internal fun TabItem(
         label = "DropletScale",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (isSelected) PrimaryGradientStart else InkSoft,
+        targetValue = if (isSelected) AccentBlue else InkSoft,
         animationSpec = tween(durationMillis = 200),
         label = "TabContentColor",
     )
@@ -153,7 +161,7 @@ internal fun TabItem(
                                 scaleX = dropletScale
                                 scaleY = dropletScale
                             }.background(
-                                brush = SelectedItemBrush,
+                                brush = BrandGradientBrush,
                                 shape = PillShape,
                             ),
                 )
@@ -164,7 +172,7 @@ internal fun TabItem(
                 painter = painterResource(id = tab.iconRes),
                 contentDescription = null,
                 // On the gradient pill the icon turns white, like the label of a primary button.
-                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else contentColor,
+                tint = if (isSelected) OnHero else contentColor,
                 modifier =
                     Modifier
                         .size(20.dp)
@@ -185,11 +193,11 @@ internal fun TabItem(
     }
 }
 
-@Preview(name = "Bottom Nav Bar", showBackground = true, backgroundColor = 0xFFFAF9FF)
+@ThemePreviews
 @Composable
 private fun BottomNavBarPreview() {
     var selectedTab by remember { mutableStateOf(BottomNavTab.HOME) }
-    ToeicSpaceTheme {
+    PreviewTheme {
         BottomNavBar(
             selectedTab = selectedTab,
             onTabSelected = { selectedTab = it },

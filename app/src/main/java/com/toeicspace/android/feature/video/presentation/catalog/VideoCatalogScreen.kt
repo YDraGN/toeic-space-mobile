@@ -56,16 +56,16 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicIconButton
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.video.domain.CatalogTopic
 import com.toeicspace.android.feature.video.domain.CatalogVideo
 import com.toeicspace.android.feature.video.domain.VideoTrack
@@ -125,7 +125,7 @@ internal fun VideoCatalogScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.oceanBackground(),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
@@ -334,12 +334,12 @@ private fun VideoCard(
         modifier =
             Modifier
                 .width(CardWidth)
-                .softShadow(shape)
+                .hardShadow(shape)
                 .semantics { contentDescription = description }
                 .testTag(TestTags.VIDEO_CARD),
         shape = shape,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column {
             VideoThumbnail(
@@ -404,8 +404,8 @@ private fun MoreCard(
                     },
                 ),
         shape = MaterialTheme.shapes.medium,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Box(
             modifier = Modifier.padding(vertical = Spacing.xxl),

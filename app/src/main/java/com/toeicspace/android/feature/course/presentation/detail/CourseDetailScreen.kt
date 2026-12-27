@@ -25,7 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,19 +57,19 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BlushTint
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.ExamSpeakingWritingContent
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.PriceGreen
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
 import com.toeicspace.android.feature.course.domain.CourseDetail
 import com.toeicspace.android.feature.course.domain.CourseLesson
@@ -204,7 +203,7 @@ internal fun CourseDetailScreen(
     val course = state.course
 
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = { DetailTopBar(onBackClick = actions.onBackClick) },
         bottomBar = {
@@ -212,7 +211,7 @@ internal fun CourseDetailScreen(
                 EnrollBar(price = course.summary.price, enroll = enroll)
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         Box(
             modifier =
@@ -420,10 +419,10 @@ private fun EnrollBar(
     enroll: EnrollUi,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().softShadow(EnrollBarShape),
+        modifier = Modifier.fillMaxWidth(),
         shape = EnrollBarShape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Row(
             modifier =
@@ -578,7 +577,7 @@ private fun PriceBlock(
                 Text(
                     text = promotion.label(),
                     style = AppTextStyles.HelperText,
-                    color = ExamSpeakingWritingContent,
+                    color = BlushTone.content,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -598,10 +597,10 @@ private fun DiscountTag(promotion: CoursePromotion) {
     Text(
         text = stringResource(R.string.course_label_discount, percent),
         style = MaterialTheme.typography.labelSmall,
-        color = ExamSpeakingWritingContent,
+        color = BlushTone.content,
         modifier =
             Modifier
-                .background(BlushTint, MaterialTheme.shapes.extraSmall)
+                .background(BlushTone.container, MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = Spacing.xs + Spacing.space2, vertical = Spacing.space1),
     )
 }

@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.classes.presentation.components
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
@@ -50,6 +51,7 @@ internal val StudentClassStatus.noteRes: Int?
  * done, lilac archived.
  */
 internal val StudentClassStatus.tone: TagTone
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
             StudentClassStatus.DRAFT -> PeachTone
@@ -78,6 +80,7 @@ internal val StudentClassStatus?.mascotRes: Int
 
 /** Soft circle behind the mascot, in the status tone; sky for an unknown status. */
 internal val StudentClassStatus?.mascotTone: TagTone
+    @Composable @ReadOnlyComposable
     get() = this?.tone ?: SkyTone
 
 @Composable

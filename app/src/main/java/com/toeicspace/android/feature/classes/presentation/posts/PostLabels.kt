@@ -2,6 +2,8 @@ package com.toeicspace.android.feature.classes.presentation.posts
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.theme.LilacTone
@@ -65,6 +67,7 @@ internal val PostType.labelRes: Int
         }
 
 internal val PostType.tone: TagTone
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
             PostType.ANNOUNCEMENT -> PeachTone

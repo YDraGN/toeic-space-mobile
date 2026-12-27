@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.notification.presentation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -38,6 +39,7 @@ internal val NotificationTopic.iconRes: Int
         }
 
 internal val NotificationTopic.tone: TagTone
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
             NotificationTopic.ASSIGNMENT, NotificationTopic.EXAM -> SkyTone

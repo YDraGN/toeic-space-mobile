@@ -23,14 +23,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.theme.BrandBlue
 import com.toeicspace.android.core.ui.theme.CoralBadge
-import com.toeicspace.android.core.ui.theme.PrimaryGradientCenter
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
 /**
  * Oysteic mascot with an optional floating animation and glow behind it.
@@ -83,10 +81,10 @@ fun MascotView(
     }
 }
 
-@Preview(name = "Mascot - Default Base", showBackground = true, backgroundColor = 0xFFFAF9FF)
+@ThemePreviews
 @Composable
 private fun MascotViewBasePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         Box(modifier = Modifier.padding(Spacing.gutter)) {
             MascotView(
                 mascotResId = R.drawable.oy2_base,
@@ -96,14 +94,10 @@ private fun MascotViewBasePreview() {
     }
 }
 
-@Preview(
-    name = "Mascot - With Glow Background",
-    showBackground = true,
-    backgroundColor = 0xFFFAF9FF,
-)
+@ThemePreviews
 @Composable
 private fun MascotViewWithGlowPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         Box(modifier = Modifier.padding(Spacing.gutter)) {
             MascotView(
                 mascotResId = R.drawable.oy2_streak,
@@ -113,7 +107,7 @@ private fun MascotViewWithGlowPreview() {
                         colors =
                             listOf(
                                 CoralBadge.copy(alpha = 0.75f),
-                                PrimaryGradientCenter.copy(alpha = 0.45f),
+                                BrandBlue.copy(alpha = 0.45f),
                                 Color.Transparent,
                             ),
                     ),
@@ -122,10 +116,10 @@ private fun MascotViewWithGlowPreview() {
     }
 }
 
-@Preview(name = "Mascot - Emotion Set", showBackground = true, backgroundColor = 0xFFFAF9FF)
+@ThemePreviews
 @Composable
 private fun MascotViewEmotionSetPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         Row(
             modifier = Modifier.padding(Spacing.gutter),
             horizontalArrangement = Arrangement.spacedBy(16.dp),

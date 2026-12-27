@@ -4,6 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.toeicspace.android.core.model.ThemePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -11,6 +13,7 @@ import javax.inject.Singleton
 
 private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("pref_onboarding_completed")
 private val KEY_GUEST_MODE = booleanPreferencesKey("pref_guest_mode")
+private val KEY_THEME = stringPreferencesKey("pref_theme")
 
 data class UserPreferences(
     val isOnboardingCompleted: Boolean,
@@ -31,6 +34,16 @@ class UserPreferencesDataSource
                     isGuest = prefs[KEY_GUEST_MODE] ?: false,
                 )
             }
+
+        val theme: Flow<ThemePreference> =
+            dataStore.data.map { prefs ->
+                ThemePreference.entries.find { it.name == prefs[KEY_THEME] }
+                    ?: ThemePreference.LIGHT
+            }
+
+        suspend fun setTheme(theme: ThemePreference) {
+            dataStore.edit { prefs -> prefs[KEY_THEME] = theme.name }
+        }
 
         suspend fun setOnboardingCompleted(completed: Boolean) {
             dataStore.edit { prefs -> prefs[KEY_ONBOARDING_COMPLETED] = completed }

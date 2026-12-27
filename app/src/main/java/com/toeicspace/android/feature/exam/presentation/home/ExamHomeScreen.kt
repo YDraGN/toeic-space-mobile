@@ -45,22 +45,22 @@ import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.exam.domain.AttemptMode
 import com.toeicspace.android.feature.exam.domain.AttemptStatus
 import com.toeicspace.android.feature.exam.domain.AttemptSummary
@@ -147,7 +147,7 @@ fun ExamHomeRoute(
     onSignUpClick: () -> Unit,
 ) {
     Scaffold(
-        modifier = Modifier.oceanBackground(),
+        modifier = Modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
@@ -366,10 +366,10 @@ private fun PaperCard(
     val shape = MaterialTheme.shapes.small
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().softShadow(shape, elevation = 4.dp),
+        modifier = modifier.fillMaxWidth().hardShadow(shape),
         shape = shape,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Box(modifier = Modifier.padding(Spacing.md)) { content() }
     }

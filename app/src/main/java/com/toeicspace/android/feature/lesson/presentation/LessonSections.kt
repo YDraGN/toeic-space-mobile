@@ -24,13 +24,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.markdown.MarkdownText
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.QuietFill
-import com.toeicspace.android.core.ui.theme.SecondaryButtonBackground
-import com.toeicspace.android.core.ui.theme.SecondaryButtonContent
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.course.presentation.detail.DetailSection
@@ -125,7 +124,7 @@ internal fun AttachmentsSection(
                     Icon(
                         painter = painterResource(R.drawable.ic_link),
                         contentDescription = null,
-                        tint = SecondaryButtonContent,
+                        tint = AccentBlue,
                         modifier = Modifier.size(RowIconSize),
                     )
                 }
@@ -199,7 +198,7 @@ private fun OutlineRow(
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.small)
-                .then(if (current) Modifier.background(SecondaryButtonBackground) else Modifier)
+                .then(if (current) Modifier.background(QuietFill) else Modifier)
                 .clickable(
                     enabled = accessible && !current,
                     role = Role.Button,
@@ -213,7 +212,7 @@ private fun OutlineRow(
             painter = painterResource(if (accessible) R.drawable.ic_play else R.drawable.ic_lock),
             contentDescription =
                 if (accessible) null else stringResource(R.string.course_cd_locked_lesson),
-            tint = if (accessible) SecondaryButtonContent else HintText,
+            tint = if (accessible) AccentBlue else HintText,
             modifier = Modifier.size(RowIconSize),
         )
         Text(

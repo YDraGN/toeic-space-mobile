@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -30,17 +31,16 @@ import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.CoralBadge
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.JournalPaper
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.PlayfairDisplay
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.exam.domain.ToeicParts
 
 private val RuleSpacing = 28.dp
@@ -65,10 +65,10 @@ internal fun ExamPaper(
     val ruleColor = InkSoft.copy(alpha = RULE_ALPHA)
     val marginColor = CoralBadge.copy(alpha = MARGIN_ALPHA)
     Surface(
-        modifier = modifier.softShadow(shape, elevation = 6.dp),
+        modifier = modifier.hardShadow(shape),
         shape = shape,
-        color = if (ruled) PearlPaper else JournalPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Box(
             modifier =
@@ -202,6 +202,8 @@ internal fun PixelProgress(
 private const val EMPTY_BLOCK_ALPHA = 0.16f
 
 /** Listening parts are sky, reading parts are blush (the web's blue / rose mapping). */
+@Composable
+@ReadOnlyComposable
 internal fun partTone(part: Int): TagTone = if (ToeicParts.isListening(part)) SkyTone else BlushTone
 
 @StringRes

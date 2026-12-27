@@ -41,16 +41,16 @@ import com.toeicspace.android.core.ui.components.AppTopBar
 import com.toeicspace.android.core.ui.components.BrandLogo
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.PrimaryBorder
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 
 // Forms stay readable on tablets and in landscape.
 private val MaxContentWidth = Dimens.formMaxWidth
@@ -138,10 +138,10 @@ internal fun AuthScaffold(
                     }
                     Spacer(modifier = Modifier.height(Spacing.md))
                     Surface(
-                        modifier = Modifier.fillMaxWidth().softShadow(ToeicSpaceShapes.large),
+                        modifier = Modifier.fillMaxWidth().hardShadow(ToeicSpaceShapes.large),
                         shape = ToeicSpaceShapes.large,
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(Dimens.borderHairline, CardBorder),
+                        border = BorderStroke(Dimens.strokeThin, CardBorder),
                     ) {
                         // 16dp sides and 12dp between fields, close to Google and Material sign-in
                         // forms; a helper line adds its own 4dp on top.
@@ -220,7 +220,7 @@ internal fun AuthTextButton(
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = if (enabled) PrimaryBorder else OceanicInk.copy(alpha = 0.4f),
+        color = if (enabled) AccentBlue else OceanicInk.copy(alpha = 0.4f),
         modifier =
             modifier
                 .clip(PillShape)

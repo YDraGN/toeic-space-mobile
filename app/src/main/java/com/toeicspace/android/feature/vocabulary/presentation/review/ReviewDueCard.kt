@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.vocabulary.presentation.review
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,8 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HeroGradientBrush
 import com.toeicspace.android.core.ui.theme.HeroWeekTint
 import com.toeicspace.android.core.ui.theme.OnHero
@@ -43,7 +46,7 @@ import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SunlitOnHero
 import com.toeicspace.android.core.ui.theme.TaglineCream
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
 import com.toeicspace.android.feature.vocabulary.domain.ActiveReview
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
@@ -98,9 +101,10 @@ internal fun ReviewDueContent(
         modifier =
             modifier
                 .fillMaxWidth()
-                .softShadow(shape)
+                .hardShadow(shape)
                 .clip(shape)
                 .background(HeroGradientBrush)
+                .border(Dimens.strokeThin, CardBorder, shape)
                 .padding(Spacing.md),
     ) {
         when (state.isSignedIn) {

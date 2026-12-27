@@ -25,7 +25,7 @@ import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.ExamSpeakingWritingContent
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PillShape
@@ -126,7 +126,7 @@ internal fun OrderSummaryCard(
                         R.string.checkout_label_discount_amount,
                         amountText(amounts.discountAmount, amounts.currency),
                     ),
-                valueColor = ExamSpeakingWritingContent,
+                valueColor = BlushTone.content,
             )
             if (amounts.discountSource == DiscountSource.PROMOTION && promotionExpiresAt != null) {
                 Text(
@@ -201,7 +201,7 @@ private fun CouponCard(
             Icon(
                 painter = painterResource(R.drawable.ic_ticket_percent),
                 contentDescription = null,
-                tint = ExamSpeakingWritingContent,
+                tint = BlushTone.content,
                 modifier = Modifier.size(20.dp),
             )
             Text(

@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,16 +54,16 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.JournalPaper
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -194,8 +193,8 @@ internal fun ExamPlayerScreen(
     val twoPane = windowWidth.isAtLeastMedium
     var showNavigator by rememberSaveable { mutableStateOf(false) }
     Scaffold(
-        modifier = Modifier.background(JournalPaper),
-        containerColor = JournalPaper,
+        modifier = Modifier.background(CardSurface),
+        containerColor = CardSurface,
         topBar = {
             PlayerTopBar(
                 state = state,
@@ -214,7 +213,7 @@ internal fun ExamPlayerScreen(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
@@ -245,7 +244,7 @@ internal fun ExamPlayerScreen(
                 Box(
                     modifier =
                         Modifier.fillMaxSize().background(
-                            JournalPaper.copy(alpha = OVERLAY_ALPHA),
+                            CardSurface.copy(alpha = OVERLAY_ALPHA),
                         ),
                     contentAlignment = Alignment.Center,
                 ) { LoadingState(message = stringResource(R.string.exam_label_submitting)) }
@@ -256,7 +255,7 @@ internal fun ExamPlayerScreen(
     if (showNavigator && !twoPane) {
         ModalBottomSheet(
             onDismissRequest = { showNavigator = false },
-            containerColor = PearlPaper,
+            containerColor = CardSurface,
         ) {
             Column(
                 modifier =
@@ -422,8 +421,8 @@ private fun NavigatorPanel(
 ) {
     Surface(
         modifier = modifier,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(Spacing.md),
@@ -475,7 +474,7 @@ private fun PlayerBottomBar(
     showSubmit: Boolean,
 ) {
     val isLast = state.currentIndex >= state.groups.lastIndex
-    Surface(color = PearlPaper, border = BorderStroke(Dimens.borderHairline, CardBorder)) {
+    Surface(color = CardSurface, border = BorderStroke(Dimens.strokeThin, CardBorder)) {
         Row(
             modifier =
                 Modifier
@@ -561,7 +560,7 @@ private fun SubmitDialog(
                 Text(stringResource(R.string.exam_action_keep_working))
             }
         },
-        containerColor = PearlPaper,
+        containerColor = CardSurface,
     )
 }
 

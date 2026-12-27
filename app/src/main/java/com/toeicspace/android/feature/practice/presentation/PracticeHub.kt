@@ -34,18 +34,18 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.CoralBadge
+import com.toeicspace.android.core.ui.theme.DeepSeaFill
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.NightSea
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.OnHero
-import com.toeicspace.android.core.ui.theme.PearlPaper
-import com.toeicspace.android.core.ui.theme.SeaDeep
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TaglineCream
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.dictation.presentation.components.PixelShape
 
 /** One learning game on the "Luyện tập" tab. Add a card by adding an entry to the hub's list. */
@@ -160,10 +160,10 @@ private fun PracticeGameCard(game: PracticeGame) {
     Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
             onClick = game.onClick,
-            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).softShadow(shape),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).hardShadow(shape),
             shape = shape,
-            color = PearlPaper,
-            border = BorderStroke(Dimens.borderHairline, CardBorder),
+            color = CardSurface,
+            border = BorderStroke(Dimens.strokeThin, CardBorder),
         ) {
             Row(
                 modifier =
@@ -223,7 +223,7 @@ private fun PlayChip(
         modifier =
             Modifier
                 .padding(top = Spacing.xs)
-                .background(SeaDeep, shape)
+                .background(DeepSeaFill, shape)
                 .border(BorderStroke(Dimens.strokeThin, NightSea), shape)
                 .padding(horizontal = Spacing.smd, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,

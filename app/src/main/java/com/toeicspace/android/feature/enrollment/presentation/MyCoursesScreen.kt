@@ -1,6 +1,5 @@
 package com.toeicspace.android.feature.enrollment.presentation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,11 +47,11 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.SecondaryButtonContent
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.course.presentation.catalog.CourseSearchField
@@ -125,7 +124,7 @@ internal fun MyCoursesScreen(
 ) {
     val windowWidth = currentWindowWidth()
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             LearningTopBar(
@@ -313,7 +312,7 @@ private fun MyCourseCard(
                 IconLine(
                     iconRes = R.drawable.ic_play,
                     text = stringResource(R.string.my_courses_action_continue),
-                    color = SecondaryButtonContent,
+                    color = AccentBlue,
                 )
             }
         }

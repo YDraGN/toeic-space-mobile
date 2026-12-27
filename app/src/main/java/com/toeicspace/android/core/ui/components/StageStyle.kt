@@ -1,19 +1,14 @@
 package com.toeicspace.android.core.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.ReadOnlyComposable
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
-import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 
 /*
@@ -25,10 +20,14 @@ import com.toeicspace.android.core.ui.theme.TagTone
  * stage, sky, lilac, peach, then blush for the last one. Lists of a stage take its tone, so a
  * stage reads as one color and the next stage as another.
  */
-private val StageTones = listOf(MintTone, SkyTone, LilacTone, PeachTone, BlushTone)
+private val StageTones: List<TagTone>
+    @Composable @ReadOnlyComposable
+    get() = listOf(MintTone, SkyTone, LilacTone, PeachTone, BlushTone)
 
 /** [order] is the stage's 1-based position in the roadmap. */
-fun stageTone(order: Int): TagTone = StageTones[Math.floorMod(order - 1, StageTones.size)]
+@Composable
+@ReadOnlyComposable
+fun stageTone(order: Int): TagTone = StageTones.let { it[Math.floorMod(order - 1, it.size)] }
 
 /** Oysteic grows along the roadmap: says hello, reads, focuses, pushes on, then is proud. */
 private val StageMascots =
@@ -43,22 +42,3 @@ private val StageMascots =
 /** The mascot on the card of the stage at [order] (1-based), cycling past the fifth. */
 @DrawableRes
 fun stageMascot(order: Int): Int = StageMascots[Math.floorMod(order - 1, StageMascots.size)]
-
-/** A small tinted label such as a part of speech or "Bài 03". */
-@Composable
-fun ToneLabel(
-    text: String,
-    tone: TagTone,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = tone.content,
-        maxLines = 1,
-        modifier =
-            modifier
-                .background(tone.container, MaterialTheme.shapes.extraSmall)
-                .padding(horizontal = Spacing.sm, vertical = Spacing.space2),
-    )
-}

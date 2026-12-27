@@ -44,8 +44,8 @@ import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.PaperRow
 import com.toeicspace.android.core.ui.theme.PeachTone
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
@@ -379,7 +379,7 @@ internal fun WordCard(
 ) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = PaperRow,
+        containerColor = QuietFill,
         itemSpacing = Spacing.sm,
     ) {
         Row(
@@ -483,7 +483,7 @@ private fun KnownToggle(
             MintTone
         } else {
             TagTone(
-                PaperRow,
+                QuietFill,
                 MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -534,7 +534,7 @@ internal fun BlockCard(
     passed: Boolean,
     onClick: () -> Unit,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth(), containerColor = PaperRow, onClick = onClick) {
+    ToeicCard(modifier = Modifier.fillMaxWidth(), containerColor = QuietFill, onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
@@ -568,7 +568,7 @@ internal fun BlockCard(
                     } else {
                         ToneLabel(
                             text = stringResource(R.string.grammar_label_block_new),
-                            tone = TagTone(PaperRow, MaterialTheme.colorScheme.onSurfaceVariant),
+                            tone = TagTone(QuietFill, MaterialTheme.colorScheme.onSurfaceVariant),
                         )
                     }
                     if (passed) {

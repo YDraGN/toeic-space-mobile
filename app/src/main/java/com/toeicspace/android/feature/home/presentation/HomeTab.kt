@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,24 +61,24 @@ import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicChip
 import com.toeicspace.android.core.ui.components.ToeicChipStyle
 import com.toeicspace.android.core.ui.components.streakWeek
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BlushTint
+import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.BrandBlue
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HeroGradientBrush
-import com.toeicspace.android.core.ui.theme.ObjectiveCheckContainer
-import com.toeicspace.android.core.ui.theme.ObjectiveCheckContent
+import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OnHero
-import com.toeicspace.android.core.ui.theme.PaperRow
-import com.toeicspace.android.core.ui.theme.PastelSky
-import com.toeicspace.android.core.ui.theme.Pearl
-import com.toeicspace.android.core.ui.theme.PearlPaper
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.PrimaryGradientStart
+import com.toeicspace.android.core.ui.theme.QuietFill
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TaglineCream
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.enrollment.domain.MyCourse
@@ -88,7 +89,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val HeroShape = RoundedCornerShape(28.dp)
+private val HeroShape = RoundedCornerShape(20.dp)
 private val HeroMascotSize = 116.dp
 private val BenefitCardWidth = 156.dp
 private val BenefitIconSize = 40.dp
@@ -194,9 +195,10 @@ private fun WelcomeHero(
         modifier =
             modifier
                 .fillMaxWidth()
-                .softShadow(HeroShape)
+                .hardShadow(HeroShape)
                 .clip(HeroShape)
                 .background(HeroGradientBrush)
+                .border(Dimens.strokeThin, CardBorder, HeroShape)
                 .padding(
                     start = Spacing.md + Spacing.xs,
                     end = Spacing.sm,
@@ -223,7 +225,7 @@ private fun WelcomeHero(
                 onClick = onStartClick,
                 shape = PillShape,
                 color = OnHero,
-                contentColor = PrimaryGradientStart,
+                contentColor = BrandBlue,
                 modifier = Modifier.padding(top = Spacing.xs),
             ) {
                 Row(
@@ -256,12 +258,14 @@ private data class Benefit(
     @param:StringRes val bodyRes: Int,
 )
 
-private val Benefits =
+@Composable
+@ReadOnlyComposable
+private fun benefits(): List<Benefit> =
     listOf(
         Benefit(
             R.drawable.ic_practice,
-            PrimaryGradientStart,
-            PastelSky,
+            AccentBlue,
+            SkyTone.container,
             R.string.home_benefit_practice,
             R.string.home_benefit_practice_body,
         ),
@@ -269,21 +273,21 @@ private val Benefits =
         Benefit(
             R.drawable.ic_glowing_pearl,
             null,
-            BlushTint,
+            BlushTone.container,
             R.string.home_benefit_streak,
             R.string.home_benefit_streak_body,
         ),
         Benefit(
             R.drawable.ic_explore,
-            PrimaryGradientStart,
-            Pearl,
+            AccentBlue,
+            PeachTone.container,
             R.string.home_benefit_roadmap,
             R.string.home_benefit_roadmap_body,
         ),
         Benefit(
             R.drawable.ic_vocabulary,
-            PrimaryGradientStart,
-            PastelSky,
+            AccentBlue,
+            SkyTone.container,
             R.string.home_benefit_vocabulary,
             R.string.home_benefit_vocabulary_body,
         ),
@@ -309,7 +313,7 @@ private fun BenefitsSection(modifier: Modifier = Modifier) {
                     .padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.smd),
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
-            Benefits.forEach { benefit ->
+            benefits().forEach { benefit ->
                 BenefitCard(benefit = benefit, modifier = Modifier.fillMaxHeight())
             }
         }
@@ -442,7 +446,7 @@ private fun TodayJournalCard(
     Box(modifier = modifier.fillMaxWidth()) {
         ToeicCard(
             modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-            containerColor = PearlPaper,
+            containerColor = CardSurface,
             contentPadding =
                 PaddingValues(
                     start = Spacing.md,
@@ -605,8 +609,8 @@ private fun TodayRow(
             modifier
                 .fillMaxWidth()
                 .clip(TodayRowShape)
-                .background(PaperRow)
-                .border(1.dp, CardBorder, TodayRowShape)
+                .background(QuietFill)
+                .border(Dimens.strokeThin, CardBorder, TodayRowShape)
                 .clickable(enabled = actionText != null, onClick = onAction)
                 .padding(horizontal = Spacing.smd, vertical = Spacing.smd),
         horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
@@ -619,12 +623,12 @@ private fun TodayRow(
                     .then(
                         if (done) {
                             Modifier
-                                .background(ObjectiveCheckContainer, RoundedCornerShape(7.dp))
+                                .background(MintTone.container, RoundedCornerShape(7.dp))
                                 .semantics { contentDescription = doneDescription }
                         } else {
                             Modifier.border(
                                 2.dp,
-                                PrimaryGradientStart.copy(alpha = 0.55f),
+                                AccentBlue.copy(alpha = 0.55f),
                                 RoundedCornerShape(7.dp),
                             )
                         },
@@ -635,7 +639,7 @@ private fun TodayRow(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check),
                     contentDescription = null,
-                    tint = ObjectiveCheckContent,
+                    tint = MintTone.content,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -651,7 +655,7 @@ private fun TodayRow(
                 Icon(
                     painter = painterResource(id = iconRes),
                     contentDescription = null,
-                    tint = PrimaryGradientStart,
+                    tint = AccentBlue,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
@@ -673,7 +677,7 @@ private fun TodayRow(
                 text = actionText,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = PrimaryGradientStart,
+                color = AccentBlue,
             )
         }
     }

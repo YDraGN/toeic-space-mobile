@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,22 +68,20 @@ import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.CoralBadge
+import com.toeicspace.android.core.ui.theme.DeepSeaFill
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.JournalPaper
-import com.toeicspace.android.core.ui.theme.LevelDotOff
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.NightSea
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.OnHero
-import com.toeicspace.android.core.ui.theme.PaperRow
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PearlPaper
-import com.toeicspace.android.core.ui.theme.SeaDeep
-import com.toeicspace.android.core.ui.theme.SeaTurquoise
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.SunlitGold
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.core.ui.theme.WaveFoam
@@ -351,7 +350,7 @@ private fun LevelPicker(
             Column(
                 modifier =
                     Modifier
-                        .background(if (isSelected) NightSea else PaperRow, shape)
+                        .background(if (isSelected) NightSea else QuietFill, shape)
                         .border(
                             BorderStroke(
                                 Dimens.strokeThin,
@@ -409,11 +408,13 @@ private data class NodeColors(
     val content: Color,
 )
 
+@Composable
+@ReadOnlyComposable
 private fun StageState.colors(): NodeColors =
     when (this) {
-        StageState.DONE -> NodeColors(SeaTurquoise, SeaDeep, OnHero)
+        StageState.DONE -> NodeColors(DeepSeaFill, NightSea, OnHero)
         StageState.CURRENT -> NodeColors(SunlitGold, NightSea, NightSea)
-        StageState.LOCKED -> NodeColors(JournalPaper, LevelDotOff, InkSoft)
+        StageState.LOCKED -> NodeColors(CardSurface, SubtleBorder, InkSoft)
     }
 
 /**
@@ -551,8 +552,8 @@ private fun StageCard(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
@@ -637,7 +638,7 @@ private fun StageSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = PearlPaper,
+        containerColor = CardSurface,
     ) {
         StageSheetContent(stage = stage, level = level, onPlay = onPlay)
     }
@@ -682,9 +683,9 @@ private fun StageSheetContent(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .background(JournalPaper, PixelShape(step = 3.dp))
+                        .background(CardSurface, PixelShape(step = 3.dp))
                         .border(
-                            BorderStroke(Dimens.borderHairline, CardBorder),
+                            BorderStroke(Dimens.strokeThin, CardBorder),
                             PixelShape(step = 3.dp),
                         ).padding(Spacing.sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -726,7 +727,7 @@ private fun StageSheetContent(
                         R.string.dictation_mode_basic_body
                     },
                 ),
-            fill = SeaDeep,
+            fill = DeepSeaFill,
             content = OnHero,
             onClick = { onPlay(DictationMode.BASIC) },
         )
@@ -750,8 +751,8 @@ private fun StatBox(
     Column(
         modifier =
             modifier
-                .background(JournalPaper, shape)
-                .border(BorderStroke(Dimens.borderHairline, CardBorder), shape)
+                .background(CardSurface, shape)
+                .border(BorderStroke(Dimens.strokeThin, CardBorder), shape)
                 .padding(Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

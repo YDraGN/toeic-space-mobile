@@ -32,6 +32,7 @@ import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.PriceGreen
 import com.toeicspace.android.core.ui.theme.SkyTone
@@ -177,7 +178,7 @@ private fun QrCard(
                     .aspectRatio(1f),
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, CardBorder),
+            border = BorderStroke(Dimens.strokeThin, CardBorder),
         ) {
             // The image exactly as Payment built it (vietqr.app, SePay's documented format).
             SubcomposeAsyncImage(

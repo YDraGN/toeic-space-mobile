@@ -46,17 +46,17 @@ import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.CoralBadge
+import com.toeicspace.android.core.ui.theme.DeepSeaFill
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.JournalPaper
-import com.toeicspace.android.core.ui.theme.LevelDotOff
 import com.toeicspace.android.core.ui.theme.NightSea
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.OnHero
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.SeaDeep
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.SunlitGold
 import com.toeicspace.android.core.ui.theme.TaglineCream
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -88,7 +88,7 @@ internal fun VoicePicker(
         modifier =
             Modifier
                 .heightIn(min = Dimens.progressMd)
-                .background(SeaDeep, shape)
+                .background(DeepSeaFill, shape)
                 .border(BorderStroke(Dimens.strokeThin, NightSea), shape)
                 .clickable(role = Role.Button, onClickLabel = description) { open = true }
                 .semantics {
@@ -143,7 +143,7 @@ private fun VoiceSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         sheetMaxWidth = SheetMaxWidth,
-        containerColor = PearlPaper,
+        containerColor = CardSurface,
     ) {
         VoiceSheetContent(voices, selected, onSelect, onPreview)
     }
@@ -231,10 +231,10 @@ private fun VoiceRow(
                 .then(
                     if (isSelected) {
                         Modifier
-                            .background(JournalPaper, shape)
+                            .background(CardSurface, shape)
                             .border(BorderStroke(Dimens.strokeThin, SeaDeep), shape)
                     } else {
-                        Modifier.border(BorderStroke(Dimens.borderHairline, CardBorder), shape)
+                        Modifier.border(BorderStroke(Dimens.strokeThin, CardBorder), shape)
                     },
                 ).selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
                 .padding(start = Spacing.md, end = Spacing.xs),
@@ -280,9 +280,9 @@ private fun PixelMarker(isSelected: Boolean) {
         modifier =
             Modifier
                 .size(MarkerSize)
-                .background(if (isSelected) SeaDeep else PearlPaper, shape)
+                .background(if (isSelected) DeepSeaFill else CardSurface, shape)
                 .border(
-                    BorderStroke(Dimens.strokeThin, if (isSelected) NightSea else LevelDotOff),
+                    BorderStroke(Dimens.strokeThin, if (isSelected) NightSea else SubtleBorder),
                     shape,
                 ),
         contentAlignment = Alignment.Center,

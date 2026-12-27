@@ -1,33 +1,20 @@
 package com.toeicspace.android.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SecondaryButtonBackground
-import com.toeicspace.android.core.ui.theme.SecondaryButtonBorder
-import com.toeicspace.android.core.ui.theme.SecondaryButtonContent
+import androidx.compose.ui.graphics.SolidColor
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
+/** The second action beside or below a [PrimaryButton]. [compact] suits a button inside a card. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -36,63 +23,48 @@ fun SecondaryButton(
     shape: Shape = ToeicSpaceShapes.small,
     enabled: Boolean = true,
     isLoading: Boolean = false,
+    compact: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
-    OutlinedButton(
+    val colors = LocalToeicColors.current
+    ButtonFrame(
+        text = text,
         onClick = onClick,
-        modifier = modifier.heightIn(min = Spacing.xxl),
-        enabled = enabled && !isLoading,
         shape = shape,
-        border = BorderStroke(1.dp, SecondaryButtonBorder),
-        colors =
-            ButtonDefaults.outlinedButtonColors(
-                containerColor = SecondaryButtonBackground,
-                contentColor = SecondaryButtonContent,
+        background = SolidColor(colors.card),
+        contentColor = colors.accent,
+        borderColor = colors.line,
+        lipColor = colors.shadow,
+        modifier = modifier,
+        enabled = enabled,
+        isLoading = isLoading,
+        minHeight = if (compact) Dimens.smallKeySize else Dimens.buttonHeight,
+        contentPadding =
+            PaddingValues(
+                horizontal = if (compact) Spacing.smd else Spacing.space18,
+                vertical = Spacing.sm,
             ),
-        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.space12),
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(Spacing.space18),
-                strokeWidth = Spacing.space2,
-                color = SecondaryButtonContent,
-            )
-            Spacer(modifier = Modifier.width(Spacing.sm))
-        } else if (leadingIcon != null) {
-            leadingIcon()
-            Spacer(modifier = Modifier.width(Spacing.sm))
-        }
-
-        // Wraps to a second line instead of cutting the label at large font scales.
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = SecondaryButtonContent,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-
-        if (!isLoading && trailingIcon != null) {
-            Spacer(modifier = Modifier.width(Spacing.sm))
-            trailingIcon()
-        }
-    }
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+    )
 }
 
-@Preview(name = "Secondary - Pill Quick Action", showBackground = true)
+@ThemePreviews
 @Composable
-private fun SecondaryButtonPillPreview() {
-    ToeicSpaceTheme {
-        Box(modifier = Modifier.padding(Spacing.md)) {
+private fun SecondaryButtonPreview() {
+    PreviewTheme {
+        Column(
+            modifier = Modifier.padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
             SecondaryButton(
-                text = "Chuỗi Streak",
-                shape = PillShape,
+                text = "Tôi đã có tài khoản",
                 onClick = {},
-                leadingIcon = { Text(text = "🔥") },
+                modifier = Modifier.fillMaxWidth(),
             )
+            SecondaryButton(text = "Thử lại", compact = true, onClick = {})
+            SecondaryButton(text = "Chưa mở", enabled = false, onClick = {})
         }
     }
 }

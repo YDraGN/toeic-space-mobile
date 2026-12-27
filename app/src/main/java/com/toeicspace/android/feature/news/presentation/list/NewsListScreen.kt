@@ -28,7 +28,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -67,8 +66,9 @@ import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.isConnectivityError
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
@@ -146,7 +146,7 @@ internal fun NewsListScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.oceanBackground(),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
@@ -370,8 +370,8 @@ private fun NewsLibraryHeader(state: NewsListUiState) {
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = Spacing.sm),
             )
-            LinearProgressIndicator(
-                progress = { (state.doneCount.toFloat() / state.total).coerceIn(0f, 1f) },
+            ToeicProgressBar(
+                progress = (state.doneCount.toFloat() / state.total).coerceIn(0f, 1f),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -423,7 +423,7 @@ private fun NewsSearchField(
             Surface(
                 shape = PillShape,
                 color = colors.surface,
-                modifier = Modifier.border(Dimens.borderHairline, CardBorder, PillShape),
+                modifier = Modifier.border(Dimens.strokeThin, CardBorder, PillShape),
             ) {
                 Row(
                     modifier =

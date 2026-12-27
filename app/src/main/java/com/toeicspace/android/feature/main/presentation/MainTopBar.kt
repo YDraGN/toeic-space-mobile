@@ -21,7 +21,6 @@ import com.toeicspace.android.core.ui.components.NavigationMenuButton
 import com.toeicspace.android.core.ui.components.PillButton
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.UserAvatar
-import com.toeicspace.android.core.ui.theme.BrandGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
@@ -85,8 +84,7 @@ internal fun MainTopBar(
                         PillButton(
                             text = stringResource(id = R.string.auth_action_go_to_sign_in),
                             onClick = onSignInClick,
-                            backgroundBrush = BrandGradientBrush,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            isPrimary = true,
                         )
                     is Viewer.Member ->
                         ToeicIconButton(

@@ -37,18 +37,15 @@ import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.ObjectiveCheckContainer
-import com.toeicspace.android.core.ui.theme.ObjectiveCheckContent
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.QuietFill
-import com.toeicspace.android.core.ui.theme.SecondaryButtonBackground
-import com.toeicspace.android.core.ui.theme.SecondaryButtonContent
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
@@ -325,13 +322,13 @@ internal fun ObjectivesSection(
                         Modifier
                             .size(CheckSize)
                             .clip(CircleShape)
-                            .background(ObjectiveCheckContainer),
+                            .background(MintTone.container),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_check),
                         contentDescription = null,
-                        tint = ObjectiveCheckContent,
+                        tint = MintTone.content,
                         modifier = Modifier.size(CheckIconSize),
                     )
                 }
@@ -642,7 +639,7 @@ private fun LessonRow(
             Icon(
                 painter = painterResource(R.drawable.ic_play),
                 contentDescription = null,
-                tint = SecondaryButtonContent,
+                tint = AccentBlue,
                 modifier = Modifier.size(LockIconSize),
             )
         } else if (lesson.isFreePreview) {
@@ -668,7 +665,7 @@ private fun PreviewPill(
         modifier =
             Modifier
                 .clip(PillShape)
-                .background(SecondaryButtonBackground)
+                .background(QuietFill)
                 .clickable(
                     onClickLabel = stringResource(R.string.course_cd_free_preview, lessonTitle),
                     role = Role.Button,
@@ -680,14 +677,14 @@ private fun PreviewPill(
         Icon(
             painter = painterResource(R.drawable.ic_play),
             contentDescription = null,
-            tint = SecondaryButtonContent,
+            tint = AccentBlue,
             modifier = Modifier.size(PillIconSize),
         )
         Text(
             text = stringResource(R.string.course_label_free_preview),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = SecondaryButtonContent,
+            color = AccentBlue,
         )
     }
 }

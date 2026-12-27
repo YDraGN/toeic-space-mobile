@@ -360,6 +360,7 @@
     <string name="state_error_session_expired_title">Phiên đăng nhập đã hết hạn</string>
     <string name="state_error_session_expired_body">Bạn đăng nhập lại để tiếp tục học nhé.</string>
     <string name="state_error_unknown_title">Đã có lỗi xảy ra</string>
+    <string name="state_action_network_settings">Mở cài đặt mạng</string>
     <string name="state_action_sign_in_again">Đăng nhập lại</string>
     <string name="state_sign_in_required_title">Đăng nhập để tiếp tục</string>
     <string name="state_sign_in_required_body">Tạo tài khoản miễn phí để lưu tiến độ học và mở khoá tính năng này.</string>
@@ -692,6 +693,10 @@
     <string name="dev_body_test_non_fatal">Ghi một lỗi không làm tắt app vào mục Non-fatals.</string>
     <string name="dev_action_copy_push_token">Sao chép FCM token</string>
     <string name="dev_body_copy_push_token">Dán vào Firebase để gửi thông báo thử tới máy này.</string>
+    <string name="dev_label_theme">Giao diện (đang thử)</string>
+    <string name="theme_label_light">Sáng</string>
+    <string name="theme_label_dark">Tối</string>
+    <string name="theme_label_system">Theo máy</string>
     <string name="dev_label_push_token">FCM token</string>
     <string name="dev_message_test_error_recorded">Đã ghi lỗi thử. Vài phút nữa lỗi sẽ hiện trên Crashlytics.</string>
     <string name="dev_message_push_token_copied">Đã sao chép FCM token.</string>

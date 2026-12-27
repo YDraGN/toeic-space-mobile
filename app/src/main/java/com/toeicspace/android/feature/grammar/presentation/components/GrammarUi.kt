@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -40,7 +41,6 @@ import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.LevelDotOff
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
@@ -48,6 +48,7 @@ import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SeaTurquoise
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.SunlitGold
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -68,9 +69,13 @@ private const val MAX_STARS = 3
 private val PixelGap = 2.dp
 
 /** Plain context boxes: quiet fill and soft ink, beside the three coloured roles. */
-private val SoftTone = TagTone(container = QuietFill, content = InkSoft)
+private val SoftTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = TagTone(container = QuietFill, content = InkSoft)
 
 /** Tone of a diagram box: sea for the main idea, mint for the asked slot, peach for traps. */
+@Composable
+@ReadOnlyComposable
 internal fun DiagramTone.tone(): TagTone =
     when (this) {
         DiagramTone.MAIN -> SkyTone
@@ -80,8 +85,13 @@ internal fun DiagramTone.tone(): TagTone =
     }
 
 /** Right and wrong answers. */
-internal val CorrectTone: TagTone = MintTone
-internal val WrongTone: TagTone = BlushTone
+internal val CorrectTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = MintTone
+
+internal val WrongTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = BlushTone
 
 @StringRes
 internal fun LessonPart.labelRes(): Int =
@@ -202,7 +212,7 @@ internal fun PixelProgressBar(
     cells: Int = 20,
     height: Dp = 10.dp,
     fill: Color = SeaTurquoise,
-    track: Color = LevelDotOff,
+    track: Color = SubtleBorder,
 ) {
     val filled = (progress.coerceIn(0f, 1f) * cells).toInt()
     val complete = filled >= cells
@@ -260,6 +270,7 @@ internal fun PixelStars(
     starSize: Dp = 18.dp,
 ) {
     val description = stringResource(R.string.grammar_cd_stars, stars)
+    val emptyColor = SubtleBorder
     Row(
         modifier = modifier.semantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -269,13 +280,7 @@ internal fun PixelStars(
                 drawPixelStar(
                     Offset.Zero,
                     size.width / StarPixels.size,
-                    if (i <
-                        stars
-                    ) {
-                        SunlitGold
-                    } else {
-                        LevelDotOff
-                    },
+                    if (i < stars) SunlitGold else emptyColor,
                 )
             }
         }

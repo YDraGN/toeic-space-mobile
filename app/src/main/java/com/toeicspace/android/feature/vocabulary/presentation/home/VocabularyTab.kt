@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +55,7 @@ import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.stageMascot
 import com.toeicspace.android.core.ui.components.stageTone
 import com.toeicspace.android.core.ui.currentWindowWidth
@@ -62,7 +63,6 @@ import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -281,7 +281,6 @@ private fun LazyGridScope.setsBody(
     actions: VocabularyHomeActions,
 ) {
     val stage = state.selectedStage ?: return
-    val tone = stageTone(stage.order)
     fullWidthItem("stage-${stage.id}") { StageIntro(stage = stage) }
     val sets = state.selectedSets ?: StageSetsState()
     val error = sets.error
@@ -306,7 +305,7 @@ private fun LazyGridScope.setsBody(
             items(items = sets.sets, key = { it.id }) { set ->
                 SetCard(
                     set = set,
-                    tone = tone,
+                    tone = stageTone(stage.order),
                     progress = state.progress[set.id],
                     showProgress = state.isSignedIn,
                     onClick = { actions.onSetClick(set.id) },
@@ -351,7 +350,7 @@ private fun StageCard(
         color = if (selected) tone.container else MaterialTheme.colorScheme.surface,
         border =
             BorderStroke(
-                if (selected) Dimens.strokeThin else Dimens.borderHairline,
+                Dimens.strokeThin,
                 if (selected) tone.content else CardBorder,
             ),
     ) {
@@ -425,12 +424,10 @@ private fun StageProgressRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LinearProgressIndicator(
-            progress = { progress.fraction },
-            color = tone.content,
-            trackColor = QuietFill,
+        ToeicProgressBar(
+            progress = progress.fraction,
+            brush = SolidColor(tone.content),
             modifier = Modifier.weight(1f),
-            drawStopIndicator = {},
         )
         Text(text = label, style = AppTextStyles.HelperText, color = tone.content)
     }
@@ -557,12 +554,10 @@ private fun SetProgressRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LinearProgressIndicator(
-            progress = { if (total == 0) 0f else learned.toFloat() / total },
-            color = tone.content,
-            trackColor = QuietFill,
+        ToeicProgressBar(
+            progress = if (total == 0) 0f else learned.toFloat() / total,
+            brush = SolidColor(tone.content),
             modifier = Modifier.weight(1f),
-            drawStopIndicator = {},
         )
         Text(
             text =

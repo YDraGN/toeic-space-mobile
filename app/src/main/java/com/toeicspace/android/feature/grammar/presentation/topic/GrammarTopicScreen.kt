@@ -26,7 +26,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,12 +52,13 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.stageTone
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PaperRow
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.presentation.components.ClassEntryCard
@@ -153,7 +153,7 @@ internal fun GrammarTopicScreen(
                     onBackClick = actions.onBackClick,
                 )
             },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
         ) { innerPadding ->
             Column(
                 modifier =
@@ -222,10 +222,10 @@ private fun PartTabs(
                             onClick = { onSelect(part) },
                         ),
                 shape = MaterialTheme.shapes.extraSmall,
-                color = if (isSelected) tone.container else PaperRow,
+                color = if (isSelected) tone.container else QuietFill,
                 border =
                     BorderStroke(
-                        if (isSelected) Dimens.strokeThin else Dimens.borderHairline,
+                        Dimens.strokeThin,
                         if (isSelected) tone.content else CardBorder,
                     ),
             ) {
@@ -480,7 +480,7 @@ private fun TheoryOutline(
             val selected = i == current
             Surface(
                 shape = MaterialTheme.shapes.extraSmall,
-                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else PaperRow,
+                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else QuietFill,
                 modifier =
                     Modifier
                         .fillMaxWidth()

@@ -1,41 +1,24 @@
 package com.toeicspace.android.core.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.BrandGradientBrush
-import com.toeicspace.android.core.ui.theme.DisabledBrandGradientBrush
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
+import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
+/** The main action of a screen or card: the brand gradient, white label, standing on a lip. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -48,90 +31,51 @@ fun PrimaryButton(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
-    val isInteractive = enabled && !isLoading
-    val brush = if (isInteractive) BrandGradientBrush else DisabledBrandGradientBrush
-
-    // Clip before the click so the ripple fills the whole rounded gradient, not an inner box.
-    Row(
-        modifier =
-            modifier
-                .heightIn(min = Spacing.xxl)
-                .clip(shape)
-                .background(brush)
-                .clickable(
-                    enabled = isInteractive,
-                    role = Role.Button,
-                    interactionSource = null,
-                    indication = ripple(color = Color.White),
-                    onClick = onClick,
-                ).padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(Spacing.space18),
-                    strokeWidth = Spacing.space2,
-                    color = Color.White,
-                )
-                Spacer(modifier = Modifier.width(Spacing.sm))
-            } else if (leadingIcon != null) {
-                leadingIcon()
-                Spacer(modifier = Modifier.width(Spacing.sm))
-            }
-
-            // Wraps to a second line instead of cutting the label at large font scales.
-            Text(
-                text = if (isLoading && loadingText != null) loadingText else text,
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-
-            if (!isLoading && trailingIcon != null) {
-                Spacer(modifier = Modifier.width(Spacing.sm))
-                trailingIcon()
-            }
-        }
-    }
+    val colors = LocalToeicColors.current
+    ButtonFrame(
+        text = if (isLoading && loadingText != null) loadingText else text,
+        onClick = onClick,
+        shape = shape,
+        background = BrandGradientBrush,
+        contentColor = OnHero,
+        borderColor = colors.line,
+        lipColor = colors.buttonShadow,
+        modifier = modifier,
+        enabled = enabled,
+        isLoading = isLoading,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+    )
 }
 
-@Preview(name = "Primary - Full Width", showBackground = true)
+@ThemePreviews
 @Composable
-private fun PrimaryButtonFullWidthPreview() {
-    ToeicSpaceTheme {
-        Box(modifier = Modifier.padding(Spacing.md)) {
+private fun PrimaryButtonPreview() {
+    PreviewTheme {
+        Column(
+            modifier = Modifier.padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
             PrimaryButton(
-                text = "LÀM BÀI KIỂM TRA ĐẦU VÀO NGAY",
+                text = "Chơi tiếp",
                 onClick = {},
                 modifier = Modifier.fillMaxWidth(),
-                trailingIcon = {
+                leadingIcon = {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_move_right),
+                        painter = painterResource(id = R.drawable.ic_play),
                         contentDescription = null,
+                        modifier = Modifier.size(Dimens.iconSm),
                     )
                 },
             )
-        }
-    }
-}
-
-@Preview(name = "Primary - Loading", showBackground = true)
-@Composable
-private fun PrimaryButtonLoadingPreview() {
-    ToeicSpaceTheme {
-        Box(modifier = Modifier.padding(Spacing.md)) {
             PrimaryButton(
-                text = "ĐĂNG NHẬP",
-                onClick = {},
+                text = "Đăng nhập",
+                loadingText = "Đang đăng nhập…",
                 isLoading = true,
-                loadingText = "Đang đăng nhập...",
+                onClick = {},
                 modifier = Modifier.fillMaxWidth(),
             )
+            PrimaryButton(text = "Nộp bài", enabled = false, onClick = {})
         }
     }
 }

@@ -34,7 +34,7 @@ import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PaperRow
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
@@ -137,7 +137,7 @@ private fun Stem(text: String) {
 @Composable
 private fun PickState.tone(): TagTone =
     when (this) {
-        PickState.IDLE -> TagTone(PaperRow, MaterialTheme.colorScheme.onSurface)
+        PickState.IDLE -> TagTone(QuietFill, MaterialTheme.colorScheme.onSurface)
         PickState.SELECTED -> SkyTone
         PickState.CORRECT, PickState.ANSWER -> CorrectTone
         PickState.WRONG -> WrongTone
@@ -191,13 +191,7 @@ private fun OptionRow(
         color = tone.container,
         border =
             BorderStroke(
-                if (state ==
-                    PickState.IDLE
-                ) {
-                    Dimens.borderHairline
-                } else {
-                    Dimens.strokeThin
-                },
+                Dimens.strokeThin,
                 if (state ==
                     PickState.IDLE
                 ) {
@@ -266,13 +260,7 @@ private fun PickChip(
         color = tone.container,
         border =
             BorderStroke(
-                if (state ==
-                    PickState.IDLE
-                ) {
-                    Dimens.borderHairline
-                } else {
-                    Dimens.strokeThin
-                },
+                Dimens.strokeThin,
                 if (state ==
                     PickState.IDLE
                 ) {
@@ -438,7 +426,7 @@ private fun OrderQuestion(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraSmall,
         color = lineState.tone().container,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         FlowRow(
             modifier = Modifier.padding(Spacing.sm),
@@ -684,8 +672,8 @@ private fun ClozeQuestion(
     }
     Surface(
         shape = MaterialTheme.shapes.extraSmall,
-        color = PaperRow,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = QuietFill,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Text(
             text = passage,

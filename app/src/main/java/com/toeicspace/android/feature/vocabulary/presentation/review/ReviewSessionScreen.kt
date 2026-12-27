@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -61,22 +60,23 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.PlayfairDisplay
-import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
@@ -312,11 +312,9 @@ private fun ProgressRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
     ) {
-        LinearProgressIndicator(
-            progress = { progress },
+        ToeicProgressBar(
+            progress = progress,
             modifier = Modifier.weight(1f),
-            trackColor = QuietFill,
-            drawStopIndicator = {},
         )
         Text(
             text = label,
@@ -438,10 +436,10 @@ private fun OptionButton(
                 .testTag(TestTags.VOCAB_REVIEW_OPTION)
                 .semantics { stateLabel?.let { contentDescription = "${option.headword}, $it" } },
         shape = MaterialTheme.shapes.small,
-        color = tone?.container ?: PearlPaper,
+        color = tone?.container ?: CardSurface,
         border =
             BorderStroke(
-                if (tone != null) SelectedBorder else Dimens.borderHairline,
+                if (tone != null) SelectedBorder else Dimens.strokeThin,
                 tone?.content ?: CardBorder,
             ),
     ) {
@@ -498,7 +496,7 @@ private fun NotebookCheckbox(
                         CheckboxStroke,
                         when {
                             tone != null -> tone.content
-                            state == OptionState.DIMMED -> CardBorder
+                            state == OptionState.DIMMED -> SubtleBorder
                             else -> InkSoft.copy(alpha = CHECKBOX_INK_ALPHA)
                         },
                     ),

@@ -48,7 +48,7 @@ import com.toeicspace.android.core.ui.components.ToeicListRow
 import com.toeicspace.android.core.ui.components.ToeicListSection
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.Pearl
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.auth.domain.FieldError
@@ -322,7 +322,7 @@ private fun ProfileEditForm(
             label =
                 form.dateOfBirth?.toDisplayDate()
                     ?: stringResource(id = R.string.account_info_value_empty),
-            iconBackground = Pearl,
+            iconBackground = PeachTone.container,
             onClick = { isPickingDate = true },
         )
     }

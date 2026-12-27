@@ -31,6 +31,7 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.HintText
@@ -101,6 +102,7 @@ internal fun PracticeSetScreen(
 ) {
     val set = state.set
     DetailScaffold(
+        scene = ToeicScene.WINDMILL,
         title =
             set?.let { stringResource(R.string.exam_label_part, it.part) }
                 ?: stringResource(R.string.exam_title_set),

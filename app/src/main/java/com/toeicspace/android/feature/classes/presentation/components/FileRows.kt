@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -117,8 +118,8 @@ internal fun UploadRow(
             )
             // All sent, but the server still has to store it: show that it is not stuck.
             if (upload.progress in 0.01f..0.99f) {
-                LinearProgressIndicator(
-                    progress = { upload.progress },
+                ToeicProgressBar(
+                    progress = upload.progress,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {

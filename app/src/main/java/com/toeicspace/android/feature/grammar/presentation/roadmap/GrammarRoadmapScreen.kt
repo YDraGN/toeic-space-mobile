@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.grammar.presentation.roadmap
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,10 +69,10 @@ import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.LevelDotOff
-import com.toeicspace.android.core.ui.theme.PaperRow
 import com.toeicspace.android.core.ui.theme.PeachTone
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.SunlitGold
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -275,7 +276,6 @@ private fun LazyListScope.stagePathItems(
     actions: GrammarRoadmapActions,
 ) {
     val stage = state.stage
-    val tone = stageTone(stage.order)
     item(key = "header-${stage.number}") {
         StageHeader(stage = stage, status = state.progress.stage(stage.number))
     }
@@ -283,7 +283,7 @@ private fun LazyListScope.stagePathItems(
         TopicNode(
             topic = topic,
             lesson = state.progress.lesson(topic.number),
-            tone = tone,
+            tone = stageTone(stage.order),
             onClick = { part -> actions.onTopicClick(topic.number, part.apiValue) },
         )
     }
@@ -419,7 +419,7 @@ private fun ProgressHero(
 private fun GuestNote(onSignInClick: () -> Unit) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = PaperRow,
+        containerColor = QuietFill,
         itemSpacing = Spacing.sm,
     ) {
         Text(
@@ -445,7 +445,7 @@ private fun MistakesEntry(
     reviewCount: Int,
     onClick: () -> Unit,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth(), containerColor = PaperRow, onClick = onClick) {
+    ToeicCard(modifier = Modifier.fillMaxWidth(), containerColor = QuietFill, onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
@@ -514,10 +514,10 @@ private fun StageTile(
         modifier =
             modifier.clickable(role = Role.Tab, onClick = onClick),
         shape = MaterialTheme.shapes.small,
-        color = if (selected) tone.container else PaperRow,
+        color = if (selected) tone.container else QuietFill,
         border =
             BorderStroke(
-                if (selected) Dimens.strokeThin else Dimens.borderHairline,
+                Dimens.strokeThin,
                 if (selected) tone.content else CardBorder,
             ),
     ) {
@@ -633,7 +633,7 @@ private fun TopicNode(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .pathLine(LevelDotOff)
+                .pathLine(SubtleBorder)
                 .clickable { onClick(nextPart) }
                 .padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -643,8 +643,8 @@ private fun TopicNode(
         Surface(
             modifier = Modifier.weight(1f),
             shape = MaterialTheme.shapes.small,
-            color = PaperRow,
-            border = BorderStroke(Dimens.borderHairline, CardBorder),
+            color = QuietFill,
+            border = BorderStroke(Dimens.strokeThin, CardBorder),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
@@ -722,7 +722,7 @@ private fun PartPips(
                     modifier =
                         Modifier
                             .size(PartPipSize)
-                            .drawBehind { drawRect(if (done) tone.content else LevelDotOff) },
+                            .background(if (done) tone.content else SubtleBorder),
                 )
                 Text(
                     text = label,

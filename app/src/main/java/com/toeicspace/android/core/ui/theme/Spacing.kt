@@ -33,7 +33,14 @@ object Spacing {
 object Dimens {
     // --- Borders & strokes ---
     val borderHairline: Dp = 1.dp
+    val strokeSoft: Dp = 1.5.dp
     val strokeThin: Dp = 2.dp
+
+    // --- Buttons ---
+    val buttonHeight: Dp = 50.dp
+
+    /** Icon buttons, chips and compact buttons. */
+    val smallKeySize: Dp = 44.dp
 
     // --- Icons & indicators ---
     val iconSm: Dp = 20.dp
