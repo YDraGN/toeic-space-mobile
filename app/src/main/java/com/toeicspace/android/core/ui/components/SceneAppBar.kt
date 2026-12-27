@@ -26,9 +26,6 @@ import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.Spacing
 
-/** Header of a page to read or play in, where the content needs the height. */
-private val CompactHeaderMinHeight = 84.dp
-
 /**
  * A painted header for the `topBar` of a Scaffold whose page has [pageBackground]. The scene ends
  * in the round corners of the sheet below it, and the content scrolls up to that edge. A [compact]

@@ -28,6 +28,13 @@ import javax.inject.Inject
 /** Session sizes offered for "Học tiếp" and "Ngẫu nhiên"; null = the whole set. */
 val PracticeCounts: List<Int?> = listOf(10, 20, null)
 
+data class ActiveSetProgress(
+    val answered: Int,
+    val total: Int,
+    /** 1-based number of the first question without an answer. */
+    val nextQuestion: Int,
+)
+
 data class PracticeSetUiState(
     val isLoading: Boolean = true,
     val set: PracticeSet? = null,
@@ -35,6 +42,8 @@ data class PracticeSetUiState(
     val isSignedIn: Boolean = false,
     val progress: SetProgress? = null,
     val activeAttemptId: String? = null,
+    /** How far the attempt in progress is; null until it is read. */
+    val activeProgress: ActiveSetProgress? = null,
     val generation: Long = 0,
     val selection: PracticeSelection = PracticeSelection.CONTINUE,
     val count: Int? = 20,
@@ -44,6 +53,10 @@ data class PracticeSetUiState(
 ) {
     /** "Ôn câu sai" needs at least one wrong answer. */
     val canPracticeMistakes: Boolean get() = (progress?.wrongQuestions ?: 0) > 0
+
+    /** Questions of the set never answered; null before the progress arrives. */
+    val unansweredCount: Int?
+        get() = progress?.let { (it.totalQuestions - it.answeredQuestions).coerceAtLeast(0) }
 
     /** Count only applies to the selections that pick a subset. */
     val usesCount: Boolean
@@ -75,6 +88,7 @@ class PracticeSetViewModel
                                 isSignedIn = signedIn,
                                 progress = null,
                                 activeAttemptId = null,
+                                activeProgress = null,
                             )
                         }
                         if (signedIn) loadLearnerState()
@@ -184,8 +198,34 @@ class PracticeSetViewModel
                     it.copy(
                         generation = result.data.generation,
                         activeAttemptId = result.data.attemptId,
+                        activeProgress =
+                            it.activeProgress?.takeIf { _ ->
+                                it.activeAttemptId == result.data.attemptId
+                            },
                     )
                 }
+                result.data.attemptId?.let { id ->
+                    viewModelScope.launch { loadActiveProgress(id) }
+                }
+            }
+        }
+
+        /** Only for the words of the resume sheet, so a failure is silent. */
+        private suspend fun loadActiveProgress(attemptId: String) {
+            val attempt = (repository.getAttempt(attemptId) as? AppResult.Success)?.data ?: return
+            val questions = attempt.questions
+            if (questions.isEmpty()) return
+            val next = questions.indexOfFirst { it.userAnswer == null }
+            _uiState.update {
+                if (it.activeAttemptId != attemptId) return@update it
+                it.copy(
+                    activeProgress =
+                        ActiveSetProgress(
+                            answered = questions.count { q -> q.userAnswer != null },
+                            total = questions.size,
+                            nextQuestion = if (next >= 0) next + 1 else questions.size,
+                        ),
+                )
             }
         }
 

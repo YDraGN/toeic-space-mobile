@@ -54,6 +54,9 @@ import com.toeicspace.android.core.ui.theme.Spacing
 
 /** Where the sheet starts, status bar included. The header grows past it at large font sizes. */
 internal val HeaderMinHeight = 196.dp
+
+/** Header of a page to read or play in, where the content needs the height. */
+internal val CompactHeaderMinHeight = 84.dp
 internal val SheetRadius = 26.dp
 
 /** Height of the scene as painted, before the sheet covers its foot. */
@@ -65,16 +68,22 @@ private val ShadeHeight = 64.dp
 /**
  * The page layout of the game: a painted [scene] at the top with [header] on it, and the content on
  * a sheet of squared paper that covers its foot. While the keyboard is open the scene folds away,
- * so a form keeps the room it needs.
+ * so a form keeps the room it needs. A [compact] header is only as tall as its row.
  */
 @Composable
 fun ToeicScenePage(
     scene: ToeicScene,
     header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val minHeight = if (isSceneFolded()) 0.dp else HeaderMinHeight
+    val minHeight =
+        when {
+            isSceneFolded() -> 0.dp
+            compact -> CompactHeaderMinHeight
+            else -> HeaderMinHeight
+        }
     Column(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             SceneImage(scene = scene, modifier = Modifier.matchParentSize())
