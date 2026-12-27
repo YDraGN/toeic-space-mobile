@@ -46,7 +46,8 @@ data class FailedImport(
 
 /** One run over the chosen words, 50 at a time; it stops at the first request that fails. */
 data class ImportRun(
-    val total: Int,
+    /** What this run sends, in order: the first [done] have been answered. */
+    val items: List<ImportItem>,
     val done: Int = 0,
     val created: Int = 0,
     val updated: Int = 0,
@@ -56,6 +57,8 @@ data class ImportRun(
     val error: AppError? = null,
     val isRunning: Boolean = true,
 ) {
+    val total: Int get() = items.size
+
     /** The lookup of a missing meaning can work the next time; the other problems cannot. */
     val retryable: List<ImportItem>
         get() =
@@ -198,7 +201,7 @@ class WordImportViewModel
                     .orEmpty()
                     .filter { it.isSelected }
                     .map { it.preview.item }
-            start(items, ImportRun(total = items.size))
+            start(items, ImportRun(items))
         }
 
         /** Sends what is left; what was saved before stays counted. */
@@ -208,7 +211,7 @@ class WordImportViewModel
             start(
                 items,
                 ImportRun(
-                    total = items.size,
+                    items = items,
                     created = run.created,
                     updated = run.updated,
                     failed = run.failed.filter { it.problem != ImportProblem.MEANING_MISSING },

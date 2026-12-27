@@ -46,6 +46,9 @@ data class AddWordUiState(
     val lookup: LibraryLookup? = null,
     val isSaved: Boolean = false,
 ) {
+    /** The meaning on the form is the one the dictionary gave. */
+    val isMeaningFound: Boolean get() = meaning.isNotBlank() && meaning == lookup?.meaningVi
+
     val canLookup: Boolean get() = headword.isNotBlank() && !isLookingUp && !isSaving
 
     val canSave: Boolean

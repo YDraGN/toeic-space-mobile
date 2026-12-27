@@ -2,35 +2,39 @@ package com.toeicspace.android.feature.vocabulary.presentation.library
 
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +44,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
@@ -48,22 +58,34 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.IconTile
+import com.toeicspace.android.core.ui.components.MascotTip
+import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SegmentedTabs
+import com.toeicspace.android.core.ui.components.StatTile
+import com.toeicspace.android.core.ui.components.TextLink
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.components.ToneLabel
@@ -71,13 +93,19 @@ import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.toErrorStateContent
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.BrandBlue
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.SubtleBorder
+import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.feature.vocabulary.domain.ImportFormat
 import com.toeicspace.android.feature.vocabulary.domain.ImportItem
 import com.toeicspace.android.feature.vocabulary.domain.ImportLimits
@@ -94,6 +122,8 @@ private const val HTTP_TOO_MANY_REQUESTS = 429
 
 /** A long paste scrolls inside the field, so the rest of the form stays in reach. */
 private val TextFieldMaxHeight = 320.dp
+private val SliceRadius = 18.dp
+private val LabelsMaxWidth = 130.dp
 
 data class WordImportActions(
     val onBackClick: () -> Unit = {},
@@ -163,10 +193,9 @@ internal fun WordImportScreen(
             VocabularyTopBar(
                 title = stringResource(R.string.word_import_title),
                 onBackClick = onBack,
-                compact = true,
             )
         },
-        bottomBar = { ImportBar(state = state, actions = actions) },
+        bottomBar = { ImportBar(state = state, actions = actions, onStop = onBack) },
     ) { innerPadding ->
         Box(
             modifier =
@@ -195,38 +224,17 @@ internal fun WordImportScreen(
         }
     }
     if (confirmsLeave && run?.isRunning == true) {
-        LeaveDialog(onLeave = actions.onDone, onStay = { confirmsLeave = false })
+        AskSheet(
+            title = stringResource(R.string.word_import_dialog_leave_title),
+            body = stringResource(R.string.word_import_dialog_leave_body),
+            confirmText = stringResource(R.string.word_import_dialog_leave_confirm),
+            dismissText = stringResource(R.string.word_import_dialog_leave_stay),
+            mascotResId = R.drawable.oy2_waiting,
+            isDestructive = true,
+            onConfirm = actions.onDone,
+            onDismiss = { confirmsLeave = false },
+        )
     }
-}
-
-@Composable
-private fun LeaveDialog(
-    onLeave: () -> Unit,
-    onStay: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onStay,
-        title = { Text(stringResource(R.string.word_import_dialog_leave_title)) },
-        text = {
-            Text(
-                text = stringResource(R.string.word_import_dialog_leave_body),
-                style = AppTextStyles.ReadingBody,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onLeave) {
-                Text(
-                    text = stringResource(R.string.word_import_dialog_leave_confirm),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onStay) {
-                Text(stringResource(R.string.word_import_dialog_leave_stay))
-            }
-        },
-    )
 }
 
 /** The main action of the current step, always in reach under a long list. */
@@ -234,84 +242,60 @@ private fun LeaveDialog(
 private fun ImportBar(
     state: WordImportUiState,
     actions: WordImportActions,
+    onStop: () -> Unit,
 ) {
     val run = state.run
-    if (run?.isRunning == true) return
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = Spacing.md, vertical = Spacing.smd),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier = Modifier.widthIn(max = LibraryMaxWidth).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            when {
-                run != null -> ResultButtons(run = run, actions = actions)
-                state.rows != null -> {
-                    if (state.selectedCount > 0) {
-                        BarButton(
-                            text =
-                                stringResource(
-                                    R.string.word_import_action_import,
-                                    state.selectedCount,
-                                ),
-                            onClick = actions.onImport,
-                        )
-                    }
-                    BarSecondaryButton(
-                        text = stringResource(R.string.word_import_action_edit),
-                        onClick = actions.onEdit,
-                    )
-                }
-                else ->
-                    BarButton(
-                        text = stringResource(R.string.word_import_action_preview),
-                        onClick = actions.onPreview,
-                        enabled = state.canPreview,
-                        isLoading = state.isParsing,
-                    )
-            }
+    BottomActionBar(modifier = Modifier.imePadding()) {
+        when {
+            run?.isRunning == true -> BarOther(R.string.word_import_action_stop, onStop)
+            run != null -> ResultButtons(run = run, actions = actions)
+            state.rows != null && state.rows.isEmpty() ->
+                BarOther(R.string.word_import_action_edit, actions.onEdit)
+            state.rows != null ->
+                BarMain(
+                    text = stringResource(R.string.word_import_action_import, state.selectedCount),
+                    onClick = actions.onImport,
+                    enabled = state.selectedCount > 0,
+                )
+            else ->
+                BarMain(
+                    text = stringResource(R.string.word_import_action_preview),
+                    onClick = actions.onPreview,
+                    enabled = state.canPreview,
+                    isLoading = state.isParsing,
+                )
         }
     }
 }
 
 @Composable
-private fun ResultButtons(
+private fun RowScope.ResultButtons(
     run: ImportRun,
     actions: WordImportActions,
 ) {
     val retryCount = run.retryable.size
     if (retryCount > 0) {
-        BarButton(
+        BarOther(R.string.word_import_action_done, actions.onDone)
+        BarMain(
             text = stringResource(R.string.word_import_action_retry, retryCount),
             onClick = actions.onRetry,
         )
     } else {
-        BarButton(
-            text = stringResource(R.string.word_import_action_done),
-            onClick = actions.onDone,
-        )
-    }
-    BarSecondaryButton(
-        text =
-            stringResource(
+        BarOther(
+            textRes =
                 if (run.isFullySaved) {
                     R.string.word_import_action_another
                 } else {
                     R.string.word_import_action_edit
                 },
-            ),
-        onClick = actions.onEdit,
-    )
+            onClick = actions.onEdit,
+        )
+        BarMain(text = stringResource(R.string.word_import_action_done), onClick = actions.onDone)
+    }
 }
 
 @Composable
-private fun BarButton(
+private fun RowScope.BarMain(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -322,19 +306,19 @@ private fun BarButton(
         onClick = onClick,
         enabled = enabled,
         isLoading = isLoading,
-        modifier = Modifier.fillMaxWidth().testTag(TestTags.LIBRARY_SAVE),
+        modifier = Modifier.weight(1f).testTag(TestTags.LIBRARY_SAVE),
     )
 }
 
 @Composable
-private fun BarSecondaryButton(
-    text: String,
+private fun RowScope.BarOther(
+    @StringRes textRes: Int,
     onClick: () -> Unit,
 ) {
     SecondaryButton(
-        text = text,
+        text = stringResource(textRes),
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.weight(1f),
     )
 }
 
@@ -348,39 +332,38 @@ private fun InputContent(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            ToeicFilterChip(
-                text = stringResource(R.string.word_import_format_list),
-                selected = state.format == ImportFormat.LIST,
-                onClick = { actions.onFormatSelect(ImportFormat.LIST) },
-            )
-            ToeicFilterChip(
-                text = stringResource(R.string.word_import_format_json),
-                selected = state.format == ImportFormat.JSON,
-                onClick = { actions.onFormatSelect(ImportFormat.JSON) },
-            )
-        }
-        Text(
-            text =
+        SegmentedTabs(
+            items = ImportFormat.entries,
+            selected = state.format,
+            label = {
                 stringResource(
-                    when (state.format) {
-                        ImportFormat.LIST -> R.string.word_import_body_list
-                        ImportFormat.JSON -> R.string.word_import_body_json
+                    when (it) {
+                        ImportFormat.LIST -> R.string.word_import_format_list
+                        ImportFormat.JSON -> R.string.word_import_format_json
                     },
-                ),
-            style = AppTextStyles.ReadingBody,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            onSelect = actions.onFormatSelect,
         )
-        if (state.format == ImportFormat.JSON) CopyPromptButton()
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        ToeicCard(modifier = Modifier.fillMaxWidth()) {
+            if (state.format == ImportFormat.JSON) {
+                Hint(stringResource(R.string.word_import_body_json))
+                CopyPromptButton()
+            }
             ToeicTextField(
                 value = state.text,
                 onValueChange = actions.onTextChange,
                 label = stringResource(R.string.word_import_label_text),
                 singleLine = false,
                 imeAction = ImeAction.Default,
+                placeholder =
+                    stringResource(R.string.word_import_hint_list)
+                        .takeIf { state.format == ImportFormat.LIST },
                 modifier = Modifier.heightIn(max = TextFieldMaxHeight),
             )
+            if (state.format == ImportFormat.LIST) {
+                Hint(stringResource(R.string.word_import_body_list))
+            }
             Text(
                 text =
                     stringResource(
@@ -389,7 +372,7 @@ private fun InputContent(
                         ImportLimits.TEXT,
                     ),
                 style = AppTextStyles.Caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = InkSoft,
             )
         }
         if (state.isTextCut) {
@@ -397,6 +380,11 @@ private fun InputContent(
         }
         state.parseError?.let { ErrorText(stringResource(it.textRes())) }
     }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text = text, style = AppTextStyles.ReadingBody, color = InkSoft)
 }
 
 @Composable
@@ -473,11 +461,7 @@ private fun PreviewContent(
     actions: WordImportActions,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.md)) {
         if (rows.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
@@ -487,32 +471,26 @@ private fun PreviewContent(
                 )
             }
         } else {
-            item(key = "target") { Target(state = state, actions = actions) }
             item(key = "counts") { Counts(state = state, rows = rows, actions = actions) }
         }
         itemsIndexed(items = rows, key = { index, _ -> index }) { index, row ->
-            PreviewRow(row = row, onToggle = { actions.onRowToggle(index) })
+            PreviewRow(
+                row = row,
+                onToggle = { actions.onRowToggle(index) },
+                modifier = Modifier.cardSlice(index, rows.size),
+            )
         }
         if (state.rejected.isNotEmpty()) {
             item(key = "rejected-title") {
-                Text(
-                    text =
-                        stringResource(
-                            R.string.word_import_label_rejected,
-                            state.rejected.size,
-                        ),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(top = Spacing.sm),
-                )
+                GroupTitle(stringResource(R.string.word_import_label_rejected, state.rejected.size))
             }
             itemsIndexed(
                 items = state.rejected,
                 key = { index, _ -> "rejected-$index" },
-            ) { _, rejection ->
-                // JSON has no lines the learner would recognise.
-                ProblemRow(
-                    text =
+            ) { index, rejection ->
+                WordResultRow(
+                    // JSON has no lines the learner would recognise.
+                    title =
                         if (state.format == ImportFormat.JSON) {
                             rejection.text
                         } else {
@@ -522,11 +500,64 @@ private fun PreviewContent(
                                 rejection.text,
                             )
                         },
-                    problem = rejection.problem,
+                    body = stringResource(rejection.problem.textRes()),
+                    iconRes = R.drawable.ic_x,
+                    tone = BlushTone,
+                    modifier = Modifier.cardSlice(index, state.rejected.size),
                 )
             }
         }
+        if (rows.isNotEmpty()) item(key = "target") { Target(state = state, actions = actions) }
     }
+}
+
+@Composable
+private fun GroupTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = OceanicInk,
+        modifier =
+            Modifier
+                .padding(top = Spacing.md, bottom = Spacing.sm)
+                .semantics { heading() },
+    )
+}
+
+/**
+ * Draws one item of a lazy list as its slice of a single card: the outline goes round the whole
+ * list, with hairlines between the items.
+ */
+@Composable
+private fun Modifier.cardSlice(
+    index: Int,
+    count: Int,
+): Modifier {
+    val fill = CardSurface
+    val line = CardBorder
+    val divider = SubtleBorder
+    return fillMaxWidth()
+        .drawBehind {
+            val stroke = Dimens.strokeThin.toPx()
+            val radius = CornerRadius(SliceRadius.toPx())
+            val beyond = SliceRadius.toPx() * 2
+            val top = if (index == 0) stroke / 2 else -beyond
+            val bottom = if (index == count - 1) size.height - stroke / 2 else size.height + beyond
+            val corner = Offset(stroke / 2, top)
+            val area = Size(size.width - stroke, bottom - top)
+            clipRect {
+                drawRoundRect(fill, corner, area, radius)
+                if (index > 0) {
+                    drawLine(
+                        color = divider,
+                        start = Offset(SliceRadius.toPx(), 0f),
+                        end = Offset(size.width - SliceRadius.toPx(), 0f),
+                        strokeWidth = stroke,
+                    )
+                }
+                drawRoundRect(line, corner, area, radius, Stroke(stroke))
+            }
+        }.padding(horizontal = Spacing.smd)
 }
 
 @Composable
@@ -534,26 +565,28 @@ private fun Target(
     state: WordImportUiState,
     actions: WordImportActions,
 ) {
+    val hasFolder = !state.usesCategories && state.folders.isNotEmpty()
+    if (!state.hasCategories && !hasFolder) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+        GroupTitle(stringResource(R.string.word_import_label_target))
         if (state.hasCategories) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                ToeicFilterChip(
-                    text = stringResource(R.string.word_import_target_folder),
-                    selected = !state.usesCategories,
-                    onClick = { actions.onCategoriesSelect(false) },
-                )
-                ToeicFilterChip(
-                    text = stringResource(R.string.word_import_target_categories),
-                    selected = state.usesCategories,
-                    onClick = { actions.onCategoriesSelect(true) },
-                )
-            }
+            SegmentedTabs(
+                items = listOf(false, true),
+                selected = state.usesCategories,
+                label = { byCategory ->
+                    stringResource(
+                        if (byCategory) {
+                            R.string.word_import_target_categories
+                        } else {
+                            R.string.word_import_target_folder
+                        },
+                    )
+                },
+                onSelect = actions.onCategoriesSelect,
+            )
         }
-        if (!state.usesCategories && state.folders.isNotEmpty()) {
-            FolderChips(
+        if (hasFolder) {
+            FolderPicker(
                 folders = state.folders,
                 selectedId = state.folderId,
                 onSelect = actions.onFolderSelect,
@@ -570,6 +603,7 @@ private fun Counts(
 ) {
     val allSelected = rows.none { it.canSelect && !it.isSelected }
     Row(
+        modifier = Modifier.padding(bottom = Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -581,11 +615,11 @@ private fun Counts(
                     state.selectedCount,
                 ),
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = OceanicInk,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = { actions.onSelectAll(!allSelected) }) {
-            Text(
+        TextLink(
+            text =
                 stringResource(
                     if (allSelected) {
                         R.string.word_import_action_select_none
@@ -593,8 +627,8 @@ private fun Counts(
                         R.string.word_import_action_select_all
                     },
                 ),
-            )
-        }
+            onClick = { actions.onSelectAll(!allSelected) },
+        )
     }
 }
 
@@ -602,56 +636,56 @@ private fun Counts(
 private fun PreviewRow(
     row: ImportRow,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val item = row.preview.item
-    val colors = MaterialTheme.colorScheme
-    ToeicCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(Spacing.sm)) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth().toggleable(
+    Row(
+        modifier =
+            modifier
+                .toggleable(
                     value = row.isSelected,
                     enabled = row.canSelect,
                     role = Role.Checkbox,
                     onValueChange = { onToggle() },
-                ),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(
-                checked = row.isSelected,
-                onCheckedChange = null,
-                enabled = row.canSelect,
-                modifier = Modifier.padding(Spacing.smd),
+                ).padding(vertical = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = row.isSelected,
+            onCheckedChange = null,
+            enabled = row.canSelect,
+            colors =
+                CheckboxDefaults.colors(checkedColor = BrandBlue, uncheckedColor = CardBorder),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.headword,
+                style = MaterialTheme.typography.titleMedium,
+                color = OceanicInk,
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                Text(
-                    text = item.headword,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
-                )
-                item.meaningVi?.let {
-                    Text(
-                        text = it,
-                        style = AppTextStyles.ReadingBody,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                PreviewLabels(row)
-            }
+            Text(
+                text =
+                    item.meaningVi
+                        ?: stringResource(R.string.word_import_label_no_meaning)
+                            .takeUnless { row.preview.isExisting }
+                            .orEmpty(),
+                style = AppTextStyles.ReadingBody,
+                color = InkSoft,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
+        PreviewLabels(row)
     }
 }
 
 @Composable
 private fun PreviewLabels(row: ImportRow) {
     val preview = row.preview
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    Column(
+        modifier = Modifier.widthIn(max = LabelsMaxWidth),
+        horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         if (!row.canSelect) {
@@ -661,30 +695,80 @@ private fun PreviewLabels(row: ImportRow) {
             ToneLabel(stringResource(R.string.word_import_label_duplicate), PeachTone)
         }
         if (preview.isExisting) {
-            ToneLabel(stringResource(R.string.word_import_label_existing), MintTone)
+            ToneLabel(stringResource(R.string.word_import_label_existing), SkyTone)
+        } else if (preview.item.meaningVi == null) {
+            ToneLabel(stringResource(R.string.word_import_label_meaning_missing), PeachTone)
         }
-        preview.item.partOfSpeech?.let { ToneLabel(stringResource(it.labelRes()), SkyTone) }
-        preview.item.category?.let { ToneLabel(it, LilacTone) }
-        if (preview.item.meaningVi == null && !preview.isExisting) {
-            ToneLabel(stringResource(R.string.word_import_label_no_meaning), LilacTone)
+        preview.item.partOfSpeech?.let { ToneLabel(stringResource(it.labelRes()), LilacTone) }
+        preview.item.category?.let { ToneLabel(it, MintTone) }
+    }
+}
+
+/** One word and how its saving went. */
+@Composable
+private fun WordResultRow(
+    title: String,
+    body: String,
+    @DrawableRes iconRes: Int,
+    tone: TagTone,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.padding(vertical = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(iconRes = iconRes, tone = tone)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = OceanicInk,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = body,
+                style = AppTextStyles.Caption,
+                color = InkSoft,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
+/** Oysteic over the state of the run, for the steps that save. */
 @Composable
-private fun ProblemRow(
-    text: String,
-    problem: ImportProblem,
+private fun RunHeader(
+    title: String,
+    body: String?,
+    @DrawableRes mascotResId: Int,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = Spacing.md)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        MascotView(mascotResId = mascotResId, size = Dimens.mascotLg)
         Text(
-            text = text,
-            style = AppTextStyles.ReadingBody,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = OceanicInk,
+            textAlign = TextAlign.Center,
         )
-        ToneLabel(text = stringResource(problem.textRes()), tone = BlushTone)
+        body?.let {
+            Text(
+                text = it,
+                style = AppTextStyles.ReadingBody,
+                color = InkSoft,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -693,31 +777,65 @@ private fun RunningContent(
     run: ImportRun,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Text(
-            text = stringResource(R.string.word_import_title_running, run.done, run.total),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        if (run.done == 0) {
-            // Nothing to measure before the first answer.
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        } else {
-            ToeicProgressBar(
-                progress = run.done.toFloat() / run.total,
-                modifier = Modifier.fillMaxWidth(),
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.md)) {
+        item(key = "header") {
+            RunHeader(
+                title = stringResource(R.string.word_import_title_running, run.done, run.total),
+                body = stringResource(R.string.word_import_body_running),
+                mascotResId = R.drawable.oy2_waiting,
             )
         }
-        Text(
-            text = stringResource(R.string.word_import_body_running),
-            style = AppTextStyles.ReadingBody,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        item(key = "progress") {
+            Box(modifier = Modifier.padding(bottom = Spacing.md)) {
+                if (run.done == 0) {
+                    // Nothing to measure before the first answer.
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                } else {
+                    ToeicProgressBar(progress = run.done.toFloat() / run.total)
+                }
+            }
+        }
+        itemsIndexed(items = run.items, key = { index, _ -> index }) { index, item ->
+            RunningRow(run, index, item, Modifier.cardSlice(index, run.total))
+        }
     }
+}
+
+@Composable
+private fun RunningRow(
+    run: ImportRun,
+    index: Int,
+    item: ImportItem,
+    modifier: Modifier = Modifier,
+) {
+    val failure = run.failed.firstOrNull { it.item == item }
+    val isDone = index < run.done
+    val isSending = !isDone && index < run.done + ImportLimits.BATCH
+    WordResultRow(
+        title = item.headword,
+        body =
+            when {
+                isDone && failure != null -> stringResource(failure.problem.textRes())
+                item.meaningVi != null -> item.meaningVi
+                isDone -> stringResource(R.string.word_import_label_saved)
+                isSending -> stringResource(R.string.word_import_label_looking_up)
+                else -> stringResource(R.string.word_import_label_waiting)
+            },
+        iconRes =
+            when {
+                isDone && failure != null -> R.drawable.ic_x
+                isDone -> R.drawable.ic_check
+                isSending -> R.drawable.ic_search
+                else -> R.drawable.ic_clock
+            },
+        tone =
+            when {
+                isDone && failure != null -> BlushTone
+                isDone -> MintTone
+                else -> SkyTone
+            },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -727,61 +845,103 @@ private fun ResultContent(
     actions: WordImportActions,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.smd),
-    ) {
-        item(key = "summary") { ResultSummary(run) }
-        // A folder deleted meanwhile is the one failure that needs another choice.
-        if ((run.error as? AppError.Server)?.code == CODE_FOLDER_NOT_FOUND) {
-            item(key = "target") { Target(state = state, actions = actions) }
+    val error = run.error
+    val failedCount = run.failed.size + run.remaining.size
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.md)) {
+        item(key = "header") {
+            RunHeader(
+                title =
+                    stringResource(
+                        when {
+                            run.isFullySaved -> R.string.word_import_title_done
+                            error != null -> R.string.word_import_title_stopped
+                            else -> R.string.word_import_title_partial
+                        },
+                    ),
+                body = resultBody(state, run),
+                mascotResId =
+                    if (run.isFullySaved) R.drawable.oy2_success else R.drawable.oy2_confused,
+            )
         }
-        itemsIndexed(items = run.failed, key = { index, _ -> index }) { _, failed ->
-            ProblemRow(text = failed.item.headword, problem = failed.problem)
+        item(key = "numbers") {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min).padding(bottom = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                val tile = Modifier.weight(1f).fillMaxHeight()
+                StatTile(
+                    value = run.created.toString(),
+                    label = stringResource(R.string.word_import_label_created),
+                    tone = MintTone,
+                    modifier = tile,
+                )
+                StatTile(
+                    value = run.updated.toString(),
+                    label = stringResource(R.string.word_import_label_updated),
+                    tone = SkyTone,
+                    modifier = tile,
+                )
+                if (failedCount > 0) {
+                    StatTile(
+                        value = failedCount.toString(),
+                        label = stringResource(R.string.word_import_label_failed),
+                        tone = BlushTone,
+                        modifier = tile,
+                    )
+                }
+            }
+        }
+        if (run.isFullySaved) {
+            item(key = "tip") {
+                MascotTip(
+                    text = stringResource(R.string.word_import_tip_saved),
+                    mascotResId = R.drawable.oy2_joy,
+                )
+            }
+        }
+        // A folder deleted meanwhile is the one failure that needs another choice.
+        if ((error as? AppError.Server)?.code == CODE_FOLDER_NOT_FOUND) {
+            item(key = "target") {
+                Box(modifier = Modifier.padding(bottom = Spacing.md)) {
+                    Target(state = state, actions = actions)
+                }
+            }
+        }
+        itemsIndexed(items = run.failed, key = { index, _ -> index }) { index, failed ->
+            WordResultRow(
+                title = failed.item.headword,
+                body = stringResource(failed.problem.textRes()),
+                iconRes = R.drawable.ic_x,
+                tone = BlushTone,
+                modifier = Modifier.cardSlice(index, failedCount),
+            )
+        }
+        itemsIndexed(items = run.remaining, key = { index, _ -> "left-$index" }) { index, item ->
+            WordResultRow(
+                title = item.headword,
+                body =
+                    stringResource(error?.textRes() ?: R.string.word_import_label_not_saved),
+                iconRes = R.drawable.ic_x,
+                tone = BlushTone,
+                modifier = Modifier.cardSlice(run.failed.size + index, failedCount),
+            )
         }
     }
 }
 
+/** Where the words went; or, when some are left, that trying again is safe. */
 @Composable
-private fun ResultSummary(run: ImportRun) {
-    Column(
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(Spacing.smd),
-    ) {
-        Text(
-            text =
-                stringResource(
-                    when {
-                        run.isFullySaved -> R.string.word_import_title_done
-                        run.error != null -> R.string.word_import_title_stopped
-                        else -> R.string.word_import_title_partial
-                    },
-                ),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            ToneLabel(stringResource(R.string.word_import_label_created, run.created), MintTone)
-            ToneLabel(stringResource(R.string.word_import_label_updated, run.updated), SkyTone)
-            if (run.failed.isNotEmpty()) {
-                ToneLabel(
-                    stringResource(R.string.word_import_label_failed, run.failed.size),
-                    BlushTone,
-                )
-            }
-        }
-        run.error?.let { ErrorText(stringResource(it.textRes())) }
-        if (run.remaining.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.word_import_label_remaining, run.remaining.size),
-                style = AppTextStyles.ReadingBody,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+private fun resultBody(
+    state: WordImportUiState,
+    run: ImportRun,
+): String? {
+    val folder = state.folders.firstOrNull { it.id == state.folderId && !state.usesCategories }
+    return when {
+        run.isFullySaved && folder != null ->
+            stringResource(R.string.word_import_body_done_folder, folder.name)
+        run.isFullySaved -> stringResource(R.string.word_import_body_done)
+        run.retryable.isNotEmpty() -> stringResource(R.string.word_import_body_retry)
+        else -> null
     }
 }
 
@@ -797,22 +957,24 @@ private val PreviewRows =
         ImportRow(ImportPreviewItem(ImportItem("refund"), isDuplicate = true), isSelected = false),
     )
 
+private val PreviewRun = ImportRun(items = PreviewRows.map { it.preview.item }, done = 1)
+
 private val PreviewState =
     WordImportUiState(
         text = "negotiate - đàm phán\ninvoice, refund, refund\n12345",
         folders = listOf(LibraryFolder("f1", "Part 7", wordCount = 1)),
     )
 
-@Preview(widthDp = 390, heightDp = 700)
+@ScreenPreviews
 @Composable
 private fun WordImportInputPreview() {
-    ToeicSpaceTheme { WordImportScreen(PreviewState, WordImportActions()) }
+    PreviewTheme { WordImportScreen(PreviewState, WordImportActions()) }
 }
 
-@Preview(widthDp = 390, heightDp = 700)
+@ScreenPreviews
 @Composable
 private fun WordImportJsonErrorPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         WordImportScreen(
             PreviewState.copy(
                 format = ImportFormat.JSON,
@@ -823,10 +985,10 @@ private fun WordImportJsonErrorPreview() {
     }
 }
 
-@Preview(widthDp = 390, heightDp = 800)
+@ScreenPreviews
 @Composable
 private fun WordImportRowsPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         WordImportScreen(
             PreviewState.copy(
                 rows = PreviewRows,
@@ -837,27 +999,27 @@ private fun WordImportRowsPreview() {
     }
 }
 
-@Preview(widthDp = 390, heightDp = 500)
+@ScreenPreviews
 @Composable
 private fun WordImportRunningPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         WordImportScreen(
-            PreviewState.copy(rows = PreviewRows, run = ImportRun(total = 120, done = 50)),
+            PreviewState.copy(rows = PreviewRows, run = PreviewRun),
             WordImportActions(),
         )
     }
 }
 
-@Preview(widthDp = 390, heightDp = 600)
+@ScreenPreviews
 @Composable
 private fun WordImportStoppedPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         WordImportScreen(
             PreviewState.copy(
                 rows = PreviewRows,
                 run =
                     ImportRun(
-                        total = 3,
+                        items = PreviewRows.map { it.preview.item },
                         created = 1,
                         failed =
                             listOf(
@@ -870,6 +1032,21 @@ private fun WordImportStoppedPreview() {
                         error = AppError.Network,
                         isRunning = false,
                     ),
+            ),
+            WordImportActions(),
+        )
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun WordImportDonePreview() {
+    PreviewTheme {
+        WordImportScreen(
+            PreviewState.copy(
+                rows = PreviewRows,
+                folderId = "f1",
+                run = PreviewRun.copy(done = 3, created = 2, updated = 1, isRunning = false),
             ),
             WordImportActions(),
         )

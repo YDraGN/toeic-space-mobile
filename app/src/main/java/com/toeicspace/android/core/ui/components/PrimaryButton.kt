@@ -13,6 +13,7 @@ import androidx.compose.ui.res.painterResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.BrandGradientBrush
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
 import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -27,6 +28,7 @@ fun PrimaryButton(
     shape: Shape = ToeicSpaceShapes.small,
     enabled: Boolean = true,
     isLoading: Boolean = false,
+    isDestructive: Boolean = false,
     loadingText: String? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
@@ -36,7 +38,7 @@ fun PrimaryButton(
         text = if (isLoading && loadingText != null) loadingText else text,
         onClick = onClick,
         shape = shape,
-        background = BrandGradientBrush,
+        background = if (isDestructive) HeroBrushes.Coral else BrandGradientBrush,
         contentColor = OnHero,
         borderColor = colors.line,
         lipColor = colors.buttonShadow,

@@ -1,7 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.presentation.library
 
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -13,8 +12,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.ToeicTextField
-import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLimits
 
@@ -34,16 +33,19 @@ internal fun LibraryDialogHost(
     when (dialog) {
         is LibraryDialog.EditFolder -> FolderNameDialog(dialog, isSaving, actions)
         is LibraryDialog.DeleteFolder ->
-            ConfirmDialog(
+            AskSheet(
                 title =
                     stringResource(R.string.library_dialog_delete_folder_title, dialog.folder.name),
                 body = stringResource(R.string.library_dialog_delete_folder_body),
-                isSaving = isSaving,
+                confirmText = stringResource(R.string.library_action_delete),
+                dismissText = stringResource(R.string.library_action_cancel),
+                isDestructive = true,
+                isBusy = isSaving,
                 onConfirm = actions.onDeleteFolderConfirm,
                 onDismiss = actions.onDismiss,
             )
         is LibraryDialog.RemoveWord ->
-            ConfirmDialog(
+            AskSheet(
                 title =
                     stringResource(R.string.library_dialog_remove_title, dialog.word.word.headword),
                 body =
@@ -54,7 +56,10 @@ internal fun LibraryDialogHost(
                             R.string.library_dialog_remove_body
                         },
                     ),
-                isSaving = isSaving,
+                confirmText = stringResource(R.string.library_action_delete),
+                dismissText = stringResource(R.string.library_action_cancel),
+                isDestructive = true,
+                isBusy = isSaving,
                 onConfirm = actions.onRemoveWordConfirm,
                 onDismiss = actions.onDismiss,
             )
@@ -102,32 +107,6 @@ private fun FolderNameDialog(
             TextButton(onClick = actions.onDismiss) {
                 Text(stringResource(R.string.library_action_cancel))
             }
-        },
-    )
-}
-
-@Composable
-private fun ConfirmDialog(
-    title: String,
-    body: String,
-    isSaving: Boolean,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text = body, style = AppTextStyles.ReadingBody) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = !isSaving) {
-                Text(
-                    text = stringResource(R.string.library_action_delete),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.library_action_cancel)) }
         },
     )
 }

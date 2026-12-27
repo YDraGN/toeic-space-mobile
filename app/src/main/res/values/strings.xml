@@ -1373,7 +1373,7 @@
     <string name="library_label_no_folder">Không có</string>
     <string name="library_label_note">Ghi chú của bạn</string>
     <string name="library_action_save_note">Lưu ghi chú</string>
-    <string name="library_action_remove_word">Xóa khỏi sổ từ</string>
+    <string name="library_action_remove_word">Xóa khỏi sổ</string>
     <string name="library_action_save_word">Lưu vào sổ từ</string>
     <string name="library_dialog_new_folder_title">Tạo thư mục</string>
     <string name="library_dialog_rename_title">Đổi tên thư mục</string>
@@ -1413,7 +1413,7 @@
     <string name="word_import_title">Thêm nhiều từ</string>
     <string name="word_import_format_list">Danh sách</string>
     <string name="word_import_format_json">JSON từ AI</string>
-    <string name="word_import_body_list">Mỗi dòng một từ, nghĩa viết sau dấu gạch ngang. Từ chưa có nghĩa sẽ được tra giúp bạn.\n\nnegotiate - đàm phán\ndeadline : hạn chót\ninvoice, receipt, refund</string>
+    <string name="word_import_body_list">Mỗi dòng một từ, nghĩa viết sau dấu gạch ngang. Từ chưa có nghĩa sẽ được tra giúp bạn.</string>
     <string name="word_import_body_json">Sao chép câu lệnh dưới đây, gửi cho một AI kèm tài liệu của bạn, rồi dán câu trả lời vào ô bên dưới.</string>
     <string name="word_import_action_copy_prompt">Sao chép câu lệnh</string>
     <string name="word_import_action_copied">Đã sao chép</string>
@@ -1438,7 +1438,7 @@
     <string name="word_import_title_empty">Chưa đọc được từ nào</string>
     <string name="word_import_body_empty">Bạn quay lại xem danh sách đã đúng dạng chưa nhé.</string>
     <string name="word_import_target_folder">Một thư mục</string>
-    <string name="word_import_target_categories">Chia thư mục theo nhóm</string>
+    <string name="word_import_target_categories">Chia theo nhóm</string>
     <string name="word_import_action_edit">Sửa danh sách</string>
     <string name="word_import_action_import">Lưu %1$d từ</string>
     <string name="word_import_title_running">Đang lưu %1$d/%2$d từ</string>
@@ -1446,10 +1446,9 @@
     <string name="word_import_title_done">Đã lưu xong</string>
     <string name="word_import_title_partial">Còn vài từ chưa lưu được</string>
     <string name="word_import_title_stopped">Tạm dừng giữa chừng</string>
-    <string name="word_import_label_created">%1$d từ mới</string>
-    <string name="word_import_label_updated">%1$d từ đã có sẵn</string>
-    <string name="word_import_label_failed">%1$d từ lỗi</string>
-    <string name="word_import_label_remaining">Còn %1$d từ chưa lưu. Thử lại không làm từ bị thêm hai lần.</string>
+    <string name="word_import_label_created">từ mới</string>
+    <string name="word_import_label_updated">đã có sẵn</string>
+    <string name="word_import_label_failed">chưa lưu được</string>
     <string name="word_import_error_folder_gone">Thư mục đã chọn không còn nữa. Bạn chọn nơi lưu khác rồi thử lại nhé.</string>
     <string name="word_import_error_rate_limited">Bạn thêm từ hơi nhanh. Chờ khoảng một phút rồi thử lại nhé.</string>
     <string name="word_import_action_retry">Thử lại %1$d từ</string>
@@ -1872,4 +1871,16 @@
     <string name="vocab_action_recall_listen">Nghe từ</string>
     <string name="vocab_action_recall_hint">Gợi ý chữ</string>
     <string name="vocab_action_recall_reveal">Đáp án</string>
+    <string name="word_import_hint_list">negotiate - đàm phán\ndeadline - hạn chót\ninvoice</string>
+    <string name="word_import_label_target">Lưu vào</string>
+    <string name="word_import_label_meaning_missing">Thiếu nghĩa</string>
+    <string name="word_import_action_stop">Dừng lưu</string>
+    <string name="word_import_label_looking_up">Đang tra nghĩa…</string>
+    <string name="word_import_label_waiting">Chờ lưu</string>
+    <string name="word_import_label_saved">Đã lưu</string>
+    <string name="word_import_label_not_saved">Chưa lưu</string>
+    <string name="word_import_body_done">Các từ đã nằm trong sổ từ của bạn.</string>
+    <string name="word_import_body_done_folder">Các từ đã nằm trong thư mục %1$s.</string>
+    <string name="word_import_body_retry">Thử lại không làm từ bị thêm hai lần.</string>
+    <string name="word_import_tip_saved">Mở sổ từ rồi bấm “Ôn các từ này” để ôn ngay nhé.</string>
 </resources>
