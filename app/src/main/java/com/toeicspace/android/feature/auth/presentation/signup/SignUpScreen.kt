@@ -2,7 +2,6 @@ package com.toeicspace.android.feature.auth.presentation.signup
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -23,10 +21,12 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.auth.domain.AuthValidator
 import com.toeicspace.android.feature.auth.domain.FieldError
 import com.toeicspace.android.feature.auth.presentation.common.AuthMessageBanner
 import com.toeicspace.android.feature.auth.presentation.common.AuthPromptLink
 import com.toeicspace.android.feature.auth.presentation.common.AuthScaffold
+import com.toeicspace.android.feature.auth.presentation.common.PasswordRules
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
 
 @Composable
@@ -91,18 +91,9 @@ internal fun SignUpScreen(
 
     AuthScaffold(
         title = stringResource(id = R.string.auth_title_sign_up),
-        subtitle = stringResource(id = R.string.auth_subtitle_sign_up),
-        mascotRes = R.drawable.oy2_warm,
+        mascotRes = R.drawable.oy2_cheer,
         onBackClick = onBackClick,
         modifier = modifier,
-        footer = {
-            AuthPromptLink(
-                prompt = stringResource(id = R.string.auth_prompt_have_account),
-                action = stringResource(id = R.string.auth_action_go_to_sign_in),
-                onClick = onSignInClick,
-                enabled = enabled,
-            )
-        },
     ) {
         uiState.errorMessage?.let {
             AuthMessageBanner(
@@ -118,6 +109,7 @@ internal fun SignUpScreen(
         )
         ToeicTextField(
             value = uiState.fullName,
+            leadingIconRes = R.drawable.ic_account,
             onValueChange = onFullNameChange,
             label = stringResource(id = R.string.auth_label_full_name),
             enabled = enabled,
@@ -128,6 +120,7 @@ internal fun SignUpScreen(
         )
         ToeicTextField(
             value = uiState.email,
+            leadingIconRes = R.drawable.ic_mail,
             onValueChange = onEmailChange,
             label = stringResource(id = R.string.auth_label_email),
             enabled = enabled,
@@ -139,6 +132,7 @@ internal fun SignUpScreen(
         )
         ToeicTextField(
             value = uiState.phone,
+            leadingIconRes = R.drawable.ic_phone,
             onValueChange = onPhoneChange,
             label = stringResource(id = R.string.auth_label_phone),
             enabled = enabled,
@@ -149,6 +143,7 @@ internal fun SignUpScreen(
         )
         ToeicTextField(
             value = uiState.password,
+            leadingIconRes = R.drawable.ic_lock,
             onValueChange = onPasswordChange,
             label = stringResource(id = R.string.auth_label_password),
             enabled = enabled,
@@ -156,11 +151,15 @@ internal fun SignUpScreen(
             errorText = errorFor(uiState.passwordError, "password"),
             isValid = SignUpField.PASSWORD in uiState.validFields,
             testTag = TestTags.SIGN_UP_PASSWORD,
-            supportingText = stringResource(id = R.string.auth_hint_password_rules),
             isPassword = true,
+        )
+        PasswordRules(
+            password = uiState.password,
+            rules = AuthValidator.newAccountPasswordRules,
         )
         ToeicTextField(
             value = uiState.confirmPassword,
+            leadingIconRes = R.drawable.ic_lock,
             onValueChange = onConfirmPasswordChange,
             label = stringResource(id = R.string.auth_label_confirm_password),
             enabled = enabled,
@@ -185,12 +184,12 @@ internal fun SignUpScreen(
             modifier = Modifier.fillMaxWidth(),
             isLoading = uiState.isSubmitting,
             loadingText = stringResource(id = R.string.auth_action_signing_up),
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_sign_up),
-                    contentDescription = null,
-                )
-            },
+        )
+        AuthPromptLink(
+            prompt = stringResource(id = R.string.auth_prompt_have_account),
+            action = stringResource(id = R.string.auth_action_go_to_sign_in),
+            onClick = onSignInClick,
+            enabled = enabled,
         )
     }
 }

@@ -1,18 +1,14 @@
 package com.toeicspace.android.feature.main.presentation
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,26 +17,19 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.components.BrandLogo
+import com.toeicspace.android.core.ui.components.BrandLogoTile
 import com.toeicspace.android.core.ui.components.PillButton
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.SceneTitle
 import com.toeicspace.android.core.ui.components.ScreenPreviews
-import com.toeicspace.android.core.ui.components.SmallKeyLip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicScenePage
 import com.toeicspace.android.core.ui.components.UserAvatar
-import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.hardShadow
 
 /** Content stays readable on wide screens; past this it is centered on the sheet. */
 private val ContentMaxWidth = 840.dp
-private val LogoTileHeight = 48.dp
-private val LogoTileShape = RoundedCornerShape(15.dp)
-private val LogoHeight = 34.dp
 private val HeaderAvatarSize = 62.dp
 
 /** What the header of every tab needs: who is there, and where its keys lead. */
@@ -81,7 +70,7 @@ internal fun MainTabPage(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                LogoTile()
+                BrandLogoTile()
                 HeaderKeys(chrome = chrome)
             }
             Row(
@@ -110,27 +99,6 @@ internal fun MainTabPage(
                     .fillMaxHeight(),
             content = content,
         )
-    }
-}
-
-@Composable
-private fun LogoTile() {
-    val colors = LocalToeicColors.current
-    Box(
-        modifier =
-            Modifier
-                .height(LogoTileHeight)
-                .hardShadow(
-                    shape = LogoTileShape,
-                    offsetX = 0.dp,
-                    offsetY = SmallKeyLip,
-                    color = colors.buttonShadow,
-                ).background(colors.card, LogoTileShape)
-                .border(Dimens.strokeThin, colors.line, LogoTileShape)
-                .padding(horizontal = Spacing.sm),
-        contentAlignment = Alignment.Center,
-    ) {
-        BrandLogo(height = LogoHeight)
     }
 }
 

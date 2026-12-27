@@ -1,61 +1,51 @@
 package com.toeicspace.android.feature.onboarding.presentation
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewFontScale
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.components.AppTopBar
-import com.toeicspace.android.core.ui.components.BrandLogo
-import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.BrandLogoTile
 import com.toeicspace.android.core.ui.components.PillButton
-import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.feature.onboarding.presentation.components.OnboardingAuthOptionsCard
-import com.toeicspace.android.feature.onboarding.presentation.components.OnboardingCard
+import com.toeicspace.android.core.ui.components.PreviewTheme
+import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScreenPreviews
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.feature.onboarding.presentation.components.OnboardingAuthPage
+import com.toeicspace.android.feature.onboarding.presentation.components.OnboardingPagerIndicator
+import com.toeicspace.android.feature.onboarding.presentation.components.OnboardingSlidePage
 import com.toeicspace.android.feature.onboarding.presentation.model.OnboardingSlide
 import com.toeicspace.android.feature.onboarding.presentation.model.OnboardingSlides
 import kotlinx.coroutines.launch
 
-private val MascotGlowBrush =
-    Brush.radialGradient(
-        colors =
-            listOf(
-                Color.White.copy(alpha = 0.7f),
-                Color.White.copy(alpha = 0.2f),
-                Color.Transparent,
-            ),
-    )
+/** Height of the bar over the picture: a key and the space around it. */
+private val BarHeight = 76.dp
 
 @Composable
 internal fun OnboardingRoute(
@@ -103,102 +93,82 @@ internal fun OnboardingScreen(
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val coroutineScope = rememberCoroutineScope()
 
+    val statusBar = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+
+    fun goTo(page: Int) {
+        coroutineScope.launch { pagerState.animateScrollToPage(page) }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(id = R.drawable.img_splash_background),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
-
-        Column(modifier = Modifier.systemBarsPadding()) {
-            AppTopBar(
-                leadingContent = { BrandLogo() },
-                trailingContent = {
-                    if (pagerState.currentPage < authPage) {
-                        PillButton(
-                            text = stringResource(id = R.string.common_action_skip),
-                            onClick = {
-                                coroutineScope.launch { pagerState.animateScrollToPage(authPage) }
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_chevron_right),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = OceanicInk,
-                                )
-                            },
-                        )
-                    }
-                },
-            )
-
-            HorizontalPager(
-                state = pagerState,
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+            val slide = slides.getOrNull(page)
+            if (slide == null) {
+                OnboardingAuthPage(
+                    onSignUpClick = onSignUpClick,
+                    onSignInClick = onSignInClick,
+                    onContinueAsGuestClick = onContinueAsGuestClick,
+                    enabled = !isCompleting,
+                )
+            } else {
+                OnboardingSlidePage(slide = slide, topPadding = statusBar + BarHeight) {
+                    OnboardingPagerIndicator(pageCount = slides.size, currentPage = page)
+                    NextButton(isLast = page == slides.lastIndex, onClick = { goTo(page + 1) })
+                }
+            }
+        }
+        if (pagerState.currentPage < authPage) {
+            Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-            ) { page ->
-                // A null slide means the final auth options page.
-                val slide = slides.getOrNull(page)
-                val greetingRes = slide?.greetingRes ?: R.string.onboarding_title_ready
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Spacer(modifier = Modifier.weight(0.25f))
-                    MascotView(
-                        mascotResId = slide?.mascotRes ?: R.drawable.oy2_cheer,
-                        size = 175.dp,
-                        backgroundBrush = MascotGlowBrush,
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(id = greetingRes),
-                        style =
-                            MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = OceanicInk,
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
                             ),
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.weight(0.45f))
-                    if (slide != null) {
-                        OnboardingCard(
-                            slide = slide,
-                            pageCount = pageCount,
-                            currentPage = page,
-                            isLastSlide = page == slides.lastIndex,
-                            onNextClick = {
-                                coroutineScope.launch { pagerState.animateScrollToPage(page + 1) }
-                            },
-                        )
-                    } else {
-                        OnboardingAuthOptionsCard(
-                            onSignUpClick = onSignUpClick,
-                            onSignInClick = onSignInClick,
-                            onContinueAsGuestClick = onContinueAsGuestClick,
-                            enabled = !isCompleting,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(20.dp))
-                }
+                        ).padding(horizontal = Spacing.md, vertical = Spacing.smd),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BrandLogoTile()
+                PillButton(
+                    text = stringResource(id = R.string.common_action_skip),
+                    onClick = { goTo(authPage) },
+                )
             }
         }
     }
 }
 
-@Preview(showBackground = true)
-@PreviewScreenSizes
-@PreviewFontScale
+@Composable
+private fun NextButton(
+    isLast: Boolean,
+    onClick: () -> Unit,
+) {
+    PrimaryButton(
+        text =
+            stringResource(
+                if (isLast) R.string.onboarding_action_get_started else R.string.common_action_next,
+            ),
+        onClick = onClick,
+        trailingIcon =
+            if (isLast) {
+                null
+            } else {
+                {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        modifier = Modifier.size(Dimens.iconSm),
+                    )
+                }
+            },
+    )
+}
+
+@ScreenPreviews
 @Composable
 private fun OnboardingScreenPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         OnboardingScreen(
             slides = OnboardingSlides,
             isCompleting = false,
