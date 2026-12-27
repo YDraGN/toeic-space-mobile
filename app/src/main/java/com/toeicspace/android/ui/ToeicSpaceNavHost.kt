@@ -90,7 +90,7 @@ import com.toeicspace.android.feature.vocabulary.navigation.returnToLibrary
 import com.toeicspace.android.feature.vocabulary.navigation.reviewSessionScreen
 import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
 
-private fun NavController.openNotificationTarget(target: NotificationTarget) =
+internal fun NavController.openNotificationTarget(target: NotificationTarget) =
     when (target) {
         NotificationTarget.MyClasses -> navigateToMyClasses()
         is NotificationTarget.ClassDetail -> navigateToMyClassDetail(target.classId)
