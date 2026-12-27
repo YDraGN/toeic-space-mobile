@@ -32,10 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.components.MascotView
-import com.toeicspace.android.core.ui.components.NotebookMarginInset
-import com.toeicspace.android.core.ui.components.NotebookPage
+import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.StarRow
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.theme.AppTextStyles
@@ -57,30 +56,15 @@ import com.toeicspace.android.feature.grammar.domain.KnowledgeTrap
 import com.toeicspace.android.feature.grammar.domain.KnowledgeUnit
 import com.toeicspace.android.feature.grammar.domain.LessonProgress
 import com.toeicspace.android.feature.grammar.domain.UnitScore
-import com.toeicspace.android.feature.grammar.presentation.components.PixelStars
 import com.toeicspace.android.feature.grammar.presentation.components.starsFor
 
-/** A notebook page with a heading kept clear of the rules. */
+/** One card of the lesson. */
 @Composable
 internal fun LessonPage(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    NotebookPage(modifier = modifier.fillMaxWidth(), ruleTop = Spacing.space36) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = NotebookMarginInset,
-                        end = Spacing.md,
-                        top = Spacing.md,
-                        bottom = Spacing.md,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.smd),
-            content = content,
-        )
-    }
+    ToeicCard(modifier = modifier.fillMaxWidth(), itemSpacing = Spacing.smd, content = content)
 }
 
 @Composable
@@ -110,13 +94,13 @@ internal fun GoalsPage(
     LessonPage {
         Text(
             text = title,
-            style = AppTextStyles.Editorial,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         if (goals.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.grammar_label_goals),
-                style = AppTextStyles.HeroTagline,
+                style = AppTextStyles.SectionTitle,
                 color = MaterialTheme.colorScheme.secondary,
             )
             BulletList(goals)
@@ -124,7 +108,7 @@ internal fun GoalsPage(
     }
 }
 
-/** A knowledge unit on its own page; its sub-units follow inside it, a step in. */
+/** A knowledge unit on its own card; its sub-units follow inside it, a step in. */
 @Composable
 internal fun UnitPage(unit: KnowledgeUnit) {
     LessonPage {
@@ -152,7 +136,7 @@ private fun UnitBody(
     )
     Text(
         text = unit.title,
-        style = if (isSubUnit) AppTextStyles.SectionTitle else AppTextStyles.Editorial,
+        style = if (isSubUnit) AppTextStyles.SectionTitle else MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
     )
     if (unit.mainIdea.isNotBlank()) {
@@ -190,7 +174,7 @@ private fun UnitBody(
         SectionLabel(R.string.grammar_label_traps)
         unit.traps.forEach { TrapCard(it) }
     }
-    unit.tip?.let { TipNote(it) }
+    unit.tip?.let { MascotTip(text = stringResource(R.string.grammar_label_tip_text, it)) }
     unit.recall?.let { recall ->
         ToneLabel(
             text = stringResource(R.string.grammar_label_recall, recall.codes.joinToString(", ")),
@@ -295,35 +279,12 @@ private fun TrapCard(trap: KnowledgeTrap) {
     }
 }
 
-/** Oysteic's tip, with the reading mascot. */
-@Composable
-private fun TipNote(tip: String) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        MascotView(mascotResId = R.drawable.oy2_reading, size = Spacing.xxl, isFloating = false)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.grammar_label_tip),
-                style = AppTextStyles.HeroTagline,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            Text(
-                text = tip,
-                style = AppTextStyles.ReadingBody,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
 @Composable
 internal fun SummaryPage(summary: List<String>) {
     LessonPage {
         Text(
             text = stringResource(R.string.grammar_label_summary),
-            style = AppTextStyles.Editorial,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         BulletList(summary)
@@ -379,7 +340,6 @@ internal fun WordCard(
 ) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = QuietFill,
         itemSpacing = Spacing.sm,
     ) {
         Row(
@@ -389,7 +349,7 @@ internal fun WordCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = word.word,
-                    style = AppTextStyles.Editorial,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
@@ -534,7 +494,7 @@ internal fun BlockCard(
     passed: Boolean,
     onClick: () -> Unit,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth(), containerColor = QuietFill, onClick = onClick) {
+    ToeicCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
@@ -581,16 +541,7 @@ internal fun BlockCard(
             }
             Box(contentAlignment = Alignment.Center) {
                 val correct = best?.correct
-                PixelStars(
-                    stars =
-                        if (correct ==
-                            null
-                        ) {
-                            0
-                        } else {
-                            starsFor(correct, best.total, passMark)
-                        },
-                )
+                StarRow(count = correct?.let { starsFor(it, best.total, passMark) } ?: 0)
             }
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),

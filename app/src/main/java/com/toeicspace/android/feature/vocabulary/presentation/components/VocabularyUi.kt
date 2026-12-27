@@ -30,12 +30,13 @@ internal fun VocabularyTopBar(
     title: String,
     onBackClick: () -> Unit,
     compact: Boolean = false,
+    scene: ToeicScene = ToeicScene.WATCHTOWER,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     SceneAppBar(
         title = title,
         onBackClick = onBackClick,
-        scene = ToeicScene.WATCHTOWER,
+        scene = scene,
         compact = compact,
         actions = trailing,
     )

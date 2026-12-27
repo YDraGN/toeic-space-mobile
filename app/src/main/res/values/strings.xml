@@ -624,7 +624,7 @@
     <string name="vocab_title_review_wrong_words">Ôn lại từ sai</string>
     <string name="vocab_title_review_empty">Không còn từ nào cần ôn</string>
     <string name="vocab_body_review_empty">Bạn đã ôn đủ rồi. Quay lại vào ngày mai hoặc học thêm bài mới nhé.</string>
-    <string name="vocab_action_back_to_vocabulary">Về trang từ vựng</string>
+    <string name="vocab_action_back_to_vocabulary">Về Từ vựng</string>
     <string name="vocab_msg_review_offline">Đang ngoại tuyến · Câu trả lời được lưu trên máy và gửi khi có mạng.</string>
     <string name="vocab_label_pick_word">Chọn từ đúng nghĩa</string>
     <string name="vocab_state_option_correct">đáp án đúng</string>
@@ -633,9 +633,7 @@
     <string name="vocab_msg_answer_wrong">Chưa đúng rồi. Đáp án là:</string>
     <string name="vocab_action_next_question">Câu tiếp theo</string>
     <string name="vocab_action_see_result">Xem kết quả</string>
-    <string name="vocab_title_review_result">Kết quả phiên ôn</string>
     <string name="vocab_label_score">%1$d/%2$d</string>
-    <string name="vocab_label_result_counts">Đã nhớ %1$d từ · Cần ôn lại %2$d từ</string>
     <string name="vocab_msg_result_waiting">Kết quả sẽ được lưu khi có mạng trở lại.</string>
     <string name="vocab_action_review_wrong_words">Ôn lại từ sai</string>
     <string name="vocab_title_wrong_words">Từ trả lời sai (%1$d)</string>
@@ -988,7 +986,7 @@
     <string name="grammar_action_continue">Học tiếp</string>
     <string name="grammar_action_start_roadmap">Bắt đầu</string>
     <string name="grammar_label_continue_at">CĐ%1$s · %2$s — %3$s</string>
-    <string name="grammar_label_stage_with_score">CHẶNG %1$s · %2$s</string>
+    <string name="grammar_label_stage_with_score">Chặng %1$d · %2$s</string>
     <string name="grammar_label_joined">%1$s · %2$s</string>
     <string name="grammar_label_start_here">Bắt đầu từ chuyên đề đầu tiên</string>
     <string name="grammar_label_stage">CHẶNG %1$s</string>
@@ -996,7 +994,7 @@
     <string name="grammar_label_topic_code">CĐ%1$s</string>
     <string name="grammar_label_featured">Trọng tâm</string>
     <string name="grammar_label_topic_done">Đã xong</string>
-    <string name="grammar_label_stage_topics">%1$d/%2$d chuyên đề xong</string>
+    <string name="grammar_label_stage_topics">%1$d/%2$d xong</string>
     <string name="grammar_label_stage_locked">Xong %1$d/%2$d chuyên đề để mở</string>
     <string name="grammar_label_stage_guest">Đăng nhập để mở test chặng</string>
     <string name="grammar_label_stage_open">Đã mở · sẵn sàng thử sức</string>
@@ -1811,4 +1809,16 @@
     <string name="exam_action_next">Sau</string>
     <string name="exam_label_out_of_990">trên 990 điểm</string>
     <string name="exam_title_ready">Bạn sẵn sàng chưa?</string>
+    <string name="grammar_title_continue">Học tiếp CĐ%1$s</string>
+    <string name="grammar_action_mistakes_count">Sổ lỗi (%1$d)</string>
+    <string name="grammar_label_topic_score">Đúng %1$d/%2$d câu</string>
+    <string name="grammar_label_topic_finished">Đã xong</string>
+    <string name="grammar_label_topic_next">Đang học · %1$s</string>
+    <string name="grammar_label_topic_new">Chưa học</string>
+    <string name="grammar_label_tip_text">Mẹo: %1$s</string>
+    <string name="grammar_title_mistakes_waiting">%1$d câu đang chờ sửa</string>
+    <string name="grammar_body_mistakes_waiting">Câu sửa đúng sẽ rời khỏi sổ lỗi.</string>
+    <string name="vocab_title_review_finished">Ôn xong %1$d từ!</string>
+    <string name="vocab_label_remembered">đã nhớ</string>
+    <string name="vocab_label_need_review">cần ôn lại</string>
 </resources>

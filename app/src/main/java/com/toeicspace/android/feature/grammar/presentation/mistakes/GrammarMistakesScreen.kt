@@ -33,24 +33,27 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.grammar.domain.MistakeGroup
 import com.toeicspace.android.feature.grammar.domain.MistakeQuestion
 import com.toeicspace.android.feature.grammar.domain.TrapStat
+import com.toeicspace.android.feature.grammar.presentation.components.CodeTile
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarBackground
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarErrorState
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarTopBar
-import com.toeicspace.android.feature.grammar.presentation.components.PixelBadge
 import com.toeicspace.android.feature.grammar.presentation.components.WrongTone
 
 private val ContentMaxWidth = 960.dp
@@ -156,6 +159,9 @@ private fun MistakesList(
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
+        item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+            MistakesHero(count = state.groups.sumOf { it.questions.size })
+        }
         if (state.traps.isNotEmpty()) {
             item(key = "traps", span = { GridItemSpan(maxLineSpan) }) { TrapsCard(state.traps) }
         }
@@ -166,15 +172,36 @@ private fun MistakesList(
 }
 
 @Composable
+private fun MistakesHero(count: Int) {
+    HeroCard(brush = HeroBrushes.Coral, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.grammar_title_mistakes_waiting, count),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(
+                    text = stringResource(R.string.grammar_body_mistakes_waiting),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            MascotView(mascotResId = R.drawable.oy2_focus, size = Dimens.mascotSm)
+        }
+    }
+}
+
+@Composable
 private fun TrapsCard(traps: List<TrapStat>) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = QuietFill,
         itemSpacing = Spacing.sm,
     ) {
         Text(
             text = stringResource(R.string.grammar_label_traps_top),
-            style = AppTextStyles.HeroTagline,
+            style = AppTextStyles.SectionTitle,
             color = PeachTone.content,
         )
         traps.forEach { trap ->
@@ -212,24 +239,14 @@ private fun MistakeGroupCard(
 ) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = QuietFill,
         itemSpacing = Spacing.sm,
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixelBadge(
-                text = group.questions.size.toString(),
-                tone = WrongTone,
-                size = Spacing.space40,
-            )
+            CodeTile(text = group.unitCode, tone = WrongTone)
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = group.unitCode,
-                    style = AppTextStyles.KickerLabel,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
                 Text(
                     text = group.unitTitle,
                     style = AppTextStyles.SectionTitle,

@@ -57,6 +57,7 @@ import com.toeicspace.android.core.ui.components.stageTone
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -195,7 +196,7 @@ internal fun GrammarTopicScreen(
 
 private fun topicKeyOf(topic: Int) = topic.toString().padStart(2, '0')
 
-/** Three pixel tabs; a done part carries a tick. */
+/** The three parts of a lesson; a done part carries a tick. */
 @Composable
 private fun PartTabs(
     selected: LessonPart,
@@ -222,7 +223,7 @@ private fun PartTabs(
                             onClick = { onSelect(part) },
                         ),
                 shape = MaterialTheme.shapes.extraSmall,
-                color = if (isSelected) tone.container else QuietFill,
+                color = if (isSelected) tone.container else CardSurface,
                 border =
                     BorderStroke(
                         Dimens.strokeThin,
@@ -467,7 +468,7 @@ private fun TheoryOutline(
         item {
             Text(
                 text = stringResource(R.string.grammar_label_outline),
-                style = AppTextStyles.HeroTagline,
+                style = AppTextStyles.SectionTitle,
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }

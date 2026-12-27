@@ -33,6 +33,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SkyTone
@@ -137,7 +138,7 @@ private fun Stem(text: String) {
 @Composable
 private fun PickState.tone(): TagTone =
     when (this) {
-        PickState.IDLE -> TagTone(QuietFill, MaterialTheme.colorScheme.onSurface)
+        PickState.IDLE -> TagTone(CardSurface, MaterialTheme.colorScheme.onSurface)
         PickState.SELECTED -> SkyTone
         PickState.CORRECT, PickState.ANSWER -> CorrectTone
         PickState.WRONG -> WrongTone
