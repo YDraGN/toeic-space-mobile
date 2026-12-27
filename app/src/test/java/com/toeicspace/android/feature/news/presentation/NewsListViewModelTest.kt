@@ -10,6 +10,7 @@ import com.toeicspace.android.testing.FakeNewsRepository
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.TestUser
+import com.toeicspace.android.testing.testNewsSummary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -146,6 +147,31 @@ class NewsListViewModelTest {
             runCurrent()
             assertNull(viewModel.uiState.value.error)
             assertEquals(2, viewModel.uiState.value.articles.size)
+        }
+
+    @Test
+    fun `offline, the articles opened before take the place of the list`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            repository.failure = AppError.Network
+            repository.opened = listOf(testNewsSummary("read1"))
+            val viewModel = started()
+
+            var state = viewModel.uiState.value
+            assertEquals(listOf("read1"), state.articles.map { it.slug })
+            assertEquals(AppError.Network, state.refreshError)
+            assertTrue(state.isShowingOpened)
+            assertNull(state.error)
+            viewModel.onLoadMore()
+            runCurrent()
+            assertEquals(listOf(1), repository.requestedPages)
+
+            repository.failure = null
+            viewModel.onRefresh()
+            runCurrent()
+            state = viewModel.uiState.value
+            assertEquals(listOf("a1", "a2"), state.articles.map { it.slug })
+            assertFalse(state.isShowingOpened)
+            assertNull(state.refreshError)
         }
 
     @Test

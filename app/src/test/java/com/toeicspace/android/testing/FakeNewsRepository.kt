@@ -2,6 +2,8 @@ package com.toeicspace.android.testing
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.Loaded
+import com.toeicspace.android.core.common.map
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
 import com.toeicspace.android.feature.news.domain.NewsArticle
 import com.toeicspace.android.feature.news.domain.NewsArticleSummary
@@ -20,6 +22,8 @@ import com.toeicspace.android.feature.news.domain.NewsSentence
 import com.toeicspace.android.feature.news.domain.NewsVocabularyItem
 import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 fun testNewsSummary(slug: String) =
     NewsArticleSummary(
@@ -87,6 +91,10 @@ class FakeNewsRepository(
     var failure: AppError? = null
     var failOnPage: Int? = null
     var article: AppResult<NewsArticle> = AppResult.Success(testNewsArticle("a1"))
+
+    /** Copies on the device: the open article, and the ones the list falls back to. */
+    var savedArticle: NewsArticle? = null
+    var opened: List<NewsArticleSummary> = emptyList()
     var lookup: AppResult<WordLookup> =
         AppResult.Success(
             WordLookup("workers", "worker", "/ˈwɜːkər/", null, "công nhân", null, null, null),
@@ -140,7 +148,20 @@ class FakeNewsRepository(
         )
     }
 
-    override suspend fun getArticle(slug: String): AppResult<NewsArticle> = article
+    override fun getArticle(slug: String): Flow<AppResult<Loaded<NewsArticle>>> =
+        flow {
+            savedArticle?.let { emit(AppResult.Success(Loaded(it, isRefreshing = true))) }
+            val stale = savedArticle?.takeIf { article == AppResult.Failure(AppError.Network) }
+            emit(
+                if (stale != null) {
+                    AppResult.Success(Loaded(stale, staleError = AppError.Network))
+                } else {
+                    article.map { Loaded(it) }
+                },
+            )
+        }
+
+    override suspend fun openedArticles(filter: NewsFilter): List<NewsArticleSummary> = opened
 
     override suspend fun lookupWord(
         text: String,

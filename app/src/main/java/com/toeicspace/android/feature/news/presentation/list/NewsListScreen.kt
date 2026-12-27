@@ -337,7 +337,9 @@ private fun LazyGridScope.newsBody(
 private fun NewsMasthead(state: NewsListUiState) {
     val today = remember { paperDate(LocalDate.now()) }
     val progress =
-        if (state.isSignedIn && state.total > 0 && !state.hasActiveFilter) {
+        if (
+            state.isSignedIn && state.total > 0 && !state.hasActiveFilter && !state.isShowingOpened
+        ) {
             stringResource(R.string.news_label_progress, state.doneCount, state.total)
         } else {
             null
@@ -461,6 +463,7 @@ private fun ListFooter(
                     onClick = onRetry,
                 )
             }
+            state.isShowingOpened -> FooterText(stringResource(R.string.news_label_opened_only))
             state.endReached -> FooterText(stringResource(R.string.news_label_end))
         }
     }

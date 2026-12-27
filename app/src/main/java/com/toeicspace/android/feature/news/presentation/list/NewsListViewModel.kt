@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.toStaleError
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.feature.news.domain.NewsArticleSummary
@@ -50,6 +51,8 @@ data class NewsListUiState(
     /** A later page failed; the loaded articles stay and the footer offers a retry. */
     val loadMoreError: AppError? = null,
     val endReached: Boolean = false,
+    /** The list could not be loaded: [articles] are the ones opened before on this device. */
+    val isShowingOpened: Boolean = false,
 ) {
     val hasActiveFilter: Boolean get() = filter != NewsFilter()
 
@@ -172,6 +175,7 @@ class NewsListViewModel
                         loadMoreError = null,
                         isLoadingMore = false,
                         endReached = false,
+                        isShowingOpened = false,
                     )
                 }
             }
@@ -194,24 +198,46 @@ class NewsListViewModel
                                     error = null,
                                     refreshError = null,
                                     endReached = !page.hasNextPage,
+                                    isShowingOpened = false,
                                 )
                             }
                         }
-                        // A failed refresh keeps the list it already has; only an empty screen shows the error.
-                        is AppResult.Failure ->
-                            _uiState.update {
-                                if (refreshing && it.articles.isNotEmpty()) {
-                                    it.copy(isRefreshing = false, refreshError = result.error)
-                                } else {
-                                    it.copy(
-                                        isLoading = false,
-                                        isRefreshing = false,
-                                        error = result.error,
-                                    )
-                                }
-                            }
+                        is AppResult.Failure -> onFirstPageFailed(result.error, filter, refreshing)
                     }
                 }
+        }
+
+        /**
+         * A failed refresh keeps the list it already has. An empty screen shows the articles
+         * opened before, which can still be read, and the error only when there are none.
+         */
+        private suspend fun onFirstPageFailed(
+            error: AppError,
+            filter: NewsFilter,
+            refreshing: Boolean,
+        ) {
+            if (refreshing && _uiState.value.articles.isNotEmpty()) {
+                _uiState.update { it.copy(isRefreshing = false, refreshError = error) }
+                return
+            }
+            val opened =
+                newsRepository.openedArticles(filter).withProgress(newsRepository.knownProgress())
+            _uiState.update {
+                if (opened.isEmpty()) {
+                    it.copy(isLoading = false, isRefreshing = false, error = error)
+                } else {
+                    it.copy(
+                        articles = opened,
+                        total = opened.size,
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = null,
+                        refreshError = error.toStaleError(),
+                        endReached = true,
+                        isShowingOpened = true,
+                    )
+                }
+            }
         }
 
         private fun loadNextPage() {

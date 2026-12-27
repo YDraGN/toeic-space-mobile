@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,8 +119,9 @@ class NewsDictationViewModel
                         .isSignedIn
                 val progressCall = async { loadProgress(signedIn) }
                 val article =
-                    when (val result = newsRepository.getArticle(slug)) {
-                        is AppResult.Success -> result.data
+                    // The last answer only: the sentences must not change under the learner.
+                    when (val result = newsRepository.getArticle(slug).last()) {
+                        is AppResult.Success -> result.data.data
                         is AppResult.Failure -> {
                             progressCall.cancel()
                             _uiState.update { it.copy(isLoading = false, error = result.error) }

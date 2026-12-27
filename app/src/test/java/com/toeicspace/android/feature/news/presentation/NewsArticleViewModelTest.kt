@@ -20,6 +20,7 @@ import com.toeicspace.android.testing.FakeNewsRepository
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.TestUser
+import com.toeicspace.android.testing.testNewsArticle
 import com.toeicspace.android.testing.testReadingState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -70,6 +71,47 @@ class NewsArticleViewModelTest {
             assertEquals(NewsReadingMode.BILINGUAL, state.mode)
             assertEquals(0, repository.openCount)
             assertEquals(0, repository.mergeCount)
+        }
+
+    @Test
+    fun `an article opened before is readable offline and says so`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            repository.savedArticle = testNewsArticle("a1")
+            repository.article = AppResult.Failure(AppError.Network)
+
+            val state = started().uiState.value
+
+            assertNotNull(state.article)
+            assertEquals(AppError.Network, state.staleError)
+            assertNull(state.error)
+        }
+
+    @Test
+    fun `an unpublished article does not stay on screen from its copy`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            repository.savedArticle = testNewsArticle("a1")
+            val gone = AppError.Server(code = null, status = 404)
+            repository.article = AppResult.Failure(gone)
+
+            val state = started().uiState.value
+
+            assertNull(state.article)
+            assertEquals(gone, state.error)
+        }
+
+    @Test
+    fun `marking a word as known offline is taken back and says why`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started(signedIn = true)
+            repository.stateFailure = AppError.Network
+            viewModel.onWordClick("workers", null)
+
+            viewModel.onToggleKnown("workers")
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertTrue(state.knownWords.isEmpty())
+            assertEquals(true, state.lookup?.knownFailed)
         }
 
     @Test

@@ -173,9 +173,15 @@ private fun WordActions(
             )
         }
     }
-    if (state.save == WordSaveState.FAILED) {
+    val failure =
+        when {
+            state.save == WordSaveState.FAILED -> R.string.news_msg_save_word_failed
+            state.knownFailed -> R.string.news_msg_known_failed
+            else -> null
+        }
+    if (failure != null) {
         Text(
-            text = stringResource(R.string.news_msg_save_word_failed),
+            text = stringResource(failure),
             style = AppTextStyles.Caption,
             color = LocalReaderPaper.current.kicker,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -1,6 +1,8 @@
 package com.toeicspace.android.feature.news.domain
 
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.Loaded
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Bilingual news ("Báo song ngữ"). Reading is open to everyone; the signed-in calls ([openArticle],
@@ -14,8 +16,19 @@ interface NewsRepository {
         pageSize: Int = DEFAULT_PAGE_SIZE,
     ): AppResult<NewsPage>
 
-    /** An unpublished or unknown slug fails with a 404 server error. */
-    suspend fun getArticle(slug: String): AppResult<NewsArticle>
+    /**
+     * Emits the copy saved on this device at once, when there is one, then the server's answer,
+     * and ends. When the server cannot answer it emits the copy again as stale
+     * ([Loaded.staleError]), or fails when there is none. An unpublished or unknown slug fails
+     * with a 404 server error, and its copy is deleted.
+     */
+    fun getArticle(slug: String): Flow<AppResult<Loaded<NewsArticle>>>
+
+    /**
+     * The articles this reader opened on this device that match [filter], last opened first: what
+     * can still be read when the list cannot be loaded.
+     */
+    suspend fun openedArticles(filter: NewsFilter): List<NewsArticleSummary>
 
     suspend fun lookupWord(
         text: String,
