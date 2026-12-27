@@ -109,6 +109,7 @@ dependencies {
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.signalr)
 
     // --- Images ---
     implementation(libs.coil.compose)
