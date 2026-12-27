@@ -1865,4 +1865,11 @@
     <string name="notification_action_view">Xem thông báo</string>
     <string name="notification_action_snooze">Nhắc lại sau 10 phút</string>
     <string name="notification_label_just_now">ToeicSpace · Bây giờ</string>
+    <string name="vocab_title_recall">Tự nhớ</string>
+    <string name="vocab_label_type_word">Gõ từ tiếng Anh</string>
+    <string name="vocab_msg_recall_wrong">Chưa đúng, bạn sửa lại thử nhé</string>
+    <string name="vocab_msg_recall_tip">Nhìn nghĩa rồi gõ từ bạn nhớ. Từ nào cần gợi ý sẽ quay lại một lần nữa.</string>
+    <string name="vocab_action_recall_listen">Nghe từ</string>
+    <string name="vocab_action_recall_hint">Gợi ý chữ</string>
+    <string name="vocab_action_recall_reveal">Đáp án</string>
 </resources>

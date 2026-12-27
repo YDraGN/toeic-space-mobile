@@ -63,6 +63,7 @@ data class ReviewDueActions(
     val onSignInClick: () -> Unit,
     val onSignUpClick: () -> Unit,
     val onRetry: () -> Unit,
+    val onStartRecall: () -> Unit = {},
 )
 
 /**
@@ -77,6 +78,7 @@ fun ReviewDueCard(
     onSignInClick: () -> Unit,
     onSignUpClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onStartRecall: () -> Unit = {},
     viewModel: ReviewSummaryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,7 +89,14 @@ fun ReviewDueCard(
     }
     ReviewDueContent(
         state = state,
-        actions = ReviewDueActions(onStartReview, onSignInClick, onSignUpClick, viewModel::onRetry),
+        actions =
+            ReviewDueActions(
+                onStartReview = onStartReview,
+                onSignInClick = onSignInClick,
+                onSignUpClick = onSignUpClick,
+                onRetry = viewModel::onRetry,
+                onStartRecall = onStartRecall,
+            ),
         wide = windowWidth == WindowWidth.MEDIUM,
         modifier = modifier,
     )
@@ -355,6 +364,11 @@ private fun ReviewButtons(
                     )
                 },
                 modifier = buttonModifier.testTag(TestTags.VOCAB_REVIEW_START),
+            )
+            HeroOutlineButton(
+                text = stringResource(R.string.vocab_title_recall),
+                onClick = actions.onStartRecall,
+                modifier = buttonModifier,
             )
         }
         if (summary.mistakes > 0) {

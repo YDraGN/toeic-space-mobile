@@ -54,6 +54,7 @@ fun NavGraphBuilder.mainScreen(
     onNavigateToTeacherApplication: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
+    onNavigateToRecall: () -> Unit = {},
     // --- Dictation (DICTATION) ---
     onNavigateToDictation: () -> Unit = {},
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
@@ -77,6 +78,7 @@ fun NavGraphBuilder.mainScreen(
             exam = exam,
             onNavigateToVocabularySet = onNavigateToVocabularySet,
             onNavigateToReview = onNavigateToReview,
+            onNavigateToRecall = onNavigateToRecall,
             onNavigateToDictation = onNavigateToDictation,
             onNavigateToDictationStage = onNavigateToDictationStage,
             onNavigateToGrammar = onNavigateToGrammar,

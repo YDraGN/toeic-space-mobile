@@ -5,6 +5,7 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.model.AuthUser
 import com.toeicspace.android.core.model.UserRole
+import com.toeicspace.android.feature.vocabulary.domain.RecallWord
 import com.toeicspace.android.feature.vocabulary.domain.ReviewGrade
 import com.toeicspace.android.feature.vocabulary.domain.ReviewResult
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
@@ -59,6 +60,57 @@ class ReviewSessionViewModelTest {
             repository = repository,
             networkMonitor = network,
         )
+
+    private fun recallViewModel() =
+        ReviewSessionViewModel(
+            savedStateHandle =
+                SavedStateHandle(mapOf(ReviewSessionDestination.ARG_IS_RECALL to true)),
+            repository = repository,
+            networkMonitor = network,
+        )
+
+    private val ReviewSessionViewModel.letters: String
+        get() = RecallWord(uiState.value.questionWord!!.headword).letters
+
+    @Test
+    fun `typing the whole word from memory is Good`() {
+        val viewModel = recallViewModel()
+
+        viewModel.onRecallType(viewModel.letters.dropLast(1))
+        assertNull(viewModel.uiState.value.feedback)
+        viewModel.onRecallType(viewModel.letters)
+
+        assertTrue(
+            viewModel.uiState.value.feedback
+                ?.isCorrect == true,
+        )
+        assertEquals(listOf("w1" to ReviewGrade.GOOD), repository.answers)
+        viewModel.onContinue()
+        assertEquals("", viewModel.uiState.value.recall.typed)
+    }
+
+    @Test
+    fun `a word found after a wrong try or a hint is Hard, a revealed one Forget`() {
+        val viewModel = recallViewModel()
+
+        viewModel.onRecallType("z".repeat(viewModel.letters.length))
+        assertTrue(viewModel.uiState.value.recall.isWrong)
+        assertNull(viewModel.uiState.value.feedback)
+        viewModel.onRecallType(viewModel.letters)
+        viewModel.onContinue()
+        viewModel.onRecallHint()
+        assertEquals(viewModel.letters.take(1), viewModel.uiState.value.recall.typed)
+        viewModel.onRecallReveal()
+
+        assertFalse(
+            viewModel.uiState.value.feedback!!
+                .isCorrect,
+        )
+        assertEquals(
+            listOf("w1" to ReviewGrade.HARD, "w2" to ReviewGrade.FORGET),
+            repository.answers,
+        )
+    }
 
     @Test
     fun `the first question of the session is shown`() {
