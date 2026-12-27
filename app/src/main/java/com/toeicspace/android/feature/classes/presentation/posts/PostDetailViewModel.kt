@@ -7,9 +7,13 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
+import com.toeicspace.android.feature.classes.domain.ClassFeedUpdates
 import com.toeicspace.android.feature.classes.domain.ClassPost
 import com.toeicspace.android.feature.classes.domain.ClassPostRepository
+import com.toeicspace.android.feature.classes.domain.FeedEvent
+import com.toeicspace.android.feature.classes.domain.FeedSignal
 import com.toeicspace.android.feature.classes.domain.PostLimits
+import com.toeicspace.android.feature.classes.domain.PostPage
 import com.toeicspace.android.feature.classes.domain.PostReply
 import com.toeicspace.android.feature.classes.domain.after
 import com.toeicspace.android.feature.classes.navigation.PostDetailDestination
@@ -84,6 +88,7 @@ class PostDetailViewModel
     constructor(
         private val savedStateHandle: SavedStateHandle,
         private val repository: ClassPostRepository,
+        private val updates: ClassFeedUpdates,
         sessionRepository: SessionRepository,
     ) : ViewModel() {
         private val classId: String =
@@ -102,6 +107,12 @@ class PostDetailViewModel
         private var loadJob: Job? = null
         private var repliesJob: Job? = null
         private var isHeartInFlight = false
+
+        /** Counts what loading did to the replies, so a quiet reread knows when it is outdated. */
+        private var repliesVersion = 0
+
+        /** Deleted here: the page is closing and must not say that the post is missing. */
+        private var isClosing = false
 
         init {
             viewModelScope.launch {
@@ -130,6 +141,9 @@ class PostDetailViewModel
             _uiState.update { it.copy(isLoading = it.post == null, error = null) }
             load()
         }
+
+        /** Runs for as long as the page is on screen. */
+        suspend fun followUpdates() = updates.watch(classId).inBursts().collect(::onSignals)
 
         fun onMessageShown() = _uiState.update { it.copy(message = null) }
 
@@ -251,9 +265,110 @@ class PostDetailViewModel
                                 replies = current.replies?.filterNot { it.id == removal.replyId },
                             )
                         }
+                        repliesVersion++
                         repository.getPost(classId, postId)
                     }
-                    else -> _events.send(PostDetailEvent.Close)
+                    else -> {
+                        isClosing = true
+                        _events.send(PostDetailEvent.Close)
+                    }
+                }
+            }
+        }
+
+        // endregion
+
+        // region Live updates
+
+        private suspend fun onSignals(signals: Set<FeedSignal>) {
+            val events =
+                signals
+                    .filterIsInstance<FeedSignal.Changed>()
+                    .filter { it.postId.equals(postId, ignoreCase = true) }
+                    .map { it.event }
+            val isStale = FeedSignal.Joined in signals || FeedSignal.Denied in signals
+            if (!isStale && events.isEmpty()) return
+            // Being deleted here, or already gone.
+            if (isClosing || _uiState.value.removal == PostRemoval.Post && isRemovingNow) return
+            loadJob?.join()
+            if (_uiState.value.post == null) {
+                if (isStale) load()
+                return
+            }
+            // An edited reply changes nothing on the post itself.
+            if (isStale || events.any { it != FeedEvent.REPLY_UPDATED }) {
+                if (!rereadPost()) return
+            }
+            when {
+                isStale ||
+                    FeedEvent.REPLY_UPDATED in events ||
+                    FeedEvent.REPLY_DELETED in events -> rereadReplies(onlyNew = false)
+                FeedEvent.REPLY_CREATED in events -> rereadReplies(onlyNew = true)
+            }
+        }
+
+        private val isRemovingNow: Boolean get() = _uiState.value.isRemoving
+
+        /** False when the post, or the class, is closed to this user now. */
+        private suspend fun rereadPost(): Boolean {
+            // The new post itself arrives through the repository's changes.
+            val result = repository.getPost(classId, postId)
+            val error = (result as? AppResult.Failure)?.error
+            when {
+                error == null -> _uiState.update { it.copy(error = null) }
+                error.isAccessLost ->
+                    _uiState.update {
+                        it.copy(post = it.post.takeUnless { error.isPostGone }, error = error)
+                    }
+            }
+            return error?.isAccessLost != true
+        }
+
+        /** Keeps the loaded pages; a failure is left to the next event or pull to refresh. */
+        private suspend fun rereadReplies(onlyNew: Boolean) {
+            while (true) {
+                repliesJob?.join()
+                val state = _uiState.value
+                val known = state.replies ?: return
+                // New ones come after the pages that were not asked for yet.
+                if (onlyNew && state.hasMoreReplies) return
+                val version = repliesVersion
+                val result =
+                    if (onlyNew) {
+                        readNewReplies(known)
+                    } else {
+                        rereadPages(known, state.hasMoreReplies, PostReply::id) { page ->
+                            repository.getReplies(classId, postId, page)
+                        }
+                    }
+                if (version != repliesVersion) continue
+                if (result is AppResult.Success) {
+                    paging.reset()
+                    _uiState.update {
+                        it.copy(
+                            replies = result.data.items,
+                            hasMoreReplies = result.data.hasMore,
+                            repliesError = null,
+                        )
+                    }
+                }
+                return
+            }
+        }
+
+        private suspend fun readNewReplies(known: List<PostReply>): AppResult<PostPage<PostReply>> {
+            var page = known.size / ClassPostRepository.PAGE_SIZE + 1
+            var replies = known
+            while (true) {
+                when (val result = repository.getReplies(classId, postId, page)) {
+                    is AppResult.Failure -> return result
+                    is AppResult.Success -> {
+                        replies = (replies + result.data.items).distinctBy { it.id }
+                        if (!result.data.hasMore) {
+                            return AppResult.Success(PostPage(replies, hasMore = false))
+                        }
+                        page++
+                    }
                 }
             }
         }
@@ -266,8 +381,13 @@ class PostDetailViewModel
         private fun updateReply(
             replyId: String,
             change: (PostReply) -> PostReply,
-        ) = _uiState.update { state ->
-            state.copy(replies = state.replies?.map { if (it.id == replyId) change(it) else it })
+        ) {
+            repliesVersion++
+            _uiState.update { state ->
+                state.copy(
+                    replies = state.replies?.map { if (it.id == replyId) change(it) else it },
+                )
+            }
         }
 
         private fun load() {
@@ -335,6 +455,7 @@ class PostDetailViewModel
                     val known = if (startOver) emptyList() else _uiState.value.replies.orEmpty()
                     val merged = (known + result.data.items).distinctBy { it.id }
                     paging.onLoaded(page, broughtNew = merged.size > known.size)
+                    repliesVersion++
                     _uiState.update {
                         it.copy(replies = merged, hasMoreReplies = result.data.hasMore)
                     }

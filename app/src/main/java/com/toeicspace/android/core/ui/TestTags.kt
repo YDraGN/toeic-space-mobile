@@ -72,6 +72,7 @@ object TestTags {
     const val MATERIAL_CARD = "material_card"
     const val RESULT_CARD = "result_card"
     const val POST_WRITE = "post_write"
+    const val POST_SHOW_NEW = "post_show_new"
     const val POST_REPLY_FIELD = "post_reply_field"
     const val POST_CONTENT_FIELD = "post_content_field"
     const val NOTIFICATION_CARD = "notification_card"

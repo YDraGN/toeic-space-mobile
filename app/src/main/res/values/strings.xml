@@ -1545,6 +1545,9 @@
     <string name="post_label_pinned">Đã ghim</string>
     <string name="post_label_edited">%1$s · đã chỉnh sửa</string>
     <string name="post_label_unknown_author">Thành viên lớp</string>
+    <plurals name="post_action_show_new">
+        <item quantity="other">Có %1$d bài mới</item>
+    </plurals>
     <string name="post_label_loading">Đang tải bảng tin…</string>
     <string name="post_label_loading_post">Đang tải bài đăng…</string>
     <string name="post_label_due">Hạn nộp: %1$s</string>

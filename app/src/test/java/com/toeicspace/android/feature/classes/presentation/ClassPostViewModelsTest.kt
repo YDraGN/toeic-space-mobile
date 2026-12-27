@@ -11,6 +11,7 @@ import com.toeicspace.android.feature.classes.presentation.posts.PostDetailViewM
 import com.toeicspace.android.feature.classes.presentation.posts.PostEditorViewModel
 import com.toeicspace.android.feature.classes.presentation.posts.PostMessage
 import com.toeicspace.android.feature.classes.presentation.posts.PostRemoval
+import com.toeicspace.android.testing.FakeClassFeedUpdates
 import com.toeicspace.android.testing.FakeClassPostRepository
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.MainDispatcherRule
@@ -37,12 +38,13 @@ class ClassPostViewModelsTest {
     private fun handle(postId: String? = null) =
         SavedStateHandle(mapOf("classId" to "c1", "postId" to postId))
 
-    private fun feed() = ClassPostsViewModel(handle(), repository)
+    private fun feed() = ClassPostsViewModel(handle(), repository, FakeClassFeedUpdates())
 
     private fun detail(userId: String = "u1") =
         PostDetailViewModel(
             handle("p1"),
             repository,
+            FakeClassFeedUpdates(),
             FakeSessionRepository(user = TestUser.copy(id = userId)),
         )
 
