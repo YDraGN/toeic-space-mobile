@@ -18,6 +18,7 @@ import com.toeicspace.android.feature.news.domain.NewsReadingState
 import com.toeicspace.android.feature.news.domain.NewsRepository
 import com.toeicspace.android.feature.news.domain.NewsSentence
 import com.toeicspace.android.feature.news.domain.NewsVocabularyItem
+import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
 
 fun testNewsSummary(slug: String) =
@@ -110,6 +111,8 @@ class FakeNewsRepository(
     var guestDictation: Map<String, NewsDictationRecord> = emptyMap()
     var saveDictationResult: AppResult<NewsReadingState> = AppResult.Success(testReadingState("a1"))
     val savedDictations = mutableListOf<Pair<Map<String, NewsDictationRecord>, Boolean>>()
+    val savedKnownWords = mutableListOf<Set<String>>()
+    var stateFailure: AppError? = null
     var openCount = 0
     var completeCount = 0
     var mergeCount = 0
@@ -161,7 +164,10 @@ class FakeNewsRepository(
         slug: String,
         readingSeconds: Int?,
         settings: NewsReaderSettings?,
+        knownWords: Set<String>?,
     ): AppResult<NewsReadingState> {
+        stateFailure?.let { return AppResult.Failure(it) }
+        knownWords?.let { savedKnownWords += it }
         stateUpdates += readingSeconds to settings
         return AppResult.Success(
             testReadingState(slug, readingSeconds = readingSeconds ?: 0, settings = settings),
@@ -218,6 +224,16 @@ class FakeNewsRepository(
     override suspend fun localReaderMode(): LocalReaderMode? = localMode
 
     override suspend fun setLocalReaderMode(mode: NewsReadingMode) {
-        localMode = LocalReaderMode(mode, updatedAtMillis = 1)
+        localMode =
+            LocalReaderMode(mode, updatedAtMillis = 1, look = localMode?.look ?: ReaderLook())
+    }
+
+    override suspend fun setLocalReaderLook(look: ReaderLook) {
+        localMode =
+            LocalReaderMode(
+                mode = localMode?.mode ?: NewsReadingMode.BILINGUAL,
+                updatedAtMillis = 1,
+                look = look,
+            )
     }
 }

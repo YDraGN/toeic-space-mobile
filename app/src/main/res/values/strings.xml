@@ -1161,10 +1161,6 @@
     <string name="grammar_cd_locked">Đã khoá</string>
 
     <!-- News reader (G-1) -->
-    <string name="news_title_list">Đọc báo song ngữ</string>
-    <string name="news_label_kicker">BÁO TUYỂN CHỌN</string>
-    <string name="news_list_heading">Đọc theo chặng TOEIC</string>
-    <string name="news_list_subtitle">%1$d chặng theo điểm TOEIC, %2$d chủ đề gần với đề thi</string>
     <string name="news_label_progress">%1$d/%2$d bài đã đọc</string>
     <string name="news_search_hint">Tìm theo tiêu đề hoặc nguồn báo</string>
     <string name="news_cd_clear_search">Xoá nội dung tìm kiếm</string>
@@ -1247,7 +1243,6 @@
     <string name="news_lookup_no_meaning">Chưa có nghĩa cho từ này.</string>
     <string name="news_lookup_error">Chưa tra được từ này.</string>
     <string name="news_lookup_example">Ví dụ</string>
-    <string name="news_lookup_from_article">Nghĩa trong bài</string>
     <string name="news_cd_speak">Nghe phát âm từ %1$s</string>
     <string name="news_pos_noun">danh từ</string>
     <string name="news_pos_verb">động từ</string>
@@ -1821,4 +1816,25 @@
     <string name="vocab_title_review_finished">Ôn xong %1$d từ!</string>
     <string name="vocab_label_remembered">đã nhớ</string>
     <string name="vocab_label_need_review">cần ôn lại</string>
+    <string name="news_title_style">Kiểu báo</string>
+    <string name="news_label_language">Ngôn ngữ</string>
+    <string name="news_label_background">Nền</string>
+    <string name="news_background_light">Sáng</string>
+    <string name="news_background_dark">Tối</string>
+    <string name="news_label_font_size">Cỡ chữ</string>
+    <string name="news_cd_font_smaller">Chữ nhỏ hơn</string>
+    <string name="news_cd_font_larger">Chữ lớn hơn</string>
+    <string name="news_label_percent">%1$d%%</string>
+    <string name="news_style_classic">Cổ điển</string>
+    <string name="news_style_modern">Hiện đại</string>
+    <string name="news_action_save_word">Lưu vào sổ từ</string>
+    <string name="news_action_word_saved">Đã lưu vào sổ từ</string>
+    <string name="news_action_word_saving">Đang lưu…</string>
+    <string name="news_action_known">Đã biết</string>
+    <string name="news_msg_save_word_failed">Chưa lưu được từ. Bạn thử lại nhé.</string>
+    <string name="news_action_listen">Nghe bài</string>
+    <string name="news_action_listen_stop">Dừng nghe</string>
+    <string name="news_action_words">Từ trong bài</string>
+    <string name="news_vocab_empty">Bài này chưa có danh sách từ.</string>
+    <string name="common_action_close">Đóng</string>
 </resources>

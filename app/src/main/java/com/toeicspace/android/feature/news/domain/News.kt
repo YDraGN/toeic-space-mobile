@@ -142,7 +142,8 @@ enum class NewsReadingMode(
 
 /**
  * Learner-wide reader settings stored on the server. The web writes all of them and `PUT state`
- * replaces the whole object, so the app sends back what it received and changes only [mode].
+ * replaces the whole object, so the app sends back what it received and changes only [mode], [dark]
+ * and [fontSize].
  */
 data class NewsReaderSettings(
     val palette: String? = null,
@@ -168,12 +169,42 @@ data class NewsReadingState(
     val settingsUpdatedAt: Instant?,
     /** Dictation progress by sentence id. */
     val dictation: Map<String, NewsDictationRecord> = emptyMap(),
+    /** Words of the article's list the learner marked as known. */
+    val knownWords: Set<String> = emptySet(),
 )
 
-/** The reader mode remembered on this device and when it was chosen. */
+/** How an article is laid out: like a printed paper, or like the rest of the app. */
+enum class ReaderStyle { CLASSIC, MODERN }
+
+/**
+ * How the news reader looks. [isDark] is null until the learner picks one: the reader then follows
+ * the app. The style stays on this device; the web has no such setting.
+ */
+data class ReaderLook(
+    val style: ReaderStyle = ReaderStyle.CLASSIC,
+    val isDark: Boolean? = null,
+    val fontSize: Int = DEFAULT_FONT_SIZE,
+) {
+    val fontPercent: Int get() = fontSize * FULL_PERCENT / DEFAULT_FONT_SIZE
+
+    fun resized(step: Int): ReaderLook =
+        copy(fontSize = (fontSize + step).coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE))
+
+    companion object {
+        const val DEFAULT_FONT_SIZE = 17
+
+        /** The server takes 15 to 26. */
+        const val MIN_FONT_SIZE = 15
+        const val MAX_FONT_SIZE = 26
+        private const val FULL_PERCENT = 100
+    }
+}
+
+/** The reader mode and look remembered on this device and when they were last chosen. */
 data class LocalReaderMode(
     val mode: NewsReadingMode,
     val updatedAtMillis: Long,
+    val look: ReaderLook = ReaderLook(),
 )
 
 /** What a guest read on this device, merged into the account after sign-in. */

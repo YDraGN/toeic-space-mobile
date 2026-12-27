@@ -123,6 +123,7 @@ data class NewsReadingStateDto(
     val settings: NewsReaderSettingsDto? = null,
     val settingsUpdatedAt: String? = null,
     val dictation: Map<String, NewsDictationEntryDto> = emptyMap(),
+    val knownWords: List<String> = emptyList(),
 )
 
 @Serializable
@@ -175,6 +176,7 @@ data class UpdateReadingStateRequestDto(
     val settings: NewsReaderSettingsDto? = null,
     val dictation: Map<String, NewsDictationEntryInputDto>? = null,
     val resetDictation: Boolean? = null,
+    val knownWords: List<String>? = null,
 )
 
 @Serializable
@@ -342,6 +344,7 @@ internal fun NewsReadingStateDto.toDomain() =
         settings = settings?.toDomain(),
         settingsUpdatedAt = settingsUpdatedAt.toInstantOrNull(),
         dictation = dictation.mapValues { (_, entry) -> entry.toDomain() },
+        knownWords = knownWords.toSet(),
     )
 
 internal fun NewsDictationResultDto.toDomain() =

@@ -19,7 +19,11 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -153,7 +157,8 @@ internal fun newsCoverIndex(seed: String): Int =
 
 /**
  * 16:9 article cover. A gradient with a pearl sits underneath, so an article without a cover (or
- * one that fails to load) still has one and nothing jumps while the image loads.
+ * one that fails to load) still has one and nothing jumps while the image loads. [isPrinted] takes
+ * the colour out, for the classic paper.
  */
 @Composable
 internal fun NewsCover(
@@ -163,18 +168,24 @@ internal fun NewsCover(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.small,
     contentDescription: String? = stringResource(R.string.news_cd_cover, title),
+    ratio: Float = COVER_RATIO,
+    isPrinted: Boolean = false,
 ) {
+    val filter = if (isPrinted) PrintedFilter else null
     Box(
         modifier =
             modifier
-                .aspectRatio(COVER_RATIO)
+                .aspectRatio(ratio)
                 .clip(shape)
-                .background(CourseCoverBrushes[newsCoverIndex(seed)]),
+                .background(
+                    if (isPrinted) PrintedBrush else CourseCoverBrushes[newsCoverIndex(seed)],
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             painter = painterResource(R.drawable.ic_glowing_pearl),
             contentDescription = null,
+            colorFilter = filter,
             modifier = Modifier.fillMaxSize(PEARL_FRACTION),
         )
         if (imageUrl != null) {
@@ -182,11 +193,16 @@ internal fun NewsCover(
                 model = imageUrl,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
+                colorFilter = filter,
                 modifier = Modifier.fillMaxSize(),
             )
         }
     }
 }
+
+/** Newsprint has no colour. */
+private val PrintedFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+private val PrintedBrush = SolidColor(Color.Gray)
 
 private const val COVER_RATIO = 16f / 9f
 private const val PEARL_FRACTION = 0.4f

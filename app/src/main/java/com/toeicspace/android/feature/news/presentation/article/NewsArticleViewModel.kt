@@ -14,8 +14,14 @@ import com.toeicspace.android.feature.news.domain.NewsReadingMode
 import com.toeicspace.android.feature.news.domain.NewsReadingState
 import com.toeicspace.android.feature.news.domain.NewsRepository
 import com.toeicspace.android.feature.news.domain.NewsVocabularyItem
+import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
 import com.toeicspace.android.feature.news.navigation.NewsArticleDestination
+import com.toeicspace.android.feature.vocabulary.domain.LibraryLimits
+import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
+import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
+import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
+import com.toeicspace.android.feature.vocabulary.domain.WordDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,6 +37,7 @@ import javax.inject.Inject
 
 /** The reading clock is saved this often while reading, and again when the reader leaves. */
 internal const val READING_SYNC_EVERY_SECONDS = 30
+private const val CODE_WORD_EXISTS = "CUSTOM_WORD_EXISTS"
 private const val TICK_MILLIS = 1_000L
 
 /** The bottom sheet of a tapped word. */
@@ -42,13 +49,20 @@ data class WordLookupUiState(
     /** The article's prepared entry for this word, shown when the lookup has nothing better. */
     val vocabulary: NewsVocabularyItem? = null,
     val error: AppError? = null,
+    val save: WordSaveState = WordSaveState.IDLE,
 )
+
+/** Putting the looked-up word into the learner's word book. */
+enum class WordSaveState { IDLE, SAVING, SAVED, FAILED }
 
 data class NewsArticleUiState(
     val article: NewsArticle? = null,
     val isLoading: Boolean = true,
     val error: AppError? = null,
     val mode: NewsReadingMode = NewsReadingMode.BILINGUAL,
+    val look: ReaderLook = ReaderLook(),
+    /** Words of the article's list the learner marked as known; they lose their underline. */
+    val knownWords: Set<String> = emptySet(),
     val isSignedIn: Boolean = false,
     val done: Boolean = false,
     val readingSeconds: Int = 0,
@@ -64,6 +78,7 @@ class NewsArticleViewModel
         savedStateHandle: SavedStateHandle,
         private val newsRepository: NewsRepository,
         private val sessionRepository: SessionRepository,
+        private val libraryRepository: LibraryRepository,
         @param:ApplicationScope private val applicationScope: CoroutineScope,
     ) : ViewModel() {
         private val slug: String = checkNotNull(savedStateHandle[NewsArticleDestination.ARG_SLUG])
@@ -87,7 +102,11 @@ class NewsArticleViewModel
                         .first()
                 val localMode = newsRepository.localReaderMode()
                 _uiState.update {
-                    it.copy(isSignedIn = session.isSignedIn, mode = localMode?.mode ?: it.mode)
+                    it.copy(
+                        isSignedIn = session.isSignedIn,
+                        mode = localMode?.mode ?: it.mode,
+                        look = localMode?.look ?: it.look,
+                    )
                 }
                 if (session.isSignedIn) {
                     launch { openOnServer(localModeAt = localMode?.updatedAtMillis ?: 0) }
@@ -113,17 +132,101 @@ class NewsArticleViewModel
             _uiState.update { it.copy(mode = mode) }
             viewModelScope.launch {
                 newsRepository.setLocalReaderMode(mode)
-                val apiName = mode.apiName ?: return@launch
-                if (!_uiState.value.isSignedIn) return@launch
-                val settings = (serverSettings ?: NewsReaderSettings()).copy(mode = apiName)
+                // Vietnamese only exists in the app; the server keeps the last mode it knows.
+                mode.apiName?.let { apiName -> saveSettings { copy(mode = apiName) } }
+            }
+        }
+
+        fun onLookChange(look: ReaderLook) {
+            val previous = _uiState.value.look
+            if (previous == look) return
+            _uiState.update { it.copy(look = look) }
+            viewModelScope.launch {
+                newsRepository.setLocalReaderLook(look)
+                if (previous.copy(style = look.style) != look) {
+                    saveSettings {
+                        copy(dark = look.isDark ?: dark, fontSize = look.fontSize)
+                    }
+                }
+            }
+        }
+
+        private suspend fun saveSettings(change: NewsReaderSettings.() -> NewsReaderSettings) {
+            if (!_uiState.value.isSignedIn) return
+            val settings = (serverSettings ?: NewsReaderSettings()).change()
+            // Kept before the call, so two quick changes do not undo each other.
+            serverSettings = settings
+            val result =
+                newsRepository.updateReadingState(slug, readingSeconds = null, settings = settings)
+            if (result is AppResult.Success && serverSettings == settings) {
+                serverSettings = result.data.settings ?: settings
+            }
+        }
+
+        /** Marks a word of the article's list as known, or takes the mark back. */
+        fun onToggleKnown(word: String) {
+            if (!_uiState.value.isSignedIn) return
+            val before = _uiState.value.knownWords
+            val known = if (word in before) before - word else before + word
+            _uiState.update { it.copy(knownWords = known) }
+            viewModelScope.launch {
                 val result =
                     newsRepository.updateReadingState(
                         slug,
                         readingSeconds = null,
-                        settings = settings,
+                        settings = null,
+                        knownWords = known,
                     )
-                if (result is AppResult.Success) serverSettings = result.data.settings ?: settings
+                if (result is AppResult.Failure) {
+                    _uiState.update { it.copy(knownWords = before) }
+                }
             }
+        }
+
+        /** Saves the looked-up word: a roadmap word by its id, any other as a private word. */
+        fun onSaveWord() {
+            val lookup = _uiState.value.lookup ?: return
+            if (lookup.save == WordSaveState.SAVING || lookup.save == WordSaveState.SAVED) return
+            updateLookup(lookup.word) { it.copy(save = WordSaveState.SAVING) }
+            viewModelScope.launch {
+                val found = (libraryRepository.lookup(lookup.word) as? AppResult.Success)?.data
+                val officialId = found?.officialWordId
+                val result =
+                    when {
+                        found?.isAlreadySaved == true -> null
+                        officialId != null -> libraryRepository.saveWord(officialId)
+                        else -> libraryRepository.addCustomWord(lookup.toDraft(found))
+                    }
+                val exists =
+                    ((result as? AppResult.Failure)?.error as? AppError.Server)?.code ==
+                        CODE_WORD_EXISTS
+                val isSaved = result !is AppResult.Failure || exists
+                updateLookup(lookup.word) {
+                    it.copy(save = if (isSaved) WordSaveState.SAVED else WordSaveState.FAILED)
+                }
+            }
+        }
+
+        private fun WordLookupUiState.toDraft(found: LibraryLookup?) =
+            WordDraft(
+                headword = (found?.headword ?: result?.headword ?: word),
+                phonetic = found?.phonetic ?: result?.phonetic ?: vocabulary?.ipa,
+                partOfSpeech = found?.partOfSpeech ?: PartOfSpeech.OTHER,
+                meaningVi =
+                    (found?.meaningVi ?: result?.meaningVi ?: vocabulary?.meaning)
+                        .orEmpty()
+                        .take(LibraryLimits.MEANING),
+                definitionEn = found?.definitionEn ?: result?.definitionEn,
+                example = (context ?: found?.example)?.take(LibraryLimits.EXAMPLE),
+                exampleVi = found?.exampleVi.takeIf { context == null },
+                folderId = null,
+            )
+
+        private fun updateLookup(
+            word: String,
+            change: (WordLookupUiState) -> WordLookupUiState,
+        ) = _uiState.update { state ->
+            state.copy(lookup = state.lookup?.let { if (it.word == word) change(it) else it })
         }
 
         /** The reader is on screen: the clock runs. */
@@ -285,15 +388,21 @@ class NewsArticleViewModel
             serverSettings = state.settings
             syncedSeconds = maxOf(syncedSeconds, state.readingSeconds)
             // The newer choice wins: the web's mode when it was set after this device's.
-            val serverMode =
-                NewsReadingMode
-                    .fromApi(state.settings?.mode)
-                    ?.takeIf { (state.settingsUpdatedAt?.toEpochMilli() ?: 0) > localModeAt }
+            val newer =
+                state.settings?.takeIf {
+                    (state.settingsUpdatedAt?.toEpochMilli() ?: 0) > localModeAt
+                }
             _uiState.update {
                 it.copy(
                     done = it.done || state.done,
                     readingSeconds = maxOf(it.readingSeconds, state.readingSeconds),
-                    mode = serverMode ?: it.mode,
+                    mode = NewsReadingMode.fromApi(newer?.mode) ?: it.mode,
+                    look =
+                        it.look.copy(
+                            isDark = newer?.dark ?: it.look.isDark,
+                            fontSize = newer?.fontSize ?: it.look.fontSize,
+                        ),
+                    knownWords = state.knownWords,
                 )
             }
         }

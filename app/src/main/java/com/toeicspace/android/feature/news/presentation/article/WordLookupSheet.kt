@@ -6,61 +6,64 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
-import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.ErrorState
-import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.LilacTone
-import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.LocalReaderPaper
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.feature.news.presentation.components.NewsTag
-import com.toeicspace.android.feature.news.presentation.components.PreviewNewsArticle
-import com.toeicspace.android.feature.news.presentation.components.PreviewWordLookup
+import com.toeicspace.android.feature.news.presentation.components.PaperButton
+import com.toeicspace.android.feature.news.presentation.components.PaperSheet
 import com.toeicspace.android.feature.news.presentation.components.labelRes
+import com.toeicspace.android.feature.news.presentation.components.paperHeadline
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** What the learner can do with the word on the sheet. */
+internal data class WordLookupActions(
+    val onSpeak: (String) -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onToggleKnown: (String) -> Unit = {},
+    val onSignInClick: () -> Unit = {},
+    val onDismiss: () -> Unit = {},
+)
+
 @Composable
 internal fun WordLookupSheet(
     state: WordLookupUiState,
     canSpeak: Boolean,
-    onSpeak: (String) -> Unit,
-    onRetry: () -> Unit,
-    onDismiss: () -> Unit,
+    isSignedIn: Boolean,
+    isKnown: Boolean,
+    actions: WordLookupActions,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+    PaperSheet(
+        onDismiss = actions.onDismiss,
         modifier = Modifier.testTag(TestTags.NEWS_WORD_SHEET),
     ) {
-        WordLookupContent(
-            state = state,
-            canSpeak = canSpeak,
-            onSpeak = onSpeak,
-            onRetry = onRetry,
-            modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xl),
-        )
+        WordLookupContent(state, canSpeak, isSignedIn, isKnown, actions)
     }
 }
+
+private const val HEADWORD_SIZE = 15
 
 /** Headword, pronunciation, part of speech, meaning and an example; the article's entry as fallback. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -68,11 +71,12 @@ internal fun WordLookupSheet(
 internal fun WordLookupContent(
     state: WordLookupUiState,
     canSpeak: Boolean,
-    onSpeak: (String) -> Unit,
-    onRetry: () -> Unit,
+    isSignedIn: Boolean,
+    isKnown: Boolean,
+    actions: WordLookupActions,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val paper = LocalReaderPaper.current
     val result = state.result
     val vocabulary = state.vocabulary
     val headword = result?.headword ?: state.word
@@ -91,36 +95,39 @@ internal fun WordLookupContent(
             ) {
                 Text(
                     text = headword,
-                    style = AppTextStyles.CourseTitleLarge,
-                    color = colors.onSurface,
+                    style = paper.paperHeadline(HEADWORD_SIZE),
                 )
-                if (phonetic != null) {
+                val sound =
+                    listOfNotNull(
+                        phonetic,
+                        result?.partOfSpeech?.let { stringResource(it.labelRes) },
+                    )
+                if (sound.isNotEmpty()) {
                     Text(
-                        text = phonetic,
-                        style = AppTextStyles.Caption,
-                        color = colors.onSurfaceVariant,
+                        text = sound.joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = paper.inkSoft,
                     )
                 }
             }
             if (canSpeak) {
-                ToeicIconButton(
-                    onClick = { onSpeak(headword) },
-                    contentDescription = stringResource(R.string.news_cd_speak, headword),
+                IconButton(
+                    onClick = { actions.onSpeak(headword) },
                     modifier = Modifier.testTag(TestTags.NEWS_SPEAK),
                 ) {
-                    Icon(painter = painterResource(R.drawable.ic_volume), contentDescription = null)
+                    Icon(
+                        painter = painterResource(R.drawable.ic_volume),
+                        contentDescription = stringResource(R.string.news_cd_speak, headword),
+                        tint = paper.ink,
+                    )
                 }
             }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            result?.partOfSpeech?.let {
-                NewsTag(
-                    text = stringResource(it.labelRes),
-                    tone = LilacTone,
+            IconButton(onClick = actions.onDismiss) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_x),
+                    contentDescription = stringResource(R.string.common_action_close),
+                    tint = paper.ink,
                 )
-            }
-            if (vocabulary != null) {
-                NewsTag(text = stringResource(R.string.news_lookup_from_article), tone = MintTone)
             }
         }
         when {
@@ -130,7 +137,7 @@ internal fun WordLookupContent(
             state.error != null ->
                 ErrorState(
                     error = state.error,
-                    onRetry = onRetry,
+                    onRetry = actions.onRetry,
                     fullScreen = false,
                     title = stringResource(R.string.news_lookup_error),
                 )
@@ -138,9 +145,57 @@ internal fun WordLookupContent(
                 Text(
                     text = stringResource(R.string.news_lookup_no_meaning),
                     style = AppTextStyles.ReadingBody,
-                    color = colors.onSurfaceVariant,
+                    color = paper.inkSoft,
                 )
         }
+        val hasMeaning = result?.hasMeaning == true || !vocabulary?.meaning.isNullOrBlank()
+        if (hasMeaning) WordActions(state, isSignedIn, isKnown, actions)
+    }
+}
+
+/** Save it, or say it is known (only words of the article's list; the server keeps no others). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WordActions(
+    state: WordLookupUiState,
+    isSignedIn: Boolean,
+    isKnown: Boolean,
+    actions: WordLookupActions,
+) {
+    val word = state.vocabulary?.word
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        PaperButton(
+            text =
+                stringResource(
+                    when (state.save) {
+                        WordSaveState.SAVED -> R.string.news_action_word_saved
+                        WordSaveState.SAVING -> R.string.news_action_word_saving
+                        else -> R.string.news_action_save_word
+                    },
+                ),
+            onClick = if (isSignedIn) actions.onSave else actions.onSignInClick,
+            isFilled = true,
+            enabled = state.save == WordSaveState.IDLE || state.save == WordSaveState.FAILED,
+            modifier = Modifier.weight(1f),
+        )
+        if (isSignedIn && word != null) {
+            PaperButton(
+                text = stringResource(R.string.news_action_known),
+                onClick = { actions.onToggleKnown(word) },
+                iconRes = if (isKnown) R.drawable.ic_check else null,
+            )
+        }
+    }
+    if (state.save == WordSaveState.FAILED) {
+        Text(
+            text = stringResource(R.string.news_msg_save_word_failed),
+            style = AppTextStyles.Caption,
+            color = LocalReaderPaper.current.kicker,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
@@ -157,7 +212,7 @@ private fun LookupLoading() {
         Text(
             text = stringResource(R.string.news_lookup_loading),
             style = AppTextStyles.ReadingBody,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LocalReaderPaper.current.inkSoft,
         )
     }
 }
@@ -165,26 +220,26 @@ private fun LookupLoading() {
 @Composable
 private fun LookupResultBody(state: WordLookupUiState) {
     val result = state.result ?: return
-    val colors = MaterialTheme.colorScheme
+    val paper = LocalReaderPaper.current
     result.meaningVi?.let { MeaningText(it) }
     result.definitionEn?.let {
-        Text(text = it, style = AppTextStyles.ReadingBody, color = colors.onSurfaceVariant)
+        Text(text = it, style = AppTextStyles.ReadingBody, color = paper.inkSoft)
     }
     if (result.example != null) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = stringResource(R.string.news_lookup_example),
                 style = AppTextStyles.KickerLabel,
-                color = colors.primary,
+                color = paper.mark,
             )
             Text(
                 text = result.example,
                 style = AppTextStyles.ReadingBody,
                 fontStyle = FontStyle.Italic,
-                color = colors.onSurface,
+                color = paper.ink,
             )
             result.exampleVi?.let {
-                Text(text = it, style = AppTextStyles.ReadingBody, color = colors.onSurfaceVariant)
+                Text(text = it, style = AppTextStyles.ReadingBody, color = paper.inkSoft)
             }
         }
     }
@@ -195,62 +250,6 @@ private fun MeaningText(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = LocalReaderPaper.current.ink,
     )
-}
-
-@Preview(name = "Phone", showBackground = true, widthDp = 360)
-@Preview(name = "Tablet", showBackground = true, widthDp = 640)
-@Composable
-private fun WordLookupResultPreview() {
-    ToeicSpaceTheme {
-        WordLookupContent(
-            state =
-                WordLookupUiState(
-                    word = "productivity",
-                    context = null,
-                    isLoading = false,
-                    result = PreviewWordLookup,
-                    vocabulary = PreviewNewsArticle.vocabulary.first(),
-                ),
-            canSpeak = true,
-            onSpeak = {},
-            onRetry = {},
-            modifier = Modifier.padding(Spacing.lg),
-        )
-    }
-}
-
-@Preview(name = "Loading", showBackground = true, widthDp = 360)
-@Composable
-private fun WordLookupLoadingPreview() {
-    ToeicSpaceTheme {
-        WordLookupContent(
-            state = WordLookupUiState(word = "workers", context = null),
-            canSpeak = false,
-            onSpeak = {},
-            onRetry = {},
-            modifier = Modifier.padding(Spacing.lg),
-        )
-    }
-}
-
-@Preview(name = "Error", showBackground = true, widthDp = 360)
-@Composable
-private fun WordLookupErrorPreview() {
-    ToeicSpaceTheme {
-        WordLookupContent(
-            state =
-                WordLookupUiState(
-                    word = "workers",
-                    context = null,
-                    isLoading = false,
-                    error = AppError.Network,
-                ),
-            canSpeak = true,
-            onSpeak = {},
-            onRetry = {},
-            modifier = Modifier.padding(Spacing.lg),
-        )
-    }
 }

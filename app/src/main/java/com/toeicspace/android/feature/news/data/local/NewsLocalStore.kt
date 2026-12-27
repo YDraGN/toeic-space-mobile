@@ -2,13 +2,17 @@ package com.toeicspace.android.feature.news.data.local
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.toeicspace.android.feature.news.domain.GuestReading
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
 import com.toeicspace.android.feature.news.domain.NewsDictationRecord
 import com.toeicspace.android.feature.news.domain.NewsReadingMode
+import com.toeicspace.android.feature.news.domain.ReaderLook
+import com.toeicspace.android.feature.news.domain.ReaderStyle
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -72,6 +76,9 @@ private fun NewsDictationRecord.toStored() =
 
 private val KEY_GUEST_READINGS = stringPreferencesKey("news_guest_readings")
 private val KEY_READER_MODE = stringPreferencesKey("news_reader_mode")
+private val KEY_READER_STYLE = stringPreferencesKey("news_reader_style")
+private val KEY_READER_DARK = booleanPreferencesKey("news_reader_dark")
+private val KEY_READER_FONT_SIZE = intPreferencesKey("news_reader_font_size")
 private val KEY_READER_MODE_UPDATED_AT = longPreferencesKey("news_reader_mode_updated_at")
 
 /** Guest progress as one small JSON map (slug → progress); it is cleared once merged. */
@@ -104,8 +111,16 @@ internal class DataStoreNewsLocalStore
             val mode = NewsReadingMode.fromName(prefs[KEY_READER_MODE]) ?: return null
             return LocalReaderMode(
                 mode = mode,
-                updatedAtMillis =
-                    prefs[KEY_READER_MODE_UPDATED_AT] ?: 0,
+                updatedAtMillis = prefs[KEY_READER_MODE_UPDATED_AT] ?: 0,
+                look =
+                    ReaderLook(
+                        style =
+                            ReaderStyle.entries.firstOrNull { it.name == prefs[KEY_READER_STYLE] }
+                                ?: ReaderStyle.CLASSIC,
+                        isDark = prefs[KEY_READER_DARK],
+                        fontSize =
+                            prefs[KEY_READER_FONT_SIZE] ?: ReaderLook.DEFAULT_FONT_SIZE,
+                    ),
             )
         }
 
@@ -113,6 +128,12 @@ internal class DataStoreNewsLocalStore
             dataStore.edit { prefs ->
                 prefs[KEY_READER_MODE] = mode.mode.name
                 prefs[KEY_READER_MODE_UPDATED_AT] = mode.updatedAtMillis
+                prefs[KEY_READER_STYLE] = mode.look.style.name
+                prefs[KEY_READER_FONT_SIZE] = mode.look.fontSize
+                when (val isDark = mode.look.isDark) {
+                    null -> prefs.remove(KEY_READER_DARK)
+                    else -> prefs[KEY_READER_DARK] = isDark
+                }
             }
         }
 

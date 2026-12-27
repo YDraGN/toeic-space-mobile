@@ -28,11 +28,12 @@ interface NewsRepository {
     /** Signed in: marks the article read (the first completion time is kept). */
     suspend fun completeArticle(slug: String): AppResult<NewsReadingState>
 
-    /** Signed in: the reading clock only grows; [settings] replace the stored ones when set. */
+    /** Signed in: the reading clock only grows; [settings] and [knownWords] replace theirs. */
     suspend fun updateReadingState(
         slug: String,
         readingSeconds: Int?,
         settings: NewsReaderSettings?,
+        knownWords: Set<String>? = null,
     ): AppResult<NewsReadingState>
 
     /**
@@ -87,6 +88,8 @@ interface NewsRepository {
     suspend fun localReaderMode(): LocalReaderMode?
 
     suspend fun setLocalReaderMode(mode: NewsReadingMode)
+
+    suspend fun setLocalReaderLook(look: ReaderLook)
 
     companion object {
         const val DEFAULT_PAGE_SIZE = 20
