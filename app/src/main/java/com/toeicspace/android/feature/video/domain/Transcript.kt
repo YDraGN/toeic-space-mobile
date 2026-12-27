@@ -122,3 +122,30 @@ fun String.lookupWord(): String =
     trim {
         !it.isLetterOrDigit() && it != '\''
     }.trim('\'').lowercase()
+
+/** The server looks up phrases of at most this many words. */
+const val MAX_PHRASE_WORDS = 5
+
+/**
+ * The words looked up together after tapping the word at [position]: a neighbour joins, either end leaves, and any
+ * other word starts a new lookup.
+ */
+fun IntRange.tapWord(position: Int): IntRange {
+    val isNeighbour = position == first - 1 || position == last + 1
+    return when {
+        isNeighbour && last - first + 1 < MAX_PHRASE_WORDS ->
+            minOf(first, position)..maxOf(last, position)
+        first == last -> position..position
+        position == first -> first + 1..last
+        position == last -> first..last - 1
+        else -> position..position
+    }
+}
+
+/** The words at [range] as the server expects them, empty when they are only punctuation. */
+fun TranscriptLine.phraseAt(range: IntRange): String =
+    words
+        .filterIndexed { position, _ -> position in range }
+        .map { it.lookupWord() }
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")

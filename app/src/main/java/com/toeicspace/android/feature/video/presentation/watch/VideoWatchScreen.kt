@@ -89,7 +89,8 @@ data class VideoWatchActions(
     val onReplayLine: () -> Unit = {},
     val onNextLine: () -> Unit = {},
     val onSeekHandled: () -> Unit = {},
-    val onWordClick: (String) -> Unit = {},
+    val onWordClick: (lineIndex: Int, position: Int) -> Unit = { _, _ -> },
+    val onCardWordClick: (position: Int) -> Unit = {},
     val onRetryWord: () -> Unit = {},
     val onWordCardDismiss: () -> Unit = {},
     val exercise: ExerciseActions = ExerciseActions(),
@@ -121,6 +122,7 @@ internal fun VideoWatchRoute(
                 onNextLine = viewModel::onNextLine,
                 onSeekHandled = viewModel::onSeekHandled,
                 onWordClick = viewModel::onWordClick,
+                onCardWordClick = viewModel::onCardWordClick,
                 onRetryWord = viewModel::onRetryWord,
                 onWordCardDismiss = viewModel::onWordCardDismiss,
                 exercise =
@@ -225,6 +227,7 @@ internal fun VideoWatchScreen(
     state.wordCard?.let { card ->
         WordCardSheet(
             state = card,
+            onWordClick = actions.onCardWordClick,
             onRetry = actions.onRetryWord,
             onDismiss = actions.onWordCardDismiss,
         )
@@ -486,9 +489,9 @@ private fun TranscriptRow(
     showTranslation: Boolean,
     linkStyles: TextLinkStyles,
     onClick: () -> Unit,
-    onWordClick: (String) -> Unit,
+    onWordClick: (lineIndex: Int, position: Int) -> Unit,
 ) {
-    val text = remember(line.text, linkStyles) { line.linkedText(linkStyles, onWordClick) }
+    val text = remember(line, linkStyles) { line.linkedText(linkStyles, onWordClick) }
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -520,14 +523,14 @@ private fun TranscriptRow(
 /** Every word is its own link to the word card; the spaces between them stay plain. */
 private fun TranscriptLine.linkedText(
     styles: TextLinkStyles,
-    onWordClick: (String) -> Unit,
+    onWordClick: (lineIndex: Int, position: Int) -> Unit,
 ): AnnotatedString =
     buildAnnotatedString {
         words.forEachIndexed { position, word ->
             if (position > 0) append(' ')
             withLink(
                 LinkAnnotation.Clickable(tag = word, styles = styles) {
-                    onWordClick(word)
+                    onWordClick(index, position)
                 },
             ) { append(word) }
         }
@@ -543,6 +546,8 @@ private fun AppError.videoMessage(): String? =
         CODE_NO_ENGLISH -> stringResource(R.string.video_body_no_english)
         CODE_VIDEO_UNAVAILABLE -> stringResource(R.string.video_body_unavailable)
         CODE_SUBTITLES_TIMEOUT -> stringResource(R.string.video_body_subs_timeout)
+        CODE_QUOTA_EXCEEDED -> stringResource(R.string.video_body_quota)
+        CODE_UPSTREAM_UNAVAILABLE -> stringResource(R.string.video_body_upstream)
         else -> null
     }
 

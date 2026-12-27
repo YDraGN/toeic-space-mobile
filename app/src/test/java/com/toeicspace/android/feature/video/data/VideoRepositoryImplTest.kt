@@ -6,6 +6,9 @@ import com.toeicspace.android.feature.video.data.remote.VideoApiService
 import com.toeicspace.android.feature.video.data.repository.VideoRepositoryImpl
 import com.toeicspace.android.feature.video.domain.SubtitleFetch
 import com.toeicspace.android.feature.video.domain.VideoTrack
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
@@ -22,6 +25,7 @@ import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class VideoRepositoryImplTest {
     private val json =
         Json {
@@ -218,5 +222,120 @@ class VideoRepositoryImplTest {
             assertEquals("cà phê sữa", info.meaning)
             assertEquals(1, info.definitions.size)
             assertEquals(listOf("coffee"), info.synonyms)
+        }
+
+    @Test
+    fun `my videos keep the list entry id apart from the video id`() =
+        runTest {
+            respond(
+                """{"mine":[{"id":"11111111-1111-1111-1111-111111111111","videoId":"abc","title":"Coffee",
+                   "duration":245,"language":"en","isPublic":true,"openCount":2,"mine":true,"userName":"Lan",
+                   "userAvatar":"","shareCount":1,"thumbnail":"https://i.ytimg.com/vi/abc/hqdefault.jpg",
+                   "lastOpenedAt":"2026-12-01T00:00:00Z"}],
+                   "shared":[{"id":"2","videoId":"def","userName":"Minh","shareCount":3}]}""",
+            )
+
+            val videos = (repository.getMyVideos() as AppResult.Success).data
+
+            assertEquals("/content/api/v1/videos/me", server.takeRequest().url.encodedPath)
+            assertEquals("11111111-1111-1111-1111-111111111111", videos.mine.single().id)
+            assertEquals("abc", videos.mine.single().videoId)
+            assertTrue(videos.mine.single().isPublic)
+            assertEquals("Minh", videos.shared.single().sharerName)
+            assertEquals(3, videos.shared.single().shareCount)
+        }
+
+    @Test
+    fun `sharing sends the name, stopping does not`() =
+        runTest {
+            respond("""{"video":{},"duplicate":{"count":2,"firstBy":"Minh"}}""")
+            respond("""{"video":{},"duplicate":null}""")
+
+            val shared = repository.setVideoPublic("row", isPublic = true, sharerName = " Lan ")
+            val stopped = repository.setVideoPublic("row", isPublic = false, sharerName = "Lan")
+
+            val request = server.takeRequest()
+            assertEquals("PATCH", request.method)
+            assertEquals("/content/api/v1/videos/me/row", request.url.encodedPath)
+            assertEquals("""{"isPublic":true,"displayName":"Lan"}""", request.body!!.utf8())
+            assertEquals("""{"isPublic":false}""", server.takeRequest().body!!.utf8())
+            assertEquals("Minh", (shared as AppResult.Success).data?.firstBy)
+            assertEquals(null, (stopped as AppResult.Success).data)
+        }
+
+    @Test
+    fun `removing accepts an empty answer and reports a missing row`() =
+        runTest {
+            server.enqueue(MockResponse.Builder().code(204).build())
+            respond("""{"code":"watched_video_not_found","status":404}""", code = 404)
+
+            assertTrue(repository.removeMyVideo("row") is AppResult.Success)
+            assertEquals("DELETE", server.takeRequest().method)
+            assertEquals(
+                AppResult.Failure(AppError.Server("WATCHED_VIDEO_NOT_FOUND", 404)),
+                repository.removeMyVideo("row"),
+            )
+        }
+
+    @Test
+    fun `path maps its steps and only the path track of the state is touched`() =
+        runTest {
+            respond(
+                """{"track":"medium","tracks":{"easy":3,"medium":2,"hard":0},"videos":[
+                   {"videoId":"abc","title":"Coffee","duration":245,"cefr":"B1","track":"medium",
+                    "levelSource":"estimate","topic":"daily","topicTitle":"Daily life"},
+                   {"videoId":"def","levelSource":"subtitles"}]}""",
+            )
+            respond("""{"readerSettings":{"fontSize":"s"},"listenMode":"flow","pathTrack":""}""")
+            respond("""{"readerSettings":null,"listenMode":"","pathTrack":"hard"}""")
+
+            val path =
+                (repository.getLearningPath(VideoTrack.MEDIUM) as AppResult.Success).data
+            assertEquals("medium", server.takeRequest().url.queryParameter("track"))
+            assertEquals(listOf(true, false), path.steps.map { it.isLevelEstimated })
+            assertEquals("Daily life", path.steps[0].topicTitle)
+            assertEquals(3, path.trackCounts[VideoTrack.EASY])
+
+            assertEquals(AppResult.Success(null), repository.getPathTrack())
+            server.takeRequest()
+            repository.savePathTrack(VideoTrack.HARD)
+            assertEquals("""{"pathTrack":"hard"}""", server.takeRequest().body!!.utf8())
+        }
+
+    @Test
+    fun `a phrase is looked up at the AI level, no entry means no meaning`() =
+        runTest {
+            respond(
+                """{"gloss":{"look forward to":{"meaning":"mong chờ","ipa":"","partOfSpeech":"",
+                   "example":"","exampleTranslation":"","definition":"To await eagerly.",
+                   "source":"ai","officialWordId":null}},"missing":[],"level":"ai"}""",
+            )
+            respond("""{"gloss":{},"missing":["x y"],"level":"ai"}""")
+
+            val info = (repository.getPhraseInfo("look forward to") as AppResult.Success).data
+
+            assertEquals(
+                """{"words":["look forward to"],"level":"ai"}""",
+                server.takeRequest().body!!.utf8(),
+            )
+            assertEquals("mong chờ", info.meaning)
+            assertEquals("To await eagerly.", info.definitions.single().definition)
+            assertEquals("", (repository.getPhraseInfo("x y") as AppResult.Success).data.meaning)
+        }
+
+    @Test
+    fun `saved progress is announced, a failed save is not`() =
+        runTest {
+            val announced = mutableListOf<Int>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                repository.savedProgress.collect { announced += it.percent }
+            }
+            respond("{}", code = 500)
+            respond("""{"videoId":"abc","position":60,"percent":20,"completed":false}""")
+
+            repository.saveWatchProgress("abc", 60.0, 300.0)
+            repository.saveWatchProgress("abc", 60.0, 300.0)
+
+            assertEquals(listOf(20), announced)
         }
 }

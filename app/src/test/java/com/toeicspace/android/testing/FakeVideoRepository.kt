@@ -5,7 +5,11 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.feature.video.domain.CatalogTopic
 import com.toeicspace.android.feature.video.domain.CatalogTopicPage
 import com.toeicspace.android.feature.video.domain.CatalogVideo
+import com.toeicspace.android.feature.video.domain.DuplicateShare
+import com.toeicspace.android.feature.video.domain.LearningPath
+import com.toeicspace.android.feature.video.domain.MyVideos
 import com.toeicspace.android.feature.video.domain.OpenedVideo
+import com.toeicspace.android.feature.video.domain.PathStep
 import com.toeicspace.android.feature.video.domain.SubtitleCue
 import com.toeicspace.android.feature.video.domain.SubtitleFetch
 import com.toeicspace.android.feature.video.domain.SubtitleLanguage
@@ -15,6 +19,9 @@ import com.toeicspace.android.feature.video.domain.VideoSubtitles
 import com.toeicspace.android.feature.video.domain.VideoTrack
 import com.toeicspace.android.feature.video.domain.VideoWordInfo
 import com.toeicspace.android.feature.video.domain.WatchProgress
+import com.toeicspace.android.feature.video.domain.WatchedVideo
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 fun testCatalogVideo(id: String) =
     CatalogVideo(
@@ -57,6 +64,29 @@ val TestSubtitles =
             ),
         unavailable = emptyList(),
     )
+
+fun testWatchedVideo(
+    id: String,
+    isPublic: Boolean = false,
+) = WatchedVideo(
+    id = "row-$id",
+    videoId = id,
+    title = "Video $id",
+    durationSeconds = 120,
+    thumbnailUrl = "",
+    isPublic = isPublic,
+    sharerName = "Oysteic",
+    shareCount = 1,
+)
+
+fun testPath(
+    track: VideoTrack,
+    vararg ids: String,
+) = LearningPath(
+    track = track,
+    steps = ids.map { PathStep(testCatalogVideo(it), "Daily life", isLevelEstimated = false) },
+    trackCounts = mapOf(VideoTrack.EASY to 3, VideoTrack.MEDIUM to 2),
+)
 
 class FakeVideoRepository : VideoRepository {
     var catalogResult: AppResult<List<CatalogTopic>> =
@@ -107,11 +137,36 @@ class FakeVideoRepository : VideoRepository {
             ),
         )
 
+    override val savedProgress = MutableSharedFlow<WatchProgress>(extraBufferCapacity = 8)
+    var phraseResult: AppResult<VideoWordInfo> = wordResult
+    var myVideosResult: AppResult<MyVideos> =
+        AppResult.Success(
+            MyVideos(
+                mine = listOf(testWatchedVideo("a"), testWatchedVideo("b", isPublic = true)),
+                shared = listOf(testWatchedVideo("s", isPublic = true)),
+            ),
+        )
+    var shareResult: AppResult<DuplicateShare?> = AppResult.Success(null)
+    var removeResult: AppResult<Unit> = AppResult.Success(Unit)
+
+    /** When set, sharing and removing wait for it, to look at the state meanwhile. */
+    var changeGate: CompletableDeferred<Unit>? = null
+    var pathResult: (VideoTrack) -> AppResult<LearningPath> =
+        { AppResult.Success(testPath(it, "a", "b", "c")) }
+    var pathTrackResult: AppResult<VideoTrack?> = AppResult.Success(null)
+
+    val phraseRequests = mutableListOf<String>()
+    var myVideosCalls = 0
+    val shareRequests = mutableListOf<Triple<String, Boolean, String>>()
+    val removeRequests = mutableListOf<String>()
+    val pathRequests = mutableListOf<VideoTrack>()
+    val savedTracks = mutableListOf<VideoTrack>()
+    val unplayableReports = mutableListOf<Pair<String, Int>>()
     var catalogCalls = 0
     val pageRequests = mutableListOf<Pair<String, Int>>()
     var openCalls = 0
     val subtitleRequests = mutableListOf<List<String>>()
-    val savedProgress = mutableListOf<Pair<Double, Double>>()
+    val progressSaves = mutableListOf<Pair<Double, Double>>()
     val wordRequests = mutableListOf<String>()
 
     override suspend fun getCatalog(): AppResult<List<CatalogTopic>> {
@@ -148,7 +203,7 @@ class FakeVideoRepository : VideoRepository {
         positionSeconds: Double,
         durationSeconds: Double,
     ): AppResult<WatchProgress> {
-        savedProgress += positionSeconds to durationSeconds
+        progressSaves += positionSeconds to durationSeconds
         return AppResult.Success(
             WatchProgress(videoId, positionSeconds.toInt(), durationSeconds.toInt(), 0, false),
         )
@@ -157,6 +212,52 @@ class FakeVideoRepository : VideoRepository {
     override suspend fun getWordInfo(word: String): AppResult<VideoWordInfo> {
         wordRequests += word
         return wordResult
+    }
+
+    override suspend fun getPhraseInfo(phrase: String): AppResult<VideoWordInfo> {
+        phraseRequests += phrase
+        return phraseResult
+    }
+
+    override suspend fun getMyVideos(): AppResult<MyVideos> {
+        myVideosCalls++
+        return myVideosResult
+    }
+
+    override suspend fun setVideoPublic(
+        id: String,
+        isPublic: Boolean,
+        sharerName: String,
+    ): AppResult<DuplicateShare?> {
+        shareRequests += Triple(id, isPublic, sharerName)
+        changeGate?.await()
+        return shareResult
+    }
+
+    override suspend fun removeMyVideo(id: String): AppResult<Unit> {
+        removeRequests += id
+        changeGate?.await()
+        return removeResult
+    }
+
+    override suspend fun getLearningPath(track: VideoTrack): AppResult<LearningPath> {
+        pathRequests += track
+        return pathResult(track)
+    }
+
+    override suspend fun getPathTrack(): AppResult<VideoTrack?> = pathTrackResult
+
+    override suspend fun savePathTrack(track: VideoTrack): AppResult<Unit> {
+        savedTracks += track
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun reportUnplayable(
+        videoId: String,
+        playerErrorCode: Int,
+    ): AppResult<Unit> {
+        unplayableReports += videoId to playerErrorCode
+        return AppResult.Success(Unit)
     }
 
     companion object {

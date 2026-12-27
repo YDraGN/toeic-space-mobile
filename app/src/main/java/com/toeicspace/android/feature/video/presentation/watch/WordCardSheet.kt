@@ -23,12 +23,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.video.domain.MAX_PHRASE_WORDS
+import com.toeicspace.android.feature.video.domain.TranscriptLine
 import com.toeicspace.android.feature.video.domain.VideoWordInfo
 import com.toeicspace.android.feature.video.domain.WordSense
 import com.toeicspace.android.feature.video.presentation.components.VideoTag
@@ -41,6 +44,7 @@ private const val MAX_SYNONYMS = 6
 @Composable
 internal fun WordCardSheet(
     state: WordCardState,
+    onWordClick: (position: Int) -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -50,6 +54,7 @@ internal fun WordCardSheet(
     ) {
         WordCardContent(
             state = state,
+            onWordClick = onWordClick,
             onRetry = onRetry,
             modifier =
                 Modifier
@@ -64,6 +69,7 @@ internal fun WordCardSheet(
 @Composable
 internal fun WordCardContent(
     state: WordCardState,
+    onWordClick: (position: Int) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -95,6 +101,7 @@ internal fun WordCardContent(
                 }
             }
         }
+        state.line?.let { SentenceWords(it, state.selection, onWordClick) }
         val error = state.error
         when {
             state.isLoading ->
@@ -108,22 +115,37 @@ internal fun WordCardContent(
                     fullScreen = false,
                     title = stringResource(R.string.video_title_word_error),
                 )
-            info != null -> WordDetails(info)
+            info != null -> WordDetails(info, state.isMeaningLoading)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WordDetails(info: VideoWordInfo) {
+private fun WordDetails(
+    info: VideoWordInfo,
+    isMeaningLoading: Boolean,
+) {
     val colors = MaterialTheme.colorScheme
-    if (info.meaning.isNotBlank()) {
-        Text(
-            text = info.meaning,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.onSurface,
-        )
+    when {
+        info.meaning.isNotBlank() ->
+            Text(
+                text = info.meaning,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
+            )
+        isMeaningLoading ->
+            CircularProgressIndicator(
+                modifier = Modifier.size(Dimens.iconSm),
+                strokeWidth = Dimens.strokeThin,
+            )
+        else ->
+            Text(
+                text = stringResource(R.string.video_body_no_meaning),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
     }
     if (info.example.isNotBlank()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
@@ -158,6 +180,32 @@ private fun WordDetails(info: VideoWordInfo) {
     }
 }
 
+/** The sentence the word was tapped in: tapping the words beside it looks up the whole phrase. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SentenceWords(
+    line: TranscriptLine,
+    selection: IntRange,
+    onWordClick: (position: Int) -> Unit,
+) {
+    val words = line.words
+    if (words.size < 2) return
+    Text(
+        text = stringResource(R.string.video_body_phrase_hint, MAX_PHRASE_WORDS),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        words.forEachIndexed { position, word ->
+            ToeicFilterChip(
+                text = word,
+                selected = position in selection,
+                onClick = { onWordClick(position) },
+            )
+        }
+    }
+}
+
 @Composable
 private fun SenseRow(sense: WordSense) {
     val colors = MaterialTheme.colorScheme
@@ -188,6 +236,8 @@ private fun WordCardPreview() {
                 WordCardState(
                     word = "order",
                     isLoading = false,
+                    line = TranscriptLine(0, 0.0, 2.0, "Could I order a coffee, please?", null),
+                    selection = 2..2,
                     info =
                         VideoWordInfo(
                             word = "order",
@@ -207,6 +257,7 @@ private fun WordCardPreview() {
                             synonyms = listOf("request", "book"),
                         ),
                 ),
+            onWordClick = {},
             onRetry = {},
             modifier = Modifier.padding(Spacing.lg),
         )
@@ -219,6 +270,7 @@ private fun WordCardErrorPreview() {
     ToeicSpaceTheme {
         WordCardContent(
             state = WordCardState(word = "order", isLoading = false, error = AppError.Network),
+            onWordClick = {},
             onRetry = {},
             modifier = Modifier.padding(Spacing.lg),
         )

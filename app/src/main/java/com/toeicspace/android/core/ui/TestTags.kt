@@ -79,4 +79,5 @@ object TestTags {
     const val VIDEO_TRANSCRIPT = "video_transcript"
     const val VIDEO_EXERCISE = "video_exercise"
     const val VIDEO_CARD = "video_card"
+    const val VIDEO_LINK_FIELD = "video_link_field"
 }

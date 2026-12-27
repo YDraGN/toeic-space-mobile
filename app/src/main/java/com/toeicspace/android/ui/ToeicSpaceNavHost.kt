@@ -68,6 +68,8 @@ import com.toeicspace.android.feature.profile.navigation.navigateToTeacherApplic
 import com.toeicspace.android.feature.profile.navigation.teacherApplicationScreen
 import com.toeicspace.android.feature.splash.navigation.SplashDestination
 import com.toeicspace.android.feature.splash.navigation.splashScreen
+import com.toeicspace.android.feature.video.navigation.navigateToLearningPath
+import com.toeicspace.android.feature.video.navigation.navigateToMyVideos
 import com.toeicspace.android.feature.video.navigation.navigateToVideoCatalog
 import com.toeicspace.android.feature.video.navigation.navigateToVideoWatch
 import com.toeicspace.android.feature.video.navigation.videoScreens
@@ -280,6 +282,8 @@ fun ToeicSpaceNavHost(
         videoScreens(
             onBack = { navController.popBackStack() },
             onVideoClick = { videoId, title -> navController.navigateToVideoWatch(videoId, title) },
+            onMyVideosClick = { navController.navigateToMyVideos() },
+            onPathClick = { navController.navigateToLearningPath() },
             onSignInClick = { navController.navigateToSignIn() },
             onSignUpClick = { navController.navigateToSignUp() },
         )

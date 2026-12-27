@@ -7,6 +7,7 @@ import com.toeicspace.android.feature.video.domain.SubtitleFetch
 import com.toeicspace.android.feature.video.domain.WatchProgress
 import com.toeicspace.android.feature.video.navigation.VideoWatchDestination
 import com.toeicspace.android.feature.video.presentation.watch.CODE_SUBTITLES_TIMEOUT
+import com.toeicspace.android.feature.video.presentation.watch.PHRASE_LOOKUP_DELAY_MILLIS
 import com.toeicspace.android.feature.video.presentation.watch.PlayerCue
 import com.toeicspace.android.feature.video.presentation.watch.ReaderMode
 import com.toeicspace.android.feature.video.presentation.watch.SUBTITLES_MAX_WAIT_MILLIS
@@ -146,18 +147,18 @@ class VideoWatchViewModelTest {
 
             viewModel.onPlaybackTime(2.4, 300.0)
             assertEquals(1, viewModel.uiState.value.activeIndex)
-            assertTrue(repository.savedProgress.isEmpty())
+            assertTrue(repository.progressSaves.isEmpty())
 
             viewModel.onPlaybackTime(16.0, 300.0)
             runCurrent()
-            assertEquals(listOf(16.0 to 300.0), repository.savedProgress)
+            assertEquals(listOf(16.0 to 300.0), repository.progressSaves)
 
             viewModel.onPlayingChange(false)
             viewModel.onPlaybackTime(20.0, 300.0)
             viewModel.onPlayingChange(true)
             viewModel.onPlayingChange(false)
             runCurrent()
-            assertEquals(20.0, repository.savedProgress.last().first, 0.0)
+            assertEquals(20.0, repository.progressSaves.last().first, 0.0)
         }
 
     @Test
@@ -184,7 +185,8 @@ class VideoWatchViewModelTest {
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = started()
 
-            viewModel.onWordClick("Latte?")
+            // "latte?" in "Could I get a latte?"
+            viewModel.onWordClick(lineIndex = 1, position = 4)
             runCurrent()
 
             val card = viewModel.uiState.value.wordCard!!
@@ -193,6 +195,83 @@ class VideoWatchViewModelTest {
 
             viewModel.onWordCardDismiss()
             assertNull(viewModel.uiState.value.wordCard)
+        }
+
+    @Test
+    fun `tapping neighbours in the card looks up the finished phrase once`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onWordClick(lineIndex = 1, position = 2)
+            runCurrent()
+
+            viewModel.onCardWordClick(3)
+            viewModel.onCardWordClick(4)
+            runCurrent()
+            assertTrue(repository.phraseRequests.isEmpty())
+            advanceTimeBy(PHRASE_LOOKUP_DELAY_MILLIS + 1)
+
+            assertEquals(listOf("get a latte"), repository.phraseRequests)
+            assertEquals(
+                2..4,
+                viewModel.uiState.value.wordCard!!
+                    .selection,
+            )
+            assertFalse(
+                viewModel.uiState.value.wordCard!!
+                    .isLoading,
+            )
+        }
+
+    @Test
+    fun `a failed phrase lookup says so and retries the same phrase`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            repository.phraseResult = FakeVideoRepository.Offline
+            viewModel.onWordClick(lineIndex = 1, position = 3)
+            viewModel.onCardWordClick(4)
+            advanceTimeBy(PHRASE_LOOKUP_DELAY_MILLIS + 1)
+            assertEquals(
+                AppError.Network,
+                viewModel.uiState.value.wordCard!!
+                    .error,
+            )
+
+            viewModel.onRetryWord()
+            advanceTimeBy(PHRASE_LOOKUP_DELAY_MILLIS + 1)
+
+            assertEquals(listOf("a latte", "a latte"), repository.phraseRequests)
+        }
+
+    @Test
+    fun `a word without a free meaning is asked once more, its other details stay`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val word = (repository.wordResult as AppResult.Success).data
+            repository.wordResult = AppResult.Success(word.copy(meaning = ""))
+            val viewModel = started()
+
+            viewModel.onWordClick(lineIndex = 1, position = 4)
+            runCurrent()
+
+            val card = viewModel.uiState.value.wordCard!!
+            assertEquals(listOf("latte"), repository.phraseRequests)
+            assertEquals("cà phê sữa", card.info?.meaning)
+            assertEquals(word.ipa, card.info?.ipa)
+            assertFalse(card.isMeaningLoading)
+        }
+
+    @Test
+    fun `only errors about the video itself are reported, and once`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            started().onPlayerError(153)
+            runCurrent()
+            assertTrue(repository.unplayableReports.isEmpty())
+
+            val viewModel = started()
+            viewModel.onPlayerError(150)
+            viewModel.onPlayerError(150)
+            runCurrent()
+
+            assertEquals(listOf("vid00000001" to 150), repository.unplayableReports)
         }
 
     @Test
