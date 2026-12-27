@@ -11,18 +11,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
@@ -35,6 +41,7 @@ import com.toeicspace.android.feature.video.domain.TranscriptLine
 import com.toeicspace.android.feature.video.domain.VideoWordInfo
 import com.toeicspace.android.feature.video.domain.WordSense
 import com.toeicspace.android.feature.video.presentation.components.VideoTag
+import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
 
 /** The card shows at most this many English senses and synonyms. */
 private const val MAX_SENSES = 3
@@ -46,6 +53,7 @@ internal fun WordCardSheet(
     state: WordCardState,
     onWordClick: (position: Int) -> Unit,
     onRetry: () -> Unit,
+    onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -56,6 +64,7 @@ internal fun WordCardSheet(
             state = state,
             onWordClick = onWordClick,
             onRetry = onRetry,
+            onSave = onSave,
             modifier =
                 Modifier
                     .verticalScroll(rememberScrollState())
@@ -71,6 +80,7 @@ internal fun WordCardContent(
     state: WordCardState,
     onWordClick: (position: Int) -> Unit,
     onRetry: () -> Unit,
+    onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -81,7 +91,7 @@ internal fun WordCardContent(
     ) {
         Text(
             text = info?.word ?: state.word,
-            style = AppTextStyles.CourseTitleLarge,
+            style = MaterialTheme.typography.headlineMedium,
             color = colors.onSurface,
         )
         if (info != null && (info.ipa.isNotBlank() || info.partOfSpeech.isNotBlank())) {
@@ -115,9 +125,47 @@ internal fun WordCardContent(
                     fullScreen = false,
                     title = stringResource(R.string.video_title_word_error),
                 )
-            info != null -> WordDetails(info, state.isMeaningLoading)
+            info != null -> {
+                WordDetails(info, state.isMeaningLoading)
+                SaveWordButton(state.save, onSave)
+            }
         }
     }
+}
+
+@Composable
+private fun SaveWordButton(
+    save: WordSaveState,
+    onSave: () -> Unit,
+) {
+    if (save == WordSaveState.FAILED) {
+        Text(
+            text = stringResource(R.string.news_msg_save_word_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    PrimaryButton(
+        text =
+            stringResource(
+                if (save == WordSaveState.SAVED) {
+                    R.string.news_action_word_saved
+                } else {
+                    R.string.news_action_save_word
+                },
+            ),
+        onClick = onSave,
+        enabled = save != WordSaveState.SAVED,
+        isLoading = save == WordSaveState.SAVING,
+        modifier = Modifier.fillMaxWidth(),
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_bookmark),
+                contentDescription = null,
+                modifier = Modifier.size(Dimens.iconSm),
+            )
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -259,6 +307,7 @@ private fun WordCardPreview() {
                 ),
             onWordClick = {},
             onRetry = {},
+            onSave = {},
             modifier = Modifier.padding(Spacing.lg),
         )
     }
@@ -272,6 +321,7 @@ private fun WordCardErrorPreview() {
             state = WordCardState(word = "order", isLoading = false, error = AppError.Network),
             onWordClick = {},
             onRetry = {},
+            onSave = {},
             modifier = Modifier.padding(Spacing.lg),
         )
     }

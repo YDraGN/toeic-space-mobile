@@ -1309,10 +1309,7 @@
     <string name="video_body_path_empty">Mức này chưa có video. Bạn chọn mức khác nhé.</string>
     <string name="video_label_path_progress">Đã xem %1$d/%2$d video</string>
     <string name="video_body_path_done">Bạn đã xem hết các bước ở mức này. Thử mức tiếp theo nhé!</string>
-    <string name="video_action_path_start">Bắt đầu</string>
-    <string name="video_action_path_continue">Học tiếp</string>
     <string name="video_action_earlier">Xem %1$d bước trước</string>
-    <string name="video_label_step">Bước %1$d</string>
     <string name="video_label_level_estimated">%1$s (ước lượng)</string>
     <string name="video_title_sign_in">Đăng nhập để xem video</string>
     <string name="video_body_sign_in">Phụ đề song ngữ và tiến độ xem được lưu theo tài khoản của bạn.</string>
@@ -1837,4 +1834,12 @@
     <string name="news_action_words">Từ trong bài</string>
     <string name="news_vocab_empty">Bài này chưa có danh sách từ.</string>
     <string name="common_action_close">Đóng</string>
+    <string name="video_label_minutes">%1$d phút</string>
+    <string name="video_label_all">Tất cả</string>
+    <string name="video_action_mine">Của tôi</string>
+    <string name="video_action_open_path">Vào lộ trình</string>
+    <string name="video_action_path_step">Học tiếp bước %1$d</string>
+    <string name="video_action_replay">Nghe lại câu</string>
+    <string name="video_action_listen">Nghe</string>
+    <string name="video_action_slower">Chậm</string>
 </resources>

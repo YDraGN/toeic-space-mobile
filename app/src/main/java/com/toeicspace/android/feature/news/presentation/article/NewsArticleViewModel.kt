@@ -17,11 +17,9 @@ import com.toeicspace.android.feature.news.domain.NewsVocabularyItem
 import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
 import com.toeicspace.android.feature.news.navigation.NewsArticleDestination
-import com.toeicspace.android.feature.vocabulary.domain.LibraryLimits
-import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
-import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
-import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
-import com.toeicspace.android.feature.vocabulary.domain.WordDraft
+import com.toeicspace.android.feature.vocabulary.domain.LookedUpWord
+import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
+import com.toeicspace.android.feature.vocabulary.domain.WordSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -52,9 +50,6 @@ data class WordLookupUiState(
     val save: WordSaveState = WordSaveState.IDLE,
 )
 
-/** Putting the looked-up word into the learner's word book. */
-enum class WordSaveState { IDLE, SAVING, SAVED, FAILED }
-
 data class NewsArticleUiState(
     val article: NewsArticle? = null,
     val isLoading: Boolean = true,
@@ -78,7 +73,7 @@ class NewsArticleViewModel
         savedStateHandle: SavedStateHandle,
         private val newsRepository: NewsRepository,
         private val sessionRepository: SessionRepository,
-        private val libraryRepository: LibraryRepository,
+        private val wordSaver: WordSaver,
         @param:ApplicationScope private val applicationScope: CoroutineScope,
     ) : ViewModel() {
         private val slug: String = checkNotNull(savedStateHandle[NewsArticleDestination.ARG_SLUG])
@@ -189,37 +184,20 @@ class NewsArticleViewModel
             if (lookup.save == WordSaveState.SAVING || lookup.save == WordSaveState.SAVED) return
             updateLookup(lookup.word) { it.copy(save = WordSaveState.SAVING) }
             viewModelScope.launch {
-                val found = (libraryRepository.lookup(lookup.word) as? AppResult.Success)?.data
-                val officialId = found?.officialWordId
-                val result =
-                    when {
-                        found?.isAlreadySaved == true -> null
-                        officialId != null -> libraryRepository.saveWord(officialId)
-                        else -> libraryRepository.addCustomWord(lookup.toDraft(found))
-                    }
-                val exists =
-                    ((result as? AppResult.Failure)?.error as? AppError.Server)?.code ==
-                        CODE_WORD_EXISTS
-                val isSaved = result !is AppResult.Failure || exists
+                val isSaved = wordSaver.save(lookup.toWord())
                 updateLookup(lookup.word) {
                     it.copy(save = if (isSaved) WordSaveState.SAVED else WordSaveState.FAILED)
                 }
             }
         }
 
-        private fun WordLookupUiState.toDraft(found: LibraryLookup?) =
-            WordDraft(
-                headword = (found?.headword ?: result?.headword ?: word),
-                phonetic = found?.phonetic ?: result?.phonetic ?: vocabulary?.ipa,
-                partOfSpeech = found?.partOfSpeech ?: PartOfSpeech.OTHER,
-                meaningVi =
-                    (found?.meaningVi ?: result?.meaningVi ?: vocabulary?.meaning)
-                        .orEmpty()
-                        .take(LibraryLimits.MEANING),
-                definitionEn = found?.definitionEn ?: result?.definitionEn,
-                example = (context ?: found?.example)?.take(LibraryLimits.EXAMPLE),
-                exampleVi = found?.exampleVi.takeIf { context == null },
-                folderId = null,
+        private fun WordLookupUiState.toWord() =
+            LookedUpWord(
+                word = result?.headword ?: word,
+                phonetic = result?.phonetic ?: vocabulary?.ipa,
+                meaningVi = result?.meaningVi ?: vocabulary?.meaning,
+                definitionEn = result?.definitionEn,
+                example = context,
             )
 
         private fun updateLookup(

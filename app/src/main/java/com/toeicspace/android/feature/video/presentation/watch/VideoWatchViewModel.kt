@@ -25,6 +25,9 @@ import com.toeicspace.android.feature.video.domain.spokenWords
 import com.toeicspace.android.feature.video.domain.stopSecondsAt
 import com.toeicspace.android.feature.video.domain.tapWord
 import com.toeicspace.android.feature.video.navigation.VideoWatchDestination
+import com.toeicspace.android.feature.vocabulary.domain.LookedUpWord
+import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
+import com.toeicspace.android.feature.vocabulary.domain.WordSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -105,6 +108,7 @@ data class WordCardState(
     val line: TranscriptLine? = null,
     val selection: IntRange = IntRange.EMPTY,
     val error: AppError? = null,
+    val save: WordSaveState = WordSaveState.IDLE,
 )
 
 data class VideoWatchUiState(
@@ -134,6 +138,7 @@ class VideoWatchViewModel
         savedStateHandle: SavedStateHandle,
         private val videoRepository: VideoRepository,
         private val sessionRepository: SessionRepository,
+        private val wordSaver: WordSaver,
         @param:ApplicationScope private val applicationScope: CoroutineScope,
     ) : ViewModel() {
         private val videoId: String =
@@ -161,6 +166,9 @@ class VideoWatchViewModel
         /** The practised sentence is being heard, so the player has to stop at its end. */
         private var isStopArmed = false
 
+        /** The line being heard slowly while reading; the next one goes back to the normal speed. */
+        private var slowLineIndex: Int? = null
+
         init {
             load()
         }
@@ -186,6 +194,7 @@ class VideoWatchViewModel
             val index = state.lines.activeIndexAt(position)
             if (index != state.activeIndex) _uiState.update { it.copy(activeIndex = index) }
             if (state.isPlaying) stopAtSentenceEnd(state, position)
+            slowLineIndex?.let { if (index > it) endSlowLine(state.isPlaying) }
             if (state.isPlaying &&
                 abs(position - lastSavedPosition) >= PROGRESS_SAVE_STEP_SECONDS
             ) {
@@ -230,6 +239,22 @@ class VideoWatchViewModel
                     line
                 }
             seekTo(target.start)
+            if (slowLineIndex != null) endSlowLine(state.isPlaying)
+        }
+
+        /** The current line again from its start, slowly. */
+        fun onSlowLine() {
+            val state = _uiState.value
+            val line =
+                state.lines.getOrNull(state.activeIndex) ?: state.lines.firstOrNull() ?: return
+            slowLineIndex = line.index
+            seekTo(line.start)
+            cue(PlayerCue(play = true, rate = SLOW_RATE))
+        }
+
+        private fun endSlowLine(isPlaying: Boolean) {
+            slowLineIndex = null
+            cue(PlayerCue(play = isPlaying))
         }
 
         fun onNextLine() {
@@ -245,6 +270,7 @@ class VideoWatchViewModel
         fun onModeSelect(mode: ReaderMode) {
             val state = _uiState.value
             if (mode == state.exercise.mode) return
+            slowLineIndex = null
             val exercise =
                 state.exercise.start(mode, state.lines, wordLevels, state.activeIndex)
             _uiState.update { it.copy(exercise = exercise) }
@@ -334,6 +360,33 @@ class VideoWatchViewModel
         fun onRetryWord() {
             val card = _uiState.value.wordCard ?: return
             card.line?.let { lookUp(it, card.selection) }
+        }
+
+        /** Puts the word or phrase of the card into the learner's word book. */
+        fun onSaveWord() {
+            val card = _uiState.value.wordCard ?: return
+            val info = card.info ?: return
+            if (card.save == WordSaveState.SAVING || card.save == WordSaveState.SAVED) return
+            updateWordCard { it.copy(save = WordSaveState.SAVING) }
+            viewModelScope.launch {
+                val isSaved =
+                    wordSaver.save(
+                        LookedUpWord(
+                            word = info.word.ifBlank { card.word },
+                            phonetic = info.ipa.ifBlank { null },
+                            meaningVi = info.meaning,
+                            definitionEn = info.definitions.firstOrNull()?.definition,
+                            example = card.line?.words?.joinToString(" "),
+                        ),
+                    )
+                updateWordCard {
+                    when {
+                        it.word != card.word -> it
+                        isSaved -> it.copy(save = WordSaveState.SAVED)
+                        else -> it.copy(save = WordSaveState.FAILED)
+                    }
+                }
+            }
         }
 
         fun onWordCardDismiss() {

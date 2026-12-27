@@ -1,14 +1,22 @@
 package com.toeicspace.android.feature.video.presentation.path
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,12 +24,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -31,14 +44,26 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.HeroButton
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
-import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
-import com.toeicspace.android.core.ui.theme.LilacTone
+import com.toeicspace.android.core.ui.theme.BrandGradientBrush
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.HeroInks
+import com.toeicspace.android.core.ui.theme.InkSoft
+import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.OceanicInk
+import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SunlitOnHero
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.video.domain.CatalogVideo
 import com.toeicspace.android.feature.video.domain.LearningPath
@@ -46,13 +71,12 @@ import com.toeicspace.android.feature.video.domain.PathStep
 import com.toeicspace.android.feature.video.domain.VideoTrack
 import com.toeicspace.android.feature.video.domain.WatchProgress
 import com.toeicspace.android.feature.video.presentation.components.ProgressMissingNotice
-import com.toeicspace.android.feature.video.presentation.components.VideoRow
 import com.toeicspace.android.feature.video.presentation.components.VideoScaffold
-import com.toeicspace.android.feature.video.presentation.components.VideoTag
 import com.toeicspace.android.feature.video.presentation.components.labelRes
-import com.toeicspace.android.feature.video.presentation.components.tone
+import com.toeicspace.android.feature.video.presentation.components.videoFacts
 
 private val ListMaxWidth = 600.dp
+private val StepBadgeSize = 44.dp
 
 data class LearningPathActions(
     val onBackClick: () -> Unit = {},
@@ -145,17 +169,14 @@ internal fun LearningPathScreen(
                         steps.drop(hiddenCount),
                         key = { _, step -> step.video.videoId },
                     ) { index, step ->
-                        VideoRow(
-                            videoId = step.video.videoId,
-                            title = step.video.title,
-                            thumbnailUrl = step.video.thumbnailUrl,
-                            durationSeconds = step.video.durationSeconds,
+                        PathStepRow(
+                            step = step,
+                            number = hiddenCount + index + 1,
                             progress = state.progress?.get(step.video.videoId),
+                            isNext = hiddenCount + index == state.nextIndex,
                             onClick = {
                                 actions.onVideoClick(step.video.videoId, step.video.title)
                             },
-                            modifier = Modifier.testTag(TestTags.VIDEO_CARD),
-                            details = { StepDetails(step, number = hiddenCount + index + 1) },
                         )
                     }
                 }
@@ -183,88 +204,162 @@ private fun TrackChips(
     }
 }
 
+/** How far along the level the learner is, and the step to watch now. */
 @Composable
 private fun NextCard(
     state: LearningPathUiState,
     onVideoClick: (videoId: String, title: String) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     val steps = state.path?.steps.orEmpty()
     val total = maxOf(state.trackCounts[state.track] ?: 0, steps.size)
-    val next = state.nextIndex?.let { steps.getOrNull(it) }
-    ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.sm) {
-        Text(
-            text = stringResource(R.string.video_label_path_progress, state.watchedCount, total),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.onSurfaceVariant,
-        )
-        ToeicProgressBar(
-            progress = state.watchedCount.toFloat() / total.coerceAtLeast(1),
-            // The line above already says it.
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-        )
-        if (next == null) {
-            Text(
-                text = stringResource(R.string.video_body_path_done),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurface,
-            )
-        } else {
-            Text(
-                text = next.video.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            PrimaryButton(
-                text =
-                    stringResource(
-                        if (state.progress.isNullOrEmpty()) {
-                            R.string.video_action_path_start
-                        } else {
-                            R.string.video_action_path_continue
-                        },
-                    ),
+    val nextIndex = state.nextIndex
+    val next = nextIndex?.let { steps.getOrNull(it) }
+    HeroCard(brush = HeroBrushes.Teal) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.video_label_path_progress,
+                            state.watchedCount,
+                            total,
+                        ),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                ToeicProgressBar(
+                    progress = state.watchedCount.toFloat() / total.coerceAtLeast(1),
+                    brush = SolidColor(SunlitOnHero),
+                    // The line above already says it.
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+                )
+                if (next == null) {
+                    Text(
+                        text = stringResource(R.string.video_body_path_done),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            MascotView(mascotResId = R.drawable.oy2_listening, size = Dimens.mascotSm)
+        }
+        if (next != null) {
+            HeroButton(
+                text = stringResource(R.string.video_action_path_step, nextIndex + 1),
                 onClick = { onVideoClick(next.video.videoId, next.video.title) },
+                contentColor = HeroInks.Teal,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** One step: its number (a tick once watched), the title, how long and how hard. */
 @Composable
-private fun StepDetails(
+private fun PathStepRow(
     step: PathStep,
     number: Int,
+    progress: WatchProgress?,
+    isNext: Boolean,
+    onClick: () -> Unit,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    val level =
+        if (step.isLevelEstimated && step.video.cefr.isNotBlank()) {
+            stringResource(R.string.video_label_level_estimated, step.video.cefr)
+        } else {
+            step.video.cefr
+        }
+    ToeicCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics { selected = isNext }
+                .testTag(TestTags.VIDEO_CARD),
+        contentPadding = PaddingValues(Spacing.smd),
+        onClick = onClick,
     ) {
-        VideoTag(text = stringResource(R.string.video_label_step, number), tone = LilacTone)
-        if (step.video.cefr.isNotBlank()) {
-            VideoTag(
-                text =
-                    if (step.isLevelEstimated) {
-                        stringResource(R.string.video_label_level_estimated, step.video.cefr)
-                    } else {
-                        step.video.cefr
-                    },
-                tone = (step.video.track ?: VideoTrack.MEDIUM).tone,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        ) {
+            StepBadge(number = number, isDone = progress?.completed == true, isNext = isNext)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = step.video.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = OceanicInk,
+                )
+                Text(
+                    text =
+                        listOf(
+                            videoFacts(step.video.durationSeconds, step.video.track, level),
+                            step.topicTitle,
+                        ).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkSoft,
+                )
+                if (progress != null && !progress.completed && progress.percent > 0) {
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.video_label_watched_percent,
+                                progress.percent,
+                            ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_play),
+                contentDescription = null,
+                tint = OceanicInk,
+                modifier = Modifier.size(Dimens.iconSm),
             )
         }
     }
-    if (step.topicTitle.isNotBlank()) {
-        Text(
-            text = step.topicTitle,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+}
+
+@Composable
+private fun StepBadge(
+    number: Int,
+    isDone: Boolean,
+    isNext: Boolean,
+) {
+    val fill =
+        when {
+            isDone -> Modifier.background(MintTone.container)
+            isNext -> Modifier.background(BrandGradientBrush)
+            else -> Modifier.background(CardSurface)
+        }
+    val done = stringResource(R.string.video_label_watched)
+    Box(
+        modifier =
+            Modifier
+                .size(StepBadgeSize)
+                .clip(CircleShape)
+                .then(fill)
+                .border(Dimens.strokeThin, CardBorder, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isDone) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = done,
+                tint = MintTone.content,
+                modifier = Modifier.size(Dimens.iconSm),
+            )
+        } else {
+            Text(
+                text = number.toString(),
+                style = MaterialTheme.typography.titleSmall,
+                color = if (isNext) OnHero else OceanicInk,
+            )
+        }
     }
 }
 

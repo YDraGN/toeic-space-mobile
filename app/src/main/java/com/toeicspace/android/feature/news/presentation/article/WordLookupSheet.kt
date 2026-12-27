@@ -36,6 +36,7 @@ import com.toeicspace.android.feature.news.presentation.components.PaperButton
 import com.toeicspace.android.feature.news.presentation.components.PaperSheet
 import com.toeicspace.android.feature.news.presentation.components.labelRes
 import com.toeicspace.android.feature.news.presentation.components.paperHeadline
+import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
 
 /** What the learner can do with the word on the sheet. */
 internal data class WordLookupActions(

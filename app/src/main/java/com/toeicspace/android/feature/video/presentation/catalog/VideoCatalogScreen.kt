@@ -1,7 +1,7 @@
 package com.toeicspace.android.feature.video.presentation.catalog
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -30,11 +31,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,16 +56,21 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.HeroButton
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.pageBackground
-import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.HeroInks
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -69,10 +79,9 @@ import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.video.domain.CatalogTopic
 import com.toeicspace.android.feature.video.domain.CatalogVideo
 import com.toeicspace.android.feature.video.domain.VideoTrack
-import com.toeicspace.android.feature.video.presentation.components.TrackTag
-import com.toeicspace.android.feature.video.presentation.components.VideoTag
+import com.toeicspace.android.feature.video.presentation.components.PlayBadge
 import com.toeicspace.android.feature.video.presentation.components.VideoThumbnail
-import com.toeicspace.android.feature.video.presentation.components.tone
+import com.toeicspace.android.feature.video.presentation.components.videoFacts
 
 private val CardWidth = 232.dp
 private val RetryLabel = R.string.common_action_retry
@@ -132,7 +141,13 @@ internal fun VideoCatalogScreen(
                 title = stringResource(R.string.video_title_catalog),
                 onBackClick = actions.onBackClick,
                 scene = ToeicScene.LIGHTHOUSE_MORNING,
-            )
+            ) {
+                SecondaryButton(
+                    text = stringResource(R.string.video_action_mine),
+                    onClick = actions.onMyVideosClick,
+                    compact = true,
+                )
+            }
         },
     ) { innerPadding ->
         Box(
@@ -178,63 +193,124 @@ private fun CatalogList(
     state: VideoCatalogUiState,
     actions: VideoCatalogActions,
 ) {
+    val topics = state.topics.filter { it.videos.isNotEmpty() }
+    // Null shows every topic as a row; a chosen one fills the page with large cards.
+    var selectedSlug by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = topics.find { it.slug == selectedSlug }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        item(key = "intro") {
-            Column(
-                modifier = Modifier.padding(horizontal = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Text(
-                    text = stringResource(R.string.video_body_catalog),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        state.refreshError?.let { error ->
+            item(key = "stale") {
+                OfflineBanner(
+                    error = error,
+                    onRetry = actions.onRefresh,
+                    modifier = Modifier.padding(horizontal = Spacing.md),
                 )
-                EntryButtons(actions)
-                state.refreshError?.let { OfflineBanner(error = it, onRetry = actions.onRefresh) }
             }
         }
-        items(state.topics.filter { it.videos.isNotEmpty() }, key = { it.slug }) { topic ->
-            TopicRow(
-                topic = topic,
-                isLoadingMore = topic.slug in state.loadingMore,
-                loadMoreFailed = topic.slug in state.loadMoreFailed,
-                actions = actions,
+        item(key = "topics") {
+            TopicChips(topics = topics, selected = selected?.slug, onSelect = { selectedSlug = it })
+        }
+        if (selected == null) {
+            item(key = "path") {
+                PathHero(
+                    onClick = actions.onPathClick,
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+            }
+            items(topics, key = { it.slug }) { topic ->
+                TopicRow(
+                    topic = topic,
+                    isLoadingMore = topic.slug in state.loadingMore,
+                    loadMoreFailed = topic.slug in state.loadMoreFailed,
+                    actions = actions,
+                )
+            }
+        } else {
+            items(selected.videos, key = { it.videoId }) { video ->
+                VideoCard(
+                    video = video,
+                    onClick = { actions.onVideoClick(video.videoId, video.title) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+                )
+            }
+            if (selected.hasMore) {
+                item(key = "more") {
+                    val isLoading = selected.slug in state.loadingMore
+                    val failed = selected.slug in state.loadMoreFailed
+                    SecondaryButton(
+                        text = stringResource(if (failed) RetryLabel else MoreLabel),
+                        onClick = { actions.onLoadMore(selected.slug) },
+                        isLoading = isLoading,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopicChips(
+    topics: List<CatalogTopic>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = Spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        item(key = "all") {
+            ToeicFilterChip(
+                text = stringResource(R.string.video_label_all),
+                selected = selected == null,
+                onClick = { onSelect(null) },
+            )
+        }
+        items(topics, key = { it.slug }) { topic ->
+            ToeicFilterChip(
+                text = topic.title,
+                selected = topic.slug == selected,
+                onClick = { onSelect(topic.slug) },
             )
         }
     }
 }
 
-/** The listening path and the learner's own videos; both load only once opened. */
+/** The listening path, from easy to hard; it loads only once opened. */
 @Composable
-private fun EntryButtons(actions: VideoCatalogActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        SecondaryButton(
-            text = stringResource(R.string.video_title_path),
-            onClick = actions.onPathClick,
-            modifier = Modifier.weight(1f),
-            leadingIcon = { EntryIcon(R.drawable.ic_headphones) },
-        )
-        SecondaryButton(
-            text = stringResource(R.string.video_title_mine),
-            onClick = actions.onMyVideosClick,
-            modifier = Modifier.weight(1f),
-            leadingIcon = { EntryIcon(R.drawable.ic_video) },
+private fun PathHero(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HeroCard(brush = HeroBrushes.Teal, modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.video_title_path),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(
+                    text = stringResource(R.string.video_body_catalog),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            MascotView(mascotResId = R.drawable.oy2_listening, size = Dimens.mascotSm)
+        }
+        HeroButton(
+            text = stringResource(R.string.video_action_open_path),
+            onClick = onClick,
+            contentColor = HeroInks.Teal,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
-
-@Composable
-private fun EntryIcon(
-    @DrawableRes iconRes: Int,
-) = Icon(
-    painter = painterResource(iconRes),
-    contentDescription = null,
-    modifier = Modifier.size(Dimens.iconSm),
-)
 
 @Composable
 private fun TopicRow(
@@ -270,7 +346,7 @@ private fun TopicRow(
         ) {
             Text(
                 text = topic.title,
-                style = AppTextStyles.Editorial,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -293,6 +369,7 @@ private fun TopicRow(
                 VideoCard(
                     video = video,
                     onClick = { actions.onVideoClick(video.videoId, video.title) },
+                    modifier = Modifier.width(CardWidth),
                 )
             }
             if (topic.hasMore) {
@@ -308,18 +385,19 @@ private fun TopicRow(
     }
 }
 
+/** The picture on top, then the title and how long and how hard the video is. */
 @Composable
 private fun VideoCard(
     video: CatalogVideo,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.medium
     val description = stringResource(R.string.video_cd_open, video.title)
     Surface(
         onClick = onClick,
         modifier =
-            Modifier
-                .width(CardWidth)
+            modifier
                 .hardShadow(shape)
                 .semantics { contentDescription = description }
                 .testTag(TestTags.VIDEO_CARD),
@@ -328,13 +406,17 @@ private fun VideoCard(
         border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column {
-            VideoThumbnail(
-                imageUrl = video.thumbnailUrl,
-                durationSeconds = video.durationSeconds,
-                seed = video.videoId,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Box(contentAlignment = Alignment.BottomStart) {
+                VideoThumbnail(
+                    imageUrl = video.thumbnailUrl,
+                    durationSeconds = video.durationSeconds,
+                    seed = video.videoId,
+                    shape = RectangleShape,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PlayBadge(modifier = Modifier.padding(Spacing.smd))
+            }
+            HorizontalDivider(thickness = Dimens.strokeThin, color = CardBorder)
             Column(
                 modifier = Modifier.padding(Spacing.smd),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -342,25 +424,15 @@ private fun VideoCard(
                 Text(
                     text = video.title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = OceanicInk,
-                    maxLines = 2,
-                    minLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = video.channelTitle,
-                    style = MaterialTheme.typography.labelMedium,
+                    text = videoFacts(video.durationSeconds, video.track, video.cefr),
+                    style = MaterialTheme.typography.bodySmall,
                     color = InkSoft,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    video.track?.let { TrackTag(it) }
-                    if (video.cefr.isNotBlank()) {
-                        VideoTag(text = video.cefr, tone = (video.track ?: VideoTrack.MEDIUM).tone)
-                    }
-                }
             }
         }
     }

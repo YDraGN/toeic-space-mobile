@@ -13,7 +13,8 @@ import com.toeicspace.android.feature.news.domain.WordLookup
 import com.toeicspace.android.feature.news.navigation.NewsArticleDestination
 import com.toeicspace.android.feature.news.presentation.article.NewsArticleViewModel
 import com.toeicspace.android.feature.news.presentation.article.READING_SYNC_EVERY_SECONDS
-import com.toeicspace.android.feature.news.presentation.article.WordSaveState
+import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
+import com.toeicspace.android.feature.vocabulary.domain.WordSaver
 import com.toeicspace.android.testing.FakeLibraryRepository
 import com.toeicspace.android.testing.FakeNewsRepository
 import com.toeicspace.android.testing.FakeSessionRepository
@@ -53,7 +54,7 @@ class NewsArticleViewModelTest {
                     user = if (signedIn) TestUser else null,
                     isGuest = !signedIn,
                 ),
-            libraryRepository = library,
+            wordSaver = WordSaver(library),
             applicationScope = backgroundScope,
         ).also { runCurrent() }
 
