@@ -5,12 +5,14 @@ import com.toeicspace.android.core.datastore.UserPreferencesDataSource
 import com.toeicspace.android.core.di.ApplicationScope
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.core.network.SessionApiService
+import com.toeicspace.android.core.network.model.DeviceTokenRequestDto
 import com.toeicspace.android.core.network.model.RefreshTokenRequestDto
 import com.toeicspace.android.core.network.safeApiCall
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -49,8 +51,22 @@ internal class SessionRepositoryImpl
 
         override suspend fun signOut() {
             val refreshToken = sessionTokenStore.refreshToken()
+            val accessToken = sessionTokenStore.accessToken()?.value
+            val pushToken = userPreferencesDataSource.registeredPushToken.first()
             sessionTokenStore.clear()
             userPreferencesDataSource.setGuest(false)
+
+            // Best effort: PushTokenRegistrar also deletes the token on this device.
+            if (accessToken != null && pushToken != null) {
+                applicationScope.launch {
+                    safeApiCall(json) {
+                        sessionApiService.unregisterDevice(
+                            authorization = "Bearer $accessToken",
+                            body = DeviceTokenRequestDto(pushToken),
+                        )
+                    }
+                }
+            }
 
             // Best effort: offline, the token simply expires on the server.
             if (refreshToken != null) {
