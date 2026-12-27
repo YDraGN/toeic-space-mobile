@@ -38,8 +38,8 @@ tags:
     element: "Nâng cao"
 - tapOn: "Nâng cao"
 - scrollUntilVisible:
-    element: "LƯU THAY ĐỔI"
-- tapOn: "LƯU THAY ĐỔI"
+    element: "Lưu thay đổi"
+- tapOn: "Lưu thay đổi"
 
 - extendedWaitUntil:
     visible: "Đã lưu thông tin tài khoản."

@@ -26,7 +26,6 @@ val Lora =
     )
 val PlayfairDisplay = FontFamily(Font(R.font.playfair_display_semibold, FontWeight.SemiBold))
 
-val DancingScript = FontFamily(Font(R.font.dancing_script_semibold, FontWeight.SemiBold))
 val BeVietnamPro =
     FontFamily(
         Font(R.font.be_vietnam_pro, FontWeight.Normal),
@@ -144,14 +143,6 @@ object AppTextStyles {
             lineHeight = 28.sp,
         )
 
-    val Editorial =
-        TextStyle(
-            fontFamily = PlayfairDisplay,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 28.sp,
-            lineHeight = 36.sp,
-            letterSpacing = 0.01.em,
-        )
     val KickerLabel =
         TextStyle(
             fontFamily = Baloo2,
@@ -177,15 +168,6 @@ object AppTextStyles {
             fontSize = 12.sp,
             lineHeight = 16.sp,
             letterSpacing = 0.01.em,
-        )
-
-    /** Brand tagline in script; only for short lines, never body copy. */
-    val HeroTagline =
-        TextStyle(
-            fontFamily = DancingScript,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
         )
 
     /** A price on a course card: large and bold, the first number a learner looks for. */

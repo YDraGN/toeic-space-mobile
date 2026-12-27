@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.enrollment.presentation
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,6 +52,8 @@ import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -275,7 +278,10 @@ internal fun MyCourseCard(
                 imageUrl = course.thumbnailUrl,
                 courseTitle = course.title,
                 seed = course.courseId,
-                modifier = Modifier.width(CoverSize),
+                modifier =
+                    Modifier
+                        .width(CoverSize)
+                        .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.small),
                 onImageError = onCoverError,
             )
             Column(

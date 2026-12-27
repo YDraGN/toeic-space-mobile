@@ -1,6 +1,6 @@
 # Luồng màn hình
 
-Thiết kế tham khảo: bộ mockup Stitch "Serene Ocean Journal" (splash, onboarding, app shell, ba biến thể Home). Mockup là **tham khảo, không phải spec**. Những điểm đã điều chỉnh so với mockup được ghi ở [design-system.md](design-system.md#10-điều-chỉnh-so-với-mockup-stitch) và [ADR-0005](adr/0005-stitch-mockups-as-reference.md).
+Giao diện theo [design-system.md](design-system.md) và [ADR-0006](adr/0006-game-style-and-full-font-scale.md).
 
 ## 1. Khởi động
 

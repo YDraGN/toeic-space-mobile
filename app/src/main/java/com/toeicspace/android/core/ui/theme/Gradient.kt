@@ -47,12 +47,10 @@ object HeroInks {
     val Blue = Color(0xFF14357F)
     val Purple = Color(0xFF5B3FC4)
     val Coral = Color(0xFF8E2B3C)
+    val Orange = Color(0xFF7A3410)
     val Green = Color(0xFF14533C)
     val Teal = Color(0xFF0B3F5C)
 }
-
-/** The default hero card. */
-val HeroGradientBrush = HeroBrushes.Blue
 
 /**
  * Covers for courses without a thumbnail. Each course keeps one of these for good (picked from its

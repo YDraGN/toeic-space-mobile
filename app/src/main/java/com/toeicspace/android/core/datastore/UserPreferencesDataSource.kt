@@ -13,6 +13,7 @@ import javax.inject.Singleton
 
 private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("pref_onboarding_completed")
 private val KEY_GUEST_MODE = booleanPreferencesKey("pref_guest_mode")
+private val KEY_NOTIFICATIONS_ASKED = booleanPreferencesKey("pref_notifications_asked")
 private val KEY_THEME = stringPreferencesKey("pref_theme")
 
 data class UserPreferences(
@@ -40,6 +41,14 @@ class UserPreferencesDataSource
                 ThemePreference.entries.find { it.name == prefs[KEY_THEME] }
                     ?: ThemePreference.LIGHT
             }
+
+        /** Whether the learner has already been asked to turn notifications on. */
+        val isNotificationsAsked: Flow<Boolean> =
+            dataStore.data.map { prefs -> prefs[KEY_NOTIFICATIONS_ASKED] ?: false }
+
+        suspend fun setNotificationsAsked() {
+            dataStore.edit { prefs -> prefs[KEY_NOTIFICATIONS_ASKED] = true }
+        }
 
         suspend fun setTheme(theme: ThemePreference) {
             dataStore.edit { prefs -> prefs[KEY_THEME] = theme.name }

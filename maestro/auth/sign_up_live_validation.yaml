@@ -12,9 +12,9 @@ tags:
     visible: "Bỏ qua"
     timeout: 15000
 - tapOn: "Bỏ qua"
-- tapOn: "ĐĂNG KÝ TÀI KHOẢN MỚI"
+- tapOn: "Đăng ký tài khoản mới"
 - extendedWaitUntil:
-    visible: "Đăng ký tài khoản"
+    visible: "Đăng ký"
     timeout: 10000
 
 # TC-AUTH-01: a bad email shows its error after the pause, a fixed one clears it.

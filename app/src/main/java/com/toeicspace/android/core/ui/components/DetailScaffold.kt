@@ -37,12 +37,14 @@ fun DetailScaffold(
     modifier: Modifier = Modifier,
     scene: ToeicScene = ToeicScene.IGLOO,
     snackbarHostState: SnackbarHostState? = null,
+    bottomBar: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = bottomBar,
         snackbarHost = { snackbarHostState?.let { ToeicSnackbarHost(hostState = it) } },
         // The scene draws behind the status bar; the page below handles the other insets.
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),

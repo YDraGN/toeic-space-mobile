@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,13 +27,12 @@ import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.PriceGreen
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.feature.checkout.domain.DiscountSource
 import com.toeicspace.android.feature.checkout.domain.OrderAmounts
 import com.toeicspace.android.feature.checkout.domain.PricePreview
+import com.toeicspace.android.feature.checkout.presentation.components.DashedLine
 import com.toeicspace.android.feature.checkout.presentation.components.StatusPill
 import com.toeicspace.android.feature.checkout.presentation.components.SummaryRow
 import com.toeicspace.android.feature.course.presentation.components.amountText
@@ -74,7 +72,6 @@ internal fun ReviewContent(
             isLoading = state.isCreatingOrder,
             loadingText = stringResource(R.string.checkout_label_creating_order),
             enabled = !state.isApplyingCoupon,
-            shape = PillShape,
             modifier = Modifier.fillMaxWidth().testTag(CheckoutTestTags.CREATE_ORDER),
         )
         Text(
@@ -126,7 +123,7 @@ internal fun OrderSummaryCard(
                         R.string.checkout_label_discount_amount,
                         amountText(amounts.discountAmount, amounts.currency),
                     ),
-                valueColor = BlushTone.content,
+                valueColor = PriceGreen,
             )
             if (amounts.discountSource == DiscountSource.PROMOTION && promotionExpiresAt != null) {
                 Text(
@@ -143,7 +140,7 @@ internal fun OrderSummaryCard(
                 )
             }
         }
-        HorizontalDivider(color = SubtleBorder)
+        DashedLine()
         Row(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),

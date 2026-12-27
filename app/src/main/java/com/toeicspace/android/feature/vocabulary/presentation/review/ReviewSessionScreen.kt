@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -73,6 +74,7 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.QuizOption
 import com.toeicspace.android.feature.vocabulary.domain.QuizQuestion
+import com.toeicspace.android.feature.vocabulary.domain.RecallWord
 import com.toeicspace.android.feature.vocabulary.domain.ReviewGrade
 import com.toeicspace.android.feature.vocabulary.domain.ReviewResult
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSession
@@ -100,6 +102,7 @@ data class ReviewSessionActions(
     val onReviewWrongWords: () -> Unit,
     /** "Về trang từ vựng": the Vocabulary tab, wherever the review was started from. */
     val onBackToVocabulary: () -> Unit = onBackClick,
+    val recall: RecallActions = RecallActions(),
 )
 
 @Composable
@@ -110,6 +113,7 @@ internal fun ReviewSessionRoute(
     viewModel: ReviewSessionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val speaker = rememberWordSpeaker()
     ReviewSessionScreen(
         state = state,
         actions =
@@ -120,8 +124,18 @@ internal fun ReviewSessionRoute(
                 onOptionSelect = viewModel::onOptionSelect,
                 onContinue = viewModel::onContinue,
                 onReviewWrongWords = viewModel::onReviewWrongWords,
+                recall =
+                    RecallActions(
+                        onType = viewModel::onRecallType,
+                        onHint = viewModel::onRecallHint,
+                        onListen = {
+                            state.questionWord?.let { speaker.speak(it.headword) }
+                            viewModel.onRecallListen()
+                        },
+                        onReveal = viewModel::onRecallReveal,
+                    ),
             ),
-        speaker = rememberWordSpeaker(),
+        speaker = speaker,
         modifier = modifier,
     )
 }
@@ -144,7 +158,14 @@ internal fun ReviewSessionScreen(
             containerColor = Color.Transparent,
             topBar = {
                 VocabularyTopBar(
-                    title = stringResource(state.source.titleRes()),
+                    title =
+                        stringResource(
+                            if (state.isRecall) {
+                                R.string.vocab_title_recall
+                            } else {
+                                state.source.titleRes()
+                            },
+                        ),
                     onBackClick = actions.onBackClick,
                     scene =
                         if (state.result != null) ToeicScene.VILLAGE else ToeicScene.WATCHTOWER,
@@ -158,7 +179,8 @@ internal fun ReviewSessionScreen(
                     Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
+                        .consumeWindowInsets(innerPadding)
+                        .imePadding(),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val error = state.error
@@ -270,18 +292,32 @@ private fun QuestionContent(
                 VocabOfflineNote(messageRes = R.string.vocab_msg_review_offline)
             }
             ToeicProgressBar(progress = state.progress)
-            PromptCard(question = question)
+            if (!state.isRecall || state.feedback != null) {
+                PromptCard(question = question, isRecall = state.isRecall)
+            }
         }
     }
     val answers: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            question.options.forEachIndexed { index, option ->
-                OptionButton(
-                    letter = FIRST_LETTER + index,
-                    option = option,
-                    state = option.stateFor(question, state.feedback),
-                    onClick = { actions.onOptionSelect(option.wordId) },
-                )
+            val word = state.questionWord
+            if (state.isRecall && word != null) {
+                if (state.feedback == null) {
+                    RecallContent(
+                        question = question,
+                        word = RecallWord(word.headword),
+                        recall = state.recall,
+                        actions = actions.recall,
+                    )
+                }
+            } else {
+                question.options.forEachIndexed { index, option ->
+                    OptionButton(
+                        letter = FIRST_LETTER + index,
+                        option = option,
+                        state = option.stateFor(question, state.feedback),
+                        onClick = { actions.onOptionSelect(option.wordId) },
+                    )
+                }
             }
             state.feedback?.let { feedback ->
                 FeedbackCard(
@@ -341,7 +377,10 @@ private fun QuestionContent(
 
 /** The meaning to find the word for. */
 @Composable
-private fun PromptCard(question: QuizQuestion) {
+private fun PromptCard(
+    question: QuizQuestion,
+    isRecall: Boolean,
+) {
     ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.sm) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -349,7 +388,14 @@ private fun PromptCard(question: QuizQuestion) {
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Text(
-                text = stringResource(R.string.vocab_label_pick_word),
+                text =
+                    stringResource(
+                        if (isRecall) {
+                            R.string.vocab_label_type_word
+                        } else {
+                            R.string.vocab_label_pick_word
+                        },
+                    ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

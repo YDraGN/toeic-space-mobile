@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.KeepScreenOn
@@ -157,32 +158,26 @@ fun ExamPlayerRoute(
     )
 
     if (confirmExit) {
-        AlertDialog(
-            onDismissRequest = { confirmExit = false },
-            title = { Text(stringResource(R.string.exam_title_leave)) },
-            text = {
-                Text(
-                    stringResource(
-                        if (state.isMock) {
-                            R.string.exam_body_leave_mock
-                        } else {
-                            R.string.exam_body_leave_practice
-                        },
-                    ),
-                )
+        AskSheet(
+            title = stringResource(R.string.exam_title_leave),
+            body =
+                stringResource(
+                    if (state.isMock) {
+                        R.string.exam_body_leave_mock
+                    } else {
+                        R.string.exam_body_leave_practice
+                    },
+                ),
+            confirmText = stringResource(R.string.exam_action_leave),
+            dismissText = stringResource(R.string.exam_action_stay),
+            onConfirm = {
+                confirmExit = false
+                viewModel.audio.pause()
+                onBackClick()
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmExit = false
-                    viewModel.audio.pause()
-                    onBackClick()
-                }) { Text(stringResource(R.string.exam_action_leave)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmExit = false },
-                ) { Text(stringResource(R.string.exam_action_stay)) }
-            },
+            onDismiss = { confirmExit = false },
+            mascotResId = R.drawable.oy2_waiting,
+            isDestructive = true,
         )
     }
 }
@@ -548,43 +543,47 @@ private fun PlayerBottomBar(
 }
 
 @Composable
+private fun SubmitCount(
+    text: String,
+    color: Color,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = color,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
 private fun SubmitDialog(
     state: ExamPlayerUiState,
     actions: ExamPlayerActions,
 ) {
     val counts = state.groups.counts()
-    AlertDialog(
-        onDismissRequest = actions.onSubmitDismiss,
-        title = { Text(stringResource(R.string.exam_title_submit)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(stringResource(R.string.exam_body_submit, counts.answered, counts.total))
-                if (counts.unanswered > 0) {
-                    Text(
-                        stringResource(R.string.exam_body_submit_unanswered, counts.unanswered),
-                        color = BlushTone.content,
-                    )
-                }
-                if (counts.flagged > 0) {
-                    Text(
-                        stringResource(R.string.exam_body_submit_flagged, counts.flagged),
-                        color = HintText,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = actions.onSubmitConfirm,
-            ) { Text(stringResource(R.string.exam_action_submit)) }
-        },
-        dismissButton = {
-            TextButton(onClick = actions.onSubmitDismiss) {
-                Text(stringResource(R.string.exam_action_keep_working))
-            }
-        },
-        containerColor = CardSurface,
-    )
+    AskSheet(
+        title = stringResource(R.string.exam_title_submit),
+        body = stringResource(R.string.exam_body_submit, counts.answered, counts.total),
+        confirmText = stringResource(R.string.exam_action_submit),
+        dismissText = stringResource(R.string.exam_action_keep_working),
+        onConfirm = actions.onSubmitConfirm,
+        onDismiss = actions.onSubmitDismiss,
+        mascotResId = R.drawable.oy2_determined,
+    ) {
+        if (counts.unanswered > 0) {
+            SubmitCount(
+                text = stringResource(R.string.exam_body_submit_unanswered, counts.unanswered),
+                color = BlushTone.content,
+            )
+        }
+        if (counts.flagged > 0) {
+            SubmitCount(
+                text = stringResource(R.string.exam_body_submit_flagged, counts.flagged),
+                color = HintText,
+            )
+        }
+    }
 }
 
 // ---- Previews ----

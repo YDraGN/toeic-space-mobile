@@ -92,7 +92,6 @@ class ProfileViewModel
             throw TestCrashException()
         }
 
-        /** Debug tools until every screen has a dark version. */
         fun onThemeChange(theme: ThemePreference) {
             viewModelScope.launch { themeRepository.setTheme(theme) }
         }

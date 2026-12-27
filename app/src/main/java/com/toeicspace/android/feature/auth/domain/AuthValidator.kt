@@ -18,11 +18,26 @@ enum class FieldError {
     InvalidOtp,
 }
 
+/** What a new password has to contain, one by one, for a checklist that fills in while typing. */
+enum class PasswordRule(
+    val isMetBy: (String) -> Boolean,
+) {
+    LENGTH({ it.length >= PASSWORD_MIN_LENGTH }),
+    UPPERCASE({ password -> password.any { it in 'A'..'Z' } }),
+    DIGIT({ password -> password.any(Char::isDigit) }),
+    SPECIAL({ password -> password.any { !it.isLetterOrDigit() && !it.isWhitespace() } }),
+}
+
+private const val PASSWORD_MIN_LENGTH = 8
+
 object AuthValidator {
+    /** The server asks for a digit only when the account is created. */
+    val resetPasswordRules = PasswordRule.entries - PasswordRule.DIGIT
+    val newAccountPasswordRules: List<PasswordRule> = PasswordRule.entries
+
     const val OTP_LENGTH = 6
     private const val EMAIL_MAX_LENGTH = 254
     private const val FULL_NAME_MAX_LENGTH = 200
-    private const val PASSWORD_MIN_LENGTH = 8
     private const val PASSWORD_MAX_LENGTH = 128
 
     private val emailRegex = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
@@ -58,18 +73,16 @@ object AuthValidator {
     /** Registration rule: 8–128 characters with an uppercase letter, a digit and a special character. */
     fun validateNewAccountPassword(password: String): FieldError? =
         validateResetPassword(password)
-            ?: if (password.none(Char::isDigit)) FieldError.PasswordMissingDigit else null
+            ?: if (PasswordRule.DIGIT.isMetBy(password)) null else FieldError.PasswordMissingDigit
 
     /** Password reset rule: 8–128 characters with an uppercase letter and a special character. */
     fun validateResetPassword(password: String): FieldError? =
         when {
             password.isEmpty() -> FieldError.Required
-            password.length < PASSWORD_MIN_LENGTH -> FieldError.PasswordTooShort
+            !PasswordRule.LENGTH.isMetBy(password) -> FieldError.PasswordTooShort
             password.length > PASSWORD_MAX_LENGTH -> FieldError.TooLong
-            password.none { it in 'A'..'Z' } -> FieldError.PasswordMissingUppercase
-            password.none {
-                !it.isLetterOrDigit() && !it.isWhitespace()
-            } -> FieldError.PasswordMissingSpecial
+            !PasswordRule.UPPERCASE.isMetBy(password) -> FieldError.PasswordMissingUppercase
+            !PasswordRule.SPECIAL.isMetBy(password) -> FieldError.PasswordMissingSpecial
             else -> null
         }
 

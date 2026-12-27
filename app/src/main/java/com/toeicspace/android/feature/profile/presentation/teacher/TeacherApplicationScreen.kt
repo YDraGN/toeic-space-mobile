@@ -5,20 +5,29 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -27,17 +36,24 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.DetailScaffold
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.HeroButton
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotMessage
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PrimaryButton
-import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.components.isConnectivityError
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.HeroInks
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -100,6 +116,11 @@ internal fun TeacherApplicationScreen(
         title = stringResource(id = R.string.teacher_application_title),
         onBackClick = actions.onBackClick,
         modifier = modifier,
+        bottomBar = {
+            if (state.application != null && state.stage == TeacherApplicationStage.FORM) {
+                SubmitBar(state = state, onSubmit = actions.onSubmit)
+            }
+        },
     ) {
         val application = state.application
         val stage = state.stage
@@ -147,7 +168,7 @@ internal fun TeacherApplicationScreen(
             }
             TeacherApplicationStage.FORM -> {
                 ReviewCard(application = application, canApplyAgain = true)
-                application.instructions?.let { InstructionsCard(text = it) }
+                InstructionsCard(text = application.instructions)
                 StatementForm(state = state, actions = actions)
             }
         }
@@ -228,19 +249,39 @@ private fun PendingCard(
     state: TeacherApplicationUiState,
     actions: TeacherApplicationActions,
 ) {
-    val body = stringResource(id = R.string.teacher_application_body_pending)
-    val submitted = state.application?.submittedAt?.let { submittedText(it) }
-    StatusCard(
-        mascotResId = R.drawable.oy2_waiting,
-        titleRes = R.string.teacher_application_title_pending,
-        body = listOfNotNull(body, submitted).joinToString("\n"),
-    ) {
-        SecondaryButton(
-            text = stringResource(id = R.string.teacher_application_action_refresh),
-            onClick = actions.onRefresh,
-            modifier = Modifier.fillMaxWidth(),
-            isLoading = state.isRefreshing,
+    HeroCard(brush = HeroBrushes.Purple, modifier = Modifier.fillMaxWidth()) {
+        MascotView(
+            mascotResId = R.drawable.oy2_waiting,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
         )
+        Text(
+            text = stringResource(id = R.string.teacher_application_title_pending),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = stringResource(id = R.string.teacher_application_body_pending),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        HeroButton(
+            text =
+                stringResource(
+                    if (state.isRefreshing) {
+                        R.string.teacher_application_action_refreshing
+                    } else {
+                        R.string.teacher_application_action_refresh
+                    },
+                ),
+            onClick = { if (!state.isRefreshing) actions.onRefresh() },
+            contentColor = HeroInks.Purple,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    state.application?.submittedAt?.let {
+        ToeicCard(modifier = Modifier.fillMaxWidth()) { CardText(text = submittedText(it)) }
     }
 }
 
@@ -284,14 +325,32 @@ private fun ReviewCard(
 }
 
 @Composable
-private fun InstructionsCard(text: String) {
+private fun InstructionsCard(text: String?) {
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(id = R.string.teacher_application_title_instructions),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        CardText(text = text)
+        FactRow(R.drawable.ic_mail, R.string.teacher_application_body_email)
+        FactRow(R.drawable.ic_account, R.string.teacher_application_body_role)
+        text?.let { CardText(text = it) }
+    }
+}
+
+@Composable
+private fun FactRow(
+    @DrawableRes iconRes: Int,
+    @StringRes textRes: Int,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = AccentBlue,
+            modifier = Modifier.size(Dimens.iconSm),
+        )
+        CardText(text = stringResource(textRes))
     }
 }
 
@@ -347,16 +406,22 @@ private fun StatementForm(
                     VietnameseNumbers.format(state.statementLength),
                 ),
         )
-        CardCaption(text = stringResource(id = R.string.teacher_application_body_role))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-        state.submitError
-            ?.takeUnless { it is AppError.Validation }
-            ?.let { ErrorText(textRes = it.submitMessageRes()) }
+    state.submitError
+        ?.takeUnless { it is AppError.Validation }
+        ?.let { ErrorText(textRes = it.submitMessageRes()) }
+}
+
+@Composable
+private fun SubmitBar(
+    state: TeacherApplicationUiState,
+    onSubmit: () -> Unit,
+) {
+    BottomActionBar(modifier = Modifier.imePadding()) {
         PrimaryButton(
             text = stringResource(id = R.string.teacher_application_action_submit),
-            onClick = actions.onSubmit,
-            modifier = Modifier.fillMaxWidth().testTag(TestTags.TEACHER_APPLICATION_SUBMIT),
+            onClick = onSubmit,
+            modifier = Modifier.weight(1f).testTag(TestTags.TEACHER_APPLICATION_SUBMIT),
             isLoading = state.isSubmitting,
             loadingText = stringResource(id = R.string.teacher_application_action_submitting),
         )

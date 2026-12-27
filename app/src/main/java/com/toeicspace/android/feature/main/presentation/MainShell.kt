@@ -92,6 +92,7 @@ internal fun MainRoute(
     onNavigateToTeacherApplication: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
+    onNavigateToRecall: () -> Unit = {},
     // --- Dictation (DICTATION) ---
     onNavigateToDictation: () -> Unit = {},
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
@@ -136,6 +137,7 @@ internal fun MainRoute(
                 onTeacherApplicationClick = onNavigateToTeacherApplication,
                 onVocabularySetClick = onNavigateToVocabularySet,
                 onStartReview = onNavigateToReview,
+                onStartRecall = onNavigateToRecall,
                 onDictationClick = onNavigateToDictation,
                 onDictationStageClick = onNavigateToDictationStage,
                 requestedTab = requestedTab,
@@ -175,6 +177,7 @@ internal fun MainShell(
     onTeacherApplicationClick: () -> Unit = {},
     onVocabularySetClick: (setId: String) -> Unit = {},
     onStartReview: (source: ReviewSource) -> Unit = {},
+    onStartRecall: () -> Unit = {},
     // --- Dictation (DICTATION) ---
     onDictationClick: () -> Unit = {},
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
@@ -307,6 +310,7 @@ internal fun MainShell(
                         onTeacherApplicationClick = onTeacherApplicationClick,
                         onVocabularySetClick = onVocabularySetClick,
                         onStartReview = onStartReview,
+                        onStartRecall = onStartRecall,
                         onDictationClick = onDictationClick,
                         onDictationStageClick = onDictationStageClick,
                         exam = exam,
@@ -357,6 +361,7 @@ private fun MainTabsNavHost(
     onTeacherApplicationClick: () -> Unit,
     onVocabularySetClick: (setId: String) -> Unit,
     onStartReview: (source: ReviewSource) -> Unit,
+    onStartRecall: () -> Unit,
     onDictationClick: () -> Unit,
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit,
     exam: ExamEntry,
@@ -411,6 +416,7 @@ private fun MainTabsNavHost(
                             ReviewDueCard(
                                 windowWidth = windowWidth,
                                 onStartReview = onStartReview,
+                                onStartRecall = onStartRecall,
                                 onSignInClick = chrome.onSignInClick,
                                 onSignUpClick = chrome.onSignUpClick,
                             )
@@ -434,7 +440,13 @@ private fun MainTabsNavHost(
             MainTabPage(
                 chrome = chrome,
                 scene = ToeicScene.IGLOO,
-                title = stringResource(R.string.common_label_tab_profile),
+                title = stringResource(R.string.profile_title_tab),
+                note =
+                    if (chrome.viewer is Viewer.Guest) {
+                        stringResource(R.string.profile_note_guest)
+                    } else {
+                        null
+                    },
             ) {
                 ProfileTab(
                     viewer = chrome.viewer,

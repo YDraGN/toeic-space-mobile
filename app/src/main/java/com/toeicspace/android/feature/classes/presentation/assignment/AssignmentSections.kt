@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.classes.presentation.assignment
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.DashedCard
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
@@ -22,7 +24,6 @@ import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
@@ -93,9 +94,8 @@ internal fun PendingFilesCard(
     state: AssignmentDetailUiState,
     actions: AssignmentDetailActions,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth()) {
+    DashedCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(Spacing.md)) {
         SectionTitle(stringResource(R.string.assignment_section_pending))
-        MutedText(turnsText(used = history.used, remaining = history.remaining))
         history.pendingFiles.forEach { file ->
             FileRow(file = file) {
                 if (state.removingFileId == file.id) {
@@ -121,7 +121,6 @@ internal fun PendingFilesCard(
                 text = stringResource(R.string.assignment_action_add_file),
                 onClick = actions.onAddFileClick,
                 enabled = !state.isBusy,
-                shape = PillShape,
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_plus),

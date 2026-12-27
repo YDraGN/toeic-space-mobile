@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -62,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -103,6 +105,7 @@ import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SceneHeader
+import com.toeicspace.android.core.ui.components.SceneImage
 import com.toeicspace.android.core.ui.components.SceneTopBar
 import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
@@ -147,7 +150,11 @@ private val PageMaxWidth = 1000.dp
 private val PhoneMaxWidth = 640.dp
 private val LoadingHeight = 96.dp
 private val ListenSize = 70.dp
+private val PanelListenSize = 112.dp
 private val ListenLip = 5.dp
+
+/** The scene's share of a wide window. */
+private const val PANEL_SHARE = 0.36f
 private val ListenIcon = 32.dp
 private val HeaderMascot = 84.dp
 private val FeedbackMascot = 72.dp
@@ -242,12 +249,42 @@ internal fun DictationPlayScreen(
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
     val isReady = state.error == null && !state.isLoading && !state.isEmpty
+    val isWriting = isReady && state.finished == null && state.interlude == null
+    // Wide tablets: the scene and its keys stand beside the sentence.
+    val hasSidePanel = isWriting && windowWidth == WindowWidth.EXPANDED
     Scaffold(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
-        topBar = { PlayHeader(state = state, actions = actions, isReady = isReady) },
+        topBar = {
+            if (!hasSidePanel) PlayHeader(state = state, actions = actions, isReady = isReady)
+        },
     ) { padding ->
+        if (hasSidePanel) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                PlaySidePanel(
+                    state = state,
+                    actions = actions,
+                    modifier = Modifier.fillMaxHeight().fillMaxWidth(PANEL_SHARE),
+                )
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(padding)
+                            .consumeWindowInsets(padding)
+                            .imePadding()
+                            .padding(horizontal = Spacing.sm),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(modifier = Modifier.widthIn(max = PhoneMaxWidth).padding(Spacing.md)) {
+                        SentenceStrip(state = state, onSelect = actions.onSentenceSelect)
+                    }
+                    PlayContent(state, actions, WindowWidth.COMPACT)
+                }
+            }
+            return@Scaffold
+        }
         Box(
             modifier =
                 Modifier
@@ -297,35 +334,7 @@ private fun PlayHeader(
         scene = if (isDark) ToeicScene.WINDMILL.atNight else ToeicScene.WINDMILL,
         compact = !isWriting,
     ) {
-        val stage = stringResource(R.string.dictation_label_stage, state.stage)
-        SceneTopBar(
-            title =
-                when {
-                    state.finished != null ->
-                        stringResource(R.string.dictation_title_finish, state.stage)
-                    isReady ->
-                        stringResource(
-                            R.string.dictation_title_play,
-                            state.stage,
-                            state.index + 1,
-                        )
-                    else -> stage
-                },
-            subtitle =
-                stringResource(R.string.dictation_label_level, state.level) + " · " +
-                    stringResource(state.mode.labelRes()),
-            onBackClick = actions.onBackClick,
-            actions = {
-                if (state.voices.isNotEmpty()) {
-                    VoicePicker(
-                        voices = state.voices,
-                        selected = state.voice,
-                        onSelect = actions.onVoiceSelect,
-                        onPreview = actions.onVoicePreview.takeIf { state.current != null },
-                    )
-                }
-            },
-        )
+        PlayTopBar(state = state, actions = actions, isReady = isReady)
         if (isWriting) {
             SentenceStrip(state = state, onSelect = actions.onSentenceSelect)
             ListenControls(
@@ -335,6 +344,88 @@ private fun PlayHeader(
             )
         }
     }
+}
+
+/** The scene on the left of a wide window: the way back, the big listen key and Oysteic. */
+@Composable
+private fun PlaySidePanel(
+    state: DictationPlayUiState,
+    actions: DictationPlayActions,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = LocalToeicColors.current.isDark
+    Box(modifier = modifier.clipToBounds()) {
+        SceneImage(
+            scene = if (isDark) ToeicScene.WINDMILL.atNight else ToeicScene.WINDMILL,
+            modifier = Modifier.matchParentSize(),
+        )
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .systemBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            PlayTopBar(state = state, actions = actions, isReady = true)
+            Spacer(modifier = Modifier.height(Spacing.xl))
+            ListenButton(
+                isPlaying = state.isPlaying,
+                onClick = actions.onPlay,
+                size = PanelListenSize,
+            )
+            SecondaryButton(
+                text = stringResource(R.string.dictation_action_slow),
+                onClick = actions.onPlaySlow,
+                compact = true,
+                leadingIcon = { SmallIcon(R.drawable.ic_snail) },
+            )
+            MascotView(
+                mascotResId = R.drawable.oy2_listening,
+                size = FinishMascot,
+                isFloating = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayTopBar(
+    state: DictationPlayUiState,
+    actions: DictationPlayActions,
+    isReady: Boolean,
+) {
+    val stage = stringResource(R.string.dictation_label_stage, state.stage)
+    SceneTopBar(
+        title =
+            when {
+                state.finished != null ->
+                    stringResource(R.string.dictation_title_finish, state.stage)
+                isReady ->
+                    stringResource(
+                        R.string.dictation_title_play,
+                        state.stage,
+                        state.index + 1,
+                    )
+                else -> stage
+            },
+        subtitle =
+            stringResource(R.string.dictation_label_level, state.level) + " · " +
+                stringResource(state.mode.labelRes()),
+        onBackClick = actions.onBackClick,
+        actions = {
+            if (state.voices.isNotEmpty()) {
+                VoicePicker(
+                    voices = state.voices,
+                    selected = state.voice,
+                    onSelect = actions.onVoiceSelect,
+                    onPreview = actions.onVoicePreview.takeIf { state.current != null },
+                )
+            }
+        },
+    )
 }
 
 private fun DictationMode.labelRes(): Int =
@@ -644,6 +735,7 @@ private fun ListenControls(
 private fun ListenButton(
     isPlaying: Boolean,
     onClick: () -> Unit,
+    size: Dp = ListenSize,
 ) {
     val colors = LocalToeicColors.current
     val listening = stringResource(R.string.dictation_cd_listening)
@@ -651,7 +743,7 @@ private fun ListenButton(
     Box(
         modifier =
             Modifier
-                .size(width = ListenSize, height = ListenSize + ListenLip)
+                .size(width = size, height = size + ListenLip)
                 .background(colors.buttonShadow, CircleShape)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onClick)
@@ -660,7 +752,7 @@ private fun ListenButton(
         Box(
             modifier =
                 Modifier
-                    .size(ListenSize)
+                    .size(size)
                     .background(BrandDiagonalBrush, CircleShape)
                     .border(Dimens.strokeThin, colors.line, CircleShape),
             contentAlignment = Alignment.Center,

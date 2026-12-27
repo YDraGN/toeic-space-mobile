@@ -23,14 +23,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -58,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.HeroCard
@@ -255,29 +254,22 @@ internal fun GrammarQuizScreen(
     }
     if (confirmSubmit) {
         val unanswered = state.unansweredCount
-        AlertDialog(
-            onDismissRequest = { confirmSubmit = false },
-            title = { Text(stringResource(R.string.grammar_title_submit_confirm)) },
-            text = {
-                Text(
-                    if (unanswered > 0) {
-                        stringResource(R.string.grammar_body_submit_unanswered, unanswered)
-                    } else {
-                        stringResource(R.string.grammar_body_submit_ready)
-                    },
-                )
+        AskSheet(
+            title = stringResource(R.string.grammar_title_submit_confirm),
+            body =
+                if (unanswered > 0) {
+                    stringResource(R.string.grammar_body_submit_unanswered, unanswered)
+                } else {
+                    stringResource(R.string.grammar_body_submit_ready)
+                },
+            confirmText = stringResource(R.string.grammar_action_submit),
+            dismissText = stringResource(R.string.grammar_action_keep_working),
+            onConfirm = {
+                confirmSubmit = false
+                actions.onSubmit()
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSubmit = false
-                    actions.onSubmit()
-                }) { Text(stringResource(R.string.grammar_action_submit)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    confirmSubmit = false
-                }) { Text(stringResource(R.string.grammar_action_keep_working)) }
-            },
+            onDismiss = { confirmSubmit = false },
+            mascotResId = R.drawable.oy2_determined,
         )
     }
 }

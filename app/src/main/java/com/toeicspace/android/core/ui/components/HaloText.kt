@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -30,11 +31,12 @@ fun HaloText(
     modifier: Modifier = Modifier,
     style: TextStyle = AppTextStyles.PageTitle,
     maxLines: Int = Int.MAX_VALUE,
+    color: Color = LocalToeicColors.current.ink,
+    haloColor: Color = LocalToeicColors.current.halo,
 ) {
-    val colors = LocalToeicColors.current
     val stroke =
         with(LocalDensity.current) { Stroke(width = HaloStroke.toPx(), join = StrokeJoin.Round) }
-    val halo = style.copy(color = colors.halo, drawStyle = stroke)
+    val halo = style.copy(color = haloColor, drawStyle = stroke)
     Box(modifier = modifier) {
         // Decoration only: a screen reader hears the title once, from the text on top.
         Text(
@@ -54,7 +56,7 @@ fun HaloText(
         Text(
             text = text,
             style = style,
-            color = colors.ink,
+            color = color,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )

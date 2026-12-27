@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -33,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,12 +40,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -199,7 +201,8 @@ private fun RemovalDialog(
     actions: PostDetailActions,
 ) {
     val isPost = removal == PostRemoval.Post
-    ConfirmDialog(
+    AskSheet(
+        isDestructive = true,
         title =
             stringResource(
                 if (isPost) {
@@ -220,7 +223,7 @@ private fun RemovalDialog(
         dismissText = stringResource(R.string.assignment_action_cancel),
         onConfirm = actions.onRemoveConfirm,
         onDismiss = actions.onRemoveDismiss,
-        enabled = !state.isRemoving,
+        isBusy = state.isRemoving,
     )
 }
 
@@ -426,14 +429,12 @@ private fun ReplyBar(
     state: PostDetailUiState,
     actions: PostDetailActions,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    BottomActionBar {
         Column(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    .weight(1f)
+                    .imePadding(),
         ) {
             if (state.editingReplyId != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -76,6 +76,7 @@ import com.toeicspace.android.feature.video.navigation.navigateToMyVideos
 import com.toeicspace.android.feature.video.navigation.navigateToVideoCatalog
 import com.toeicspace.android.feature.video.navigation.navigateToVideoWatch
 import com.toeicspace.android.feature.video.navigation.videoScreens
+import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.navigation.libraryScreens
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToAddWord
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToFlashcards
@@ -172,6 +173,9 @@ fun ToeicSpaceNavHost(
             onNavigateToTeacherApplication = { navController.navigateToTeacherApplication() },
             onNavigateToVocabularySet = { navController.navigateToVocabularySet(it) },
             onNavigateToReview = { navController.navigateToReviewSession(it) },
+            onNavigateToRecall = {
+                navController.navigateToReviewSession(ReviewSource.DUE, isRecall = true)
+            },
             onNavigateToDictation = { navController.navigateToDictation() },
             onNavigateToDictationStage = { level, stage, courseId ->
                 navController.navigateToDictationStage(level, stage, courseId)

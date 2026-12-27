@@ -1,11 +1,13 @@
 package com.toeicspace.android.feature.profile.presentation
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -35,6 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.DetailScaffold
 import com.toeicspace.android.core.ui.components.EditableAvatar
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -48,6 +51,7 @@ import com.toeicspace.android.core.ui.components.ToeicListRow
 import com.toeicspace.android.core.ui.components.ToeicListSection
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -152,6 +156,9 @@ internal fun AccountInfoScreen(
         onBackClick = if (isEditing) actions.onCancelEdit else onBackClick,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
+        bottomBar = {
+            if (isEditing) SaveBar(isSaving = isSaving, onSaveClick = actions.onSaveClick)
+        },
         actions = {
             if (!isEditing) {
                 ToeicIconButton(
@@ -279,8 +286,10 @@ private fun ProfileEditForm(
     var isPickingDate by rememberSaveable { mutableStateOf(false) }
 
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
+        CardTitle(R.string.account_info_section_personal)
         ToeicTextField(
             value = form.fullName,
+            leadingIconRes = R.drawable.ic_account,
             onValueChange = actions.onFullNameChange,
             label = stringResource(id = R.string.auth_label_full_name),
             isRequired = true,
@@ -289,6 +298,7 @@ private fun ProfileEditForm(
         )
         ToeicTextField(
             value = email,
+            leadingIconRes = R.drawable.ic_mail,
             onValueChange = {},
             label = stringResource(id = R.string.auth_label_email),
             enabled = false,
@@ -296,6 +306,7 @@ private fun ProfileEditForm(
         )
         ToeicTextField(
             value = form.phone,
+            leadingIconRes = R.drawable.ic_phone,
             onValueChange = actions.onPhoneChange,
             label = stringResource(id = R.string.auth_label_phone),
             errorText = form.phoneError?.let { stringResource(id = it.messageRes()) },
@@ -313,6 +324,15 @@ private fun ProfileEditForm(
             keyboardActions = KeyboardActions.Default,
             testTag = TestTags.PROFILE_BIOGRAPHY,
         )
+        ChoiceGroup(label = stringResource(id = R.string.account_info_label_gender)) {
+            Gender.entries.forEach { gender ->
+                ToeicFilterChip(
+                    text = stringResource(id = gender.labelRes),
+                    selected = form.gender == gender,
+                    onClick = { actions.onGenderChange(gender) },
+                )
+            }
+        }
     }
 
     ToeicListSection {
@@ -328,15 +348,7 @@ private fun ProfileEditForm(
     }
 
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        ChoiceGroup(label = stringResource(id = R.string.account_info_label_gender)) {
-            Gender.entries.forEach { gender ->
-                ToeicFilterChip(
-                    text = stringResource(id = gender.labelRes),
-                    selected = form.gender == gender,
-                    onClick = { actions.onGenderChange(gender) },
-                )
-            }
-        }
+        CardTitle(R.string.account_info_section_goal)
         ChoiceGroup(label = stringResource(id = R.string.account_info_label_target_score)) {
             ProfileFormValidator.TargetScoreOptions.forEach { score ->
                 ToeicFilterChip(
@@ -357,21 +369,12 @@ private fun ProfileEditForm(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-        PrimaryButton(
-            text = stringResource(id = R.string.account_info_action_save),
-            onClick = actions.onSaveClick,
-            modifier = Modifier.fillMaxWidth(),
-            isLoading = isSaving,
-            loadingText = stringResource(id = R.string.account_info_action_saving),
-        )
-        SecondaryButton(
-            text = stringResource(id = R.string.account_info_action_cancel),
-            onClick = actions.onCancelEdit,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isSaving,
-        )
-    }
+    SecondaryButton(
+        text = stringResource(id = R.string.account_info_action_cancel),
+        onClick = actions.onCancelEdit,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !isSaving,
+    )
 
     if (isPickingDate) {
         DateOfBirthDialog(
@@ -381,6 +384,33 @@ private fun ProfileEditForm(
                 isPickingDate = false
             },
             onDismiss = { isPickingDate = false },
+        )
+    }
+}
+
+@Composable
+private fun CardTitle(
+    @StringRes textRes: Int,
+) {
+    Text(
+        text = stringResource(textRes),
+        style = MaterialTheme.typography.titleLarge,
+        color = OceanicInk,
+    )
+}
+
+@Composable
+private fun SaveBar(
+    isSaving: Boolean,
+    onSaveClick: () -> Unit,
+) {
+    BottomActionBar(modifier = Modifier.imePadding()) {
+        PrimaryButton(
+            text = stringResource(id = R.string.account_info_action_save),
+            onClick = onSaveClick,
+            modifier = Modifier.weight(1f),
+            isLoading = isSaving,
+            loadingText = stringResource(id = R.string.account_info_action_saving),
         )
     }
 }

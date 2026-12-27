@@ -1,6 +1,5 @@
 package com.toeicspace.android.feature.notification.presentation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -31,15 +29,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -49,8 +47,10 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PillButton
 import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
@@ -59,8 +59,11 @@ import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.showSnackbar
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.InkSoft
+import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.notification.domain.AppNotification
@@ -68,9 +71,9 @@ import com.toeicspace.android.feature.notification.domain.NotificationTarget
 import com.toeicspace.android.feature.notification.domain.NotificationTopic
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 private val ListMaxWidth = 720.dp
-private val IconBoxSize = 40.dp
 
 /** Start the next page when this many rows or fewer are left below the screen. */
 private const val LOAD_MORE_THRESHOLD = 4
@@ -131,7 +134,7 @@ internal fun NotificationsScreen(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
-        topBar = { NotificationsTopBar(onBackClick = actions.onBackClick) },
+        topBar = { NotificationsTopBar(state = state, actions = actions) },
     ) { innerPadding ->
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
@@ -157,12 +160,22 @@ internal fun NotificationsScreen(
 }
 
 @Composable
-private fun NotificationsTopBar(onBackClick: () -> Unit) {
+private fun NotificationsTopBar(
+    state: NotificationsUiState,
+    actions: NotificationsActions,
+) {
     SceneAppBar(
         title = stringResource(R.string.common_cd_notifications),
-        onBackClick = onBackClick,
+        onBackClick = actions.onBackClick,
         scene = ToeicScene.LIGHTHOUSE_NOON,
-    )
+    ) {
+        PillButton(
+            text = stringResource(R.string.notification_action_mark_all),
+            onClick = actions.onMarkAllRead,
+            enabled = state.canMarkAll,
+            modifier = Modifier.testTag(TestTags.NOTIFICATION_MARK_ALL),
+        )
+    }
 }
 
 @Composable
@@ -202,20 +215,47 @@ private fun NotificationList(
                     }
                 state.items.isEmpty() ->
                     item(key = "empty") { NotificationsEmpty(unreadOnly = state.unreadOnly) }
-                else ->
-                    items(items = state.items, key = { it.id }) { notification ->
-                        NotificationCard(
-                            notification = notification,
-                            now = state.now,
-                            onClick = { actions.onNotificationClick(notification) },
-                        )
-                    }
+                else -> notificationItems(state = state, actions = actions)
             }
             if (state.hasMore) {
                 item(key = "more") { MoreRow(state = state, onRetry = actions.onLoadMore) }
             }
         }
     }
+}
+
+/** Today's news first under its own title, then everything older. */
+private fun LazyListScope.notificationItems(
+    state: NotificationsUiState,
+    actions: NotificationsActions,
+) {
+    val (today, earlier) = state.items.orEmpty().partition { it.createdAt.isSameDayAs(state.now) }
+    listOf(
+        R.string.notification_section_today to today,
+        R.string.notification_section_earlier to earlier,
+    ).forEach { (titleRes, notifications) ->
+        if (notifications.isEmpty()) return@forEach
+        item(key = titleRes) {
+            Text(
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.titleLarge,
+                color = OceanicInk,
+                modifier = Modifier.padding(top = Spacing.xs).semantics { heading() },
+            )
+        }
+        items(items = notifications, key = { it.id }) { notification ->
+            NotificationCard(
+                notification = notification,
+                now = state.now,
+                onClick = { actions.onNotificationClick(notification) },
+            )
+        }
+    }
+}
+
+private fun Instant?.isSameDayAs(now: Instant): Boolean {
+    val zone = ZoneId.systemDefault()
+    return this != null && atZone(zone).toLocalDate() == now.atZone(zone).toLocalDate()
 }
 
 @Composable
@@ -237,13 +277,6 @@ private fun FilterRow(
             selected = state.unreadOnly,
             onClick = { actions.onFilterSelect(true) },
         )
-        TextButton(
-            onClick = actions.onMarkAllRead,
-            enabled = state.canMarkAll,
-            modifier = Modifier.testTag(TestTags.NOTIFICATION_MARK_ALL),
-        ) {
-            Text(stringResource(R.string.notification_action_mark_all))
-        }
     }
 }
 
@@ -272,68 +305,40 @@ private fun NotificationCard(
     now: Instant,
     onClick: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     ToeicCard(
         modifier = Modifier.fillMaxWidth().testTag(TestTags.NOTIFICATION_CARD),
+        contentPadding = PaddingValues(Spacing.smd),
+        raised = !notification.isRead,
         onClick = onClick,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(IconBoxSize)
-                        .background(notification.topic.tone.container, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(notification.topic.iconRes),
-                    contentDescription = null,
-                    tint = notification.topic.tone.content,
-                    modifier = Modifier.size(Dimens.iconSm),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
+            IconTile(iconRes = notification.topic.iconRes, tone = notification.topic.tone)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = notification.title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight =
-                        if (notification.isRead) FontWeight.Medium else FontWeight.Bold,
-                    color = colors.onSurface,
+                    color = OceanicInk,
                 )
                 if (notification.body.isNotEmpty()) {
                     Text(
                         text = notification.body,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
+                        color = InkSoft,
                     )
                 }
-                notification.createdAt?.let {
-                    Text(
-                        text = it.agoText(now),
-                        style = AppTextStyles.Caption,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
+                val unread = stringResource(R.string.notification_filter_unread)
+                Text(
+                    text =
+                        listOfNotNull(
+                            notification.createdAt?.agoText(now),
+                            unread.takeUnless { notification.isRead },
+                        ).joinToString(" · "),
+                    style = AppTextStyles.Caption,
+                    color = if (notification.isRead) InkSoft else AccentBlue,
+                )
             }
-            if (!notification.isRead) UnreadDot()
         }
     }
-}
-
-@Composable
-private fun UnreadDot() {
-    val description = stringResource(R.string.notification_filter_unread)
-    Box(
-        modifier =
-            Modifier
-                .padding(top = Spacing.xs)
-                .size(Spacing.sm)
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                .semantics { contentDescription = description },
-    )
 }
 
 @Composable

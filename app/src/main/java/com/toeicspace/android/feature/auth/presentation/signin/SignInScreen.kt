@@ -3,14 +3,12 @@ package com.toeicspace.android.feature.auth.presentation.signin
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -21,13 +19,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.TextLink
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.auth.presentation.common.AuthMessageBanner
 import com.toeicspace.android.feature.auth.presentation.common.AuthPromptLink
 import com.toeicspace.android.feature.auth.presentation.common.AuthScaffold
-import com.toeicspace.android.feature.auth.presentation.common.AuthTextButton
-import com.toeicspace.android.feature.auth.presentation.common.GuestEntryLink
+import com.toeicspace.android.feature.auth.presentation.common.GuestEntryButton
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
 
 @Composable
@@ -87,18 +85,10 @@ internal fun SignInScreen(
     AuthScaffold(
         title = stringResource(id = R.string.auth_title_sign_in),
         subtitle = stringResource(id = R.string.auth_subtitle_sign_in),
-        mascotRes = R.drawable.oy2_hello,
+        mascotRes = R.drawable.oy2_warm,
         onBackClick = onBackClick,
         modifier = modifier,
-        footer = {
-            AuthPromptLink(
-                prompt = stringResource(id = R.string.auth_prompt_no_account),
-                action = stringResource(id = R.string.auth_action_go_to_sign_up),
-                onClick = onSignUpClick,
-                enabled = enabled,
-            )
-            GuestEntryLink(onClick = onContinueAsGuestClick, enabled = enabled)
-        },
+        footer = { GuestEntryButton(onClick = onContinueAsGuestClick, enabled = enabled) },
     ) {
         uiState.noticeMessage?.let {
             AuthMessageBanner(
@@ -115,6 +105,7 @@ internal fun SignInScreen(
 
         ToeicTextField(
             value = uiState.email,
+            leadingIconRes = R.drawable.ic_mail,
             onValueChange = onEmailChange,
             label = stringResource(id = R.string.auth_label_email),
             enabled = enabled,
@@ -124,6 +115,7 @@ internal fun SignInScreen(
         )
         ToeicTextField(
             value = uiState.password,
+            leadingIconRes = R.drawable.ic_lock,
             onValueChange = onPasswordChange,
             label = stringResource(id = R.string.auth_label_password),
             enabled = enabled,
@@ -138,7 +130,7 @@ internal fun SignInScreen(
                 }),
         )
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            AuthTextButton(
+            TextLink(
                 text = stringResource(id = R.string.auth_action_forgot_password),
                 onClick = onForgotPasswordClick,
                 enabled = enabled,
@@ -153,12 +145,12 @@ internal fun SignInScreen(
             modifier = Modifier.fillMaxWidth(),
             isLoading = uiState.isSubmitting,
             loadingText = stringResource(id = R.string.auth_action_signing_in),
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_log_in),
-                    contentDescription = null,
-                )
-            },
+        )
+        AuthPromptLink(
+            prompt = stringResource(id = R.string.auth_prompt_no_account),
+            action = stringResource(id = R.string.auth_action_go_to_sign_up),
+            onClick = onSignUpClick,
+            enabled = enabled,
         )
     }
 }

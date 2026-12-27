@@ -88,7 +88,7 @@ fun ExamTypeBadge(
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         color = examType.content,
-        maxLines = 1,
+        maxLines = 2,
         modifier =
             modifier
                 .clip(PillShape)
@@ -146,7 +146,7 @@ fun CourseLevelBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = levelColor,
-            maxLines = 1,
+            maxLines = 2,
         )
     }
 }
@@ -188,7 +188,7 @@ fun ToneBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = tone.content,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

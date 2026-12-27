@@ -17,14 +17,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.TextLink
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.auth.domain.AuthValidator
 import com.toeicspace.android.feature.auth.presentation.common.AuthMessageBanner
 import com.toeicspace.android.feature.auth.presentation.common.AuthScaffold
-import com.toeicspace.android.feature.auth.presentation.common.AuthTextButton
+import com.toeicspace.android.feature.auth.presentation.common.AuthSteps
+import com.toeicspace.android.feature.auth.presentation.common.OtpField
+import com.toeicspace.android.feature.auth.presentation.common.OtpSubmitButton
+import com.toeicspace.android.feature.auth.presentation.common.PasswordRules
+import com.toeicspace.android.feature.auth.presentation.common.ResendOtpRow
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
-import com.toeicspace.android.feature.auth.presentation.verifyemail.OtpField
-import com.toeicspace.android.feature.auth.presentation.verifyemail.ResendOtpButton
 
 @Composable
 internal fun ForgotPasswordRoute(
@@ -80,7 +84,15 @@ internal fun ForgotPasswordScreen(
     }
 
     AuthScaffold(
-        title = stringResource(id = R.string.auth_title_forgot_password),
+        title =
+            stringResource(
+                when (uiState.step) {
+                    ForgotPasswordStep.EMAIL -> R.string.auth_title_forgot_password
+                    ForgotPasswordStep.OTP -> R.string.auth_title_forgot_otp
+                    ForgotPasswordStep.NEW_PASSWORD -> R.string.auth_title_new_password
+                },
+            ),
+        steps = { ForgotSteps(uiState.step) },
         subtitle =
             when (uiState.step) {
                 ForgotPasswordStep.EMAIL -> stringResource(id = R.string.auth_body_forgot_email)
@@ -122,6 +134,7 @@ internal fun ForgotPasswordScreen(
             ForgotPasswordStep.EMAIL -> {
                 ToeicTextField(
                     value = uiState.email,
+                    leadingIconRes = R.drawable.ic_mail,
                     onValueChange = onEmailChange,
                     label = stringResource(id = R.string.auth_label_email),
                     enabled = enabled,
@@ -145,19 +158,19 @@ internal fun ForgotPasswordScreen(
                     enabled = enabled,
                     errorText = uiState.otpError?.let { stringResource(id = it.messageRes()) },
                 )
-                PrimaryButton(
+                OtpSubmitButton(
                     text = stringResource(id = R.string.auth_action_continue),
+                    otp = uiState.otp,
                     onClick = submit,
-                    modifier = Modifier.fillMaxWidth(),
                     isLoading = uiState.isSubmitting,
                 )
-                ResendOtpButton(
+                ResendOtpRow(
                     secondsLeft = uiState.resendInSeconds,
                     enabled = uiState.canResend,
                     onClick = onResendClick,
                 )
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    AuthTextButton(
+                    TextLink(
                         text = stringResource(id = R.string.auth_action_change_email),
                         onClick = onChangeEmailClick,
                         enabled = enabled,
@@ -167,6 +180,7 @@ internal fun ForgotPasswordScreen(
             ForgotPasswordStep.NEW_PASSWORD -> {
                 ToeicTextField(
                     value = uiState.newPassword,
+                    leadingIconRes = R.drawable.ic_key,
                     onValueChange = onNewPasswordChange,
                     label = stringResource(id = R.string.auth_label_new_password),
                     enabled = enabled,
@@ -176,14 +190,15 @@ internal fun ForgotPasswordScreen(
                                 id = it.messageRes(),
                             )
                         },
-                    supportingText =
-                        stringResource(
-                            id = R.string.auth_hint_reset_password_rules,
-                        ),
                     isPassword = true,
+                )
+                PasswordRules(
+                    password = uiState.newPassword,
+                    rules = AuthValidator.resetPasswordRules,
                 )
                 ToeicTextField(
                     value = uiState.confirmPassword,
+                    leadingIconRes = R.drawable.ic_lock,
                     onValueChange = onConfirmPasswordChange,
                     label = stringResource(id = R.string.auth_label_confirm_password),
                     enabled = enabled,
@@ -206,6 +221,19 @@ internal fun ForgotPasswordScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ForgotSteps(step: ForgotPasswordStep) {
+    AuthSteps(
+        labels =
+            listOf(
+                stringResource(R.string.auth_label_email),
+                stringResource(R.string.auth_step_otp),
+                stringResource(R.string.auth_label_password),
+            ),
+        current = step.ordinal,
+    )
 }
 
 @Preview(showBackground = true)

@@ -2,12 +2,8 @@ package com.toeicspace.android.feature.profile.presentation
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,46 +14,43 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.BuildConfig
 import com.toeicspace.android.R
 import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.TestTags
-import com.toeicspace.android.core.ui.components.EditableAvatar
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.SecondaryButton
-import com.toeicspace.android.core.ui.components.SignInRequiredState
-import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicChip
-import com.toeicspace.android.core.ui.components.ToeicChipStyle
-import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicListDivider
 import com.toeicspace.android.core.ui.components.ToeicListRow
 import com.toeicspace.android.core.ui.components.ToeicListSection
-import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
-import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.main.presentation.Viewer
+import com.toeicspace.android.feature.notification.presentation.rememberNotificationToggle
 import com.toeicspace.android.feature.profile.domain.EnglishLevel
 import com.toeicspace.android.feature.profile.domain.UserProfile
+import com.toeicspace.android.feature.profile.presentation.components.GuestCard
+import com.toeicspace.android.feature.profile.presentation.components.MemberCard
+import com.toeicspace.android.feature.profile.presentation.components.ThemeCard
 
 private val ButtonIconSize = 20.dp
 
@@ -80,6 +73,7 @@ internal fun ProfileTab(
     onTeacherApplicationClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
+    statsViewModel: ProfileStatsViewModel = hiltViewModel(),
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val isUploadingAvatar by viewModel.isUploadingAvatar.collectAsStateWithLifecycle()
@@ -87,6 +81,11 @@ internal fun ProfileTab(
 
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val tokenToCopy by viewModel.tokenToCopy.collectAsStateWithLifecycle()
+    val stats by statsViewModel.stats.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewer) {
+        if (viewer is Viewer.Member) statsViewModel.onResume()
+        onPauseOrDispose { }
+    }
     val notifications = rememberNotificationToggle()
     val context = LocalContext.current
 
@@ -125,14 +124,15 @@ internal fun ProfileTab(
         onTeacherApplicationClick = onTeacherApplicationClick,
         notificationsEnabled = notifications.enabled,
         onNotificationsToggle = notifications.onToggle,
+        stats = stats,
+        theme = theme,
+        onThemeChange = viewModel::onThemeChange,
         devTools =
             if (BuildConfig.DEBUG) {
                 DevTools(
                     onTestCrash = viewModel::onTestCrash,
                     onTestNonFatal = viewModel::onTestNonFatal,
                     onCopyPushToken = viewModel::onCopyPushToken,
-                    theme = theme,
-                    onThemeChange = viewModel::onThemeChange,
                 )
             } else {
                 null
@@ -145,8 +145,6 @@ internal data class DevTools(
     val onTestCrash: () -> Unit,
     val onTestNonFatal: () -> Unit,
     val onCopyPushToken: () -> Unit,
-    val theme: ThemePreference = ThemePreference.LIGHT,
-    val onThemeChange: (ThemePreference) -> Unit = {},
 )
 
 @Composable
@@ -168,8 +166,27 @@ internal fun ProfileContent(
     onTeacherApplicationClick: () -> Unit = {},
     notificationsEnabled: Boolean = false,
     onNotificationsToggle: (Boolean) -> Unit = {},
+    stats: ProfileStats = ProfileStats(),
+    theme: ThemePreference = ThemePreference.LIGHT,
+    onThemeChange: (ThemePreference) -> Unit = {},
     devTools: DevTools? = null,
 ) {
+    var asksSignOut by rememberSaveable { mutableStateOf(false) }
+    if (asksSignOut) {
+        AskSheet(
+            title = stringResource(R.string.profile_dialog_sign_out_title),
+            body = stringResource(R.string.profile_dialog_sign_out_body),
+            confirmText = stringResource(R.string.profile_action_sign_out),
+            dismissText = stringResource(R.string.profile_action_stay),
+            mascotResId = R.drawable.oy2_waiting,
+            isDestructive = true,
+            onConfirm = {
+                asksSignOut = false
+                onSignOutClick()
+            },
+            onDismiss = { asksSignOut = false },
+        )
+    }
     Column(
         modifier =
             modifier
@@ -177,16 +194,19 @@ internal fun ProfileContent(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.md)
                 .padding(top = Spacing.sm, bottom = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         when (viewer) {
             Viewer.Guest -> GuestCard(onSignUpClick = onSignUpClick, onSignInClick = onSignInClick)
             is Viewer.Member -> {
-                MemberHeader(
-                    member = viewer,
+                MemberCard(
+                    fullName = viewer.fullName,
+                    email = viewer.email,
                     profile = profile,
+                    stats = stats,
                     isUploadingAvatar = isUploadingAvatar,
                     onAvatarPicked = onAvatarPicked,
+                    onEditClick = onAccountInfoClick,
                 )
                 ToeicListSection(
                     title = stringResource(id = R.string.my_courses_section_learning),
@@ -235,6 +255,8 @@ internal fun ProfileContent(
             }
         }
 
+        ThemeCard(theme = theme, onThemeChange = onThemeChange)
+
         ToeicListSection(title = stringResource(id = R.string.profile_section_app)) {
             ToeicListRow(
                 iconRes = R.drawable.ic_bell,
@@ -273,7 +295,7 @@ internal fun ProfileContent(
         if (viewer is Viewer.Member) {
             SecondaryButton(
                 text = stringResource(id = R.string.profile_action_sign_out),
-                onClick = onSignOutClick,
+                onClick = { asksSignOut = true },
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = {
                     Icon(
@@ -293,63 +315,6 @@ internal fun ProfileContent(
                     contentColor = MaterialTheme.colorScheme.error,
                     onClick = onComingSoon,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MemberHeader(
-    member: Viewer.Member,
-    profile: UserProfile?,
-    isUploadingAvatar: Boolean,
-    onAvatarPicked: (String) -> Unit,
-) {
-    ToeicCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = CardSurface,
-        contentPadding = PaddingValues(Spacing.lg),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            EditableAvatar(
-                onPhotoPicked = { uri -> if (uri != null) onAvatarPicked(uri.toString()) },
-                imageUrl = profile?.avatarUrl,
-                isUploading = isUploadingAvatar,
-            )
-            Text(
-                text = member.fullName,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.sm),
-            )
-            Text(
-                text = member.email,
-                style = AppTextStyles.Caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                modifier = Modifier.padding(top = Spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                profile?.targetScore?.let { score ->
-                    ToeicChip(
-                        text = stringResource(id = R.string.account_info_value_target_score, score),
-                        style = ToeicChipStyle.SKY,
-                    )
-                }
-                profile?.currentLevel?.let { level ->
-                    ToeicChip(
-                        text = stringResource(id = level.labelRes),
-                        style = ToeicChipStyle.NOTICE,
-                    )
-                }
             }
         }
     }
@@ -379,64 +344,6 @@ private fun DevToolsSection(devTools: DevTools) {
             supportingText = stringResource(id = R.string.dev_body_copy_push_token),
             iconBackground = PeachTone.container,
             onClick = devTools.onCopyPushToken,
-        )
-        ToeicListDivider()
-        ThemeChoice(theme = devTools.theme, onThemeChange = devTools.onThemeChange)
-    }
-}
-
-/** Light, dark or like the device. Dark stays here until every screen has a dark version. */
-@Composable
-private fun ThemeChoice(
-    theme: ThemePreference,
-    onThemeChange: (ThemePreference) -> Unit,
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.smd),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        Text(
-            text = stringResource(id = R.string.dev_label_theme),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            ThemePreference.entries.forEach { option ->
-                ToeicFilterChip(
-                    text = stringResource(id = option.labelRes()),
-                    selected = option == theme,
-                    onClick = { onThemeChange(option) },
-                )
-            }
-        }
-    }
-}
-
-@StringRes
-private fun ThemePreference.labelRes(): Int =
-    when (this) {
-        ThemePreference.LIGHT -> R.string.theme_label_light
-        ThemePreference.DARK -> R.string.theme_label_dark
-        ThemePreference.SYSTEM -> R.string.theme_label_system
-    }
-
-/** Guests have no account yet, so the first card invites them to make one. */
-@Composable
-private fun GuestCard(
-    onSignUpClick: () -> Unit,
-    onSignInClick: () -> Unit,
-) {
-    ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        SignInRequiredState(
-            onSignUpClick = onSignUpClick,
-            onSignInClick = onSignInClick,
-            title = stringResource(id = R.string.profile_title_guest),
-            body = stringResource(id = R.string.profile_body_guest),
-            fullScreen = false,
-            mascotResId = R.drawable.oy2_warm,
         )
     }
 }
