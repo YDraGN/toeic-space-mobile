@@ -45,8 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,11 +62,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.isShortWindow
+import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LocalReaderPaper
@@ -84,6 +85,7 @@ import com.toeicspace.android.feature.news.presentation.components.NewsCover
 import com.toeicspace.android.feature.news.presentation.components.NewsPaperTheme
 import com.toeicspace.android.feature.news.presentation.components.NewsTag
 import com.toeicspace.android.feature.news.presentation.components.PaperButton
+import com.toeicspace.android.feature.news.presentation.components.PaperRule
 import com.toeicspace.android.feature.news.presentation.components.PaperSheet
 import com.toeicspace.android.feature.news.presentation.components.PaperTopBar
 import com.toeicspace.android.feature.news.presentation.components.PreviewNewsArticle
@@ -126,8 +128,8 @@ private enum class ReaderSheet { WORDS, STYLE }
 /** A comfortable line length for reading on tablets. */
 private val ReadingMaxWidth = 720.dp
 
-/** Under this height (a phone on its side) the tools move beside the text. */
-private val ShortWindow = 480.dp
+/** The words beside the text on a tablet. */
+private val WordsPanelWidth = 380.dp
 private val EndMascotSize = 72.dp
 private val ProgressLine = 4.dp
 private const val NOT_FOUND = 404
@@ -196,7 +198,10 @@ internal fun NewsArticleScreen(
     voice: NewsVoiceState,
     modifier: Modifier = Modifier,
     isShort: Boolean = isShortWindow(),
+    windowWidth: WindowWidth = currentWindowWidth(),
 ) {
+    val hasWordsPanel =
+        windowWidth == WindowWidth.EXPANDED && !isShort && state.article != null
     var sheet by rememberSaveable { mutableStateOf<ReaderSheet?>(null) }
     val listState = rememberLazyListState()
     val tools: @Composable (Modifier) -> Unit = { toolsModifier ->
@@ -204,12 +209,32 @@ internal fun NewsArticleScreen(
             mode = state.mode,
             voice = voice,
             isVertical = isShort,
+            hasWordsKey = !hasWordsPanel,
             onListenClick = actions.onListenClick,
             onModeClick = { actions.onModeSelect(state.mode.next()) },
             onWordsClick = { sheet = ReaderSheet.WORDS },
             onStyleClick = { sheet = ReaderSheet.STYLE },
             modifier = toolsModifier,
         )
+    }
+    val lookup: @Composable () -> Unit = {
+        state.lookup?.let {
+            WordLookupContent(
+                state = it,
+                canSpeak = voice.canSpeak,
+                isSignedIn = state.isSignedIn,
+                isKnown = it.vocabulary?.word in state.knownWords,
+                actions =
+                    WordLookupActions(
+                        onSpeak = actions.onSpeak,
+                        onRetry = actions.onLookupRetry,
+                        onSave = actions.onSaveWord,
+                        onToggleKnown = actions.onToggleKnown,
+                        onSignInClick = actions.onSignInClick,
+                        onDismiss = actions.onLookupDismiss,
+                    ),
+            )
+        }
     }
     NewsPaperTheme(look = state.look, modifier = modifier.fillMaxSize()) {
         Row {
@@ -227,10 +252,26 @@ internal fun NewsArticleScreen(
                 }
                 if (state.article != null) {
                     ReadingLine(listState)
-                    if (!isShort) tools(Modifier.fillMaxWidth().navigationBarsPadding())
+                    if (!isShort && !hasWordsPanel) {
+                        tools(Modifier.fillMaxWidth().navigationBarsPadding())
+                    }
                 }
             }
             if (isShort && state.article != null) tools(Modifier.fillMaxHeight())
+            if (hasWordsPanel) {
+                WordsPanel(
+                    lookup = lookup,
+                    words = {
+                        WordList(
+                            vocabulary = state.article?.vocabulary.orEmpty(),
+                            knownWords = state.knownWords,
+                            onWordClick = { actions.onWordClick(it, null) },
+                        )
+                    },
+                    tools = { tools(Modifier.fillMaxWidth()) },
+                    modifier = Modifier.width(WordsPanelWidth).fillMaxHeight(),
+                )
+            }
         }
         when (sheet) {
             ReaderSheet.STYLE ->
@@ -253,32 +294,14 @@ internal fun NewsArticleScreen(
                 )
             null -> Unit
         }
-        state.lookup?.let { lookup ->
-            WordLookupSheet(
-                state = lookup,
-                canSpeak = voice.canSpeak,
-                isSignedIn = state.isSignedIn,
-                isKnown = lookup.vocabulary?.word in state.knownWords,
-                actions =
-                    WordLookupActions(
-                        onSpeak = actions.onSpeak,
-                        onRetry = actions.onLookupRetry,
-                        onSave = actions.onSaveWord,
-                        onToggleKnown = actions.onToggleKnown,
-                        onSignInClick = actions.onSignInClick,
-                        onDismiss = actions.onLookupDismiss,
-                    ),
-            )
+        if (!hasWordsPanel && state.lookup != null) {
+            PaperSheet(
+                onDismiss = actions.onLookupDismiss,
+                modifier = Modifier.testTag(TestTags.NEWS_WORD_SHEET),
+            ) { lookup() }
         }
     }
 }
-
-@Composable
-private fun isShortWindow(): Boolean =
-    with(LocalDensity.current) {
-        LocalWindowInfo.current.containerSize.height
-            .toDp() < ShortWindow
-    }
 
 private fun NewsReadingMode.next(): NewsReadingMode =
     NewsReadingMode.entries[(ordinal + 1) % NewsReadingMode.entries.size]
@@ -338,6 +361,7 @@ private fun ReaderTools(
     mode: NewsReadingMode,
     voice: NewsVoiceState,
     isVertical: Boolean,
+    hasWordsKey: Boolean,
     onListenClick: () -> Unit,
     onModeClick: () -> Unit,
     onWordsClick: () -> Unit,
@@ -366,12 +390,14 @@ private fun ReaderTools(
             onClick = onModeClick,
             modifier = itemModifier,
         )
-        ToolButton(
-            text = stringResource(R.string.news_action_words),
-            iconRes = R.drawable.ic_notepad,
-            onClick = onWordsClick,
-            modifier = itemModifier,
-        )
+        if (hasWordsKey) {
+            ToolButton(
+                text = stringResource(R.string.news_action_words),
+                iconRes = R.drawable.ic_notepad,
+                onClick = onWordsClick,
+                modifier = itemModifier,
+            )
+        }
         ToolButton(
             text = stringResource(R.string.news_title_style),
             iconRes = R.drawable.ic_type,
@@ -646,9 +672,59 @@ private fun WordListSheet(
     onWordClick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val paper = LocalReaderPaper.current
     PaperSheet(onDismiss = onDismiss) {
         SheetTitle(title = stringResource(R.string.news_vocab_title), onDismiss = onDismiss)
+        WordList(vocabulary, knownWords, onWordClick)
+    }
+}
+
+/** What stands beside the article on a tablet: the word just tapped, the word list, the tools. */
+@Composable
+private fun WordsPanel(
+    lookup: @Composable () -> Unit,
+    words: @Composable () -> Unit,
+    tools: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val paper = LocalReaderPaper.current
+    Column(
+        modifier =
+            modifier
+                .drawBehind {
+                    drawRect(paper.rule, size = Size(Dimens.borderHairline.toPx(), size.height))
+                }.systemBarsPadding()
+                .padding(horizontal = Spacing.md),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            lookup()
+            Text(
+                text = stringResource(R.string.news_vocab_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = paper.ink,
+                modifier = Modifier.semantics { heading() },
+            )
+            words()
+        }
+        PaperRule()
+        tools()
+    }
+}
+
+@Composable
+private fun WordList(
+    vocabulary: List<NewsVocabularyItem>,
+    knownWords: Set<String>,
+    onWordClick: (String) -> Unit,
+) {
+    val paper = LocalReaderPaper.current
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         if (vocabulary.isEmpty()) {
             Text(
                 text = stringResource(R.string.news_vocab_empty),
@@ -899,4 +975,27 @@ private fun NewsArticleLookupPreview() {
             modifier = Modifier.padding(Spacing.md),
         )
     }
+}
+
+@Preview(name = "Tablet", widthDp = 1280, heightDp = 800)
+@Composable
+private fun NewsArticleTabletPreview() {
+    NewsArticleScreen(
+        NewsArticleUiState(
+            isLoading = false,
+            article = PreviewNewsArticle,
+            lookup =
+                WordLookupUiState(
+                    word = "productivity",
+                    context = null,
+                    isLoading = false,
+                    result = PreviewWordLookup,
+                    vocabulary = null,
+                ),
+        ),
+        NewsArticleActions(),
+        NewsVoiceState(canSpeak = true),
+        isShort = false,
+        windowWidth = WindowWidth.EXPANDED,
+    )
 }

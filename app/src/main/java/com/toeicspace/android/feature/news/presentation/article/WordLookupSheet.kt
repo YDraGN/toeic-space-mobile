@@ -33,7 +33,6 @@ import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LocalReaderPaper
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.news.presentation.components.PaperButton
-import com.toeicspace.android.feature.news.presentation.components.PaperSheet
 import com.toeicspace.android.feature.news.presentation.components.labelRes
 import com.toeicspace.android.feature.news.presentation.components.paperHeadline
 import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
@@ -47,22 +46,6 @@ internal data class WordLookupActions(
     val onSignInClick: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
-
-@Composable
-internal fun WordLookupSheet(
-    state: WordLookupUiState,
-    canSpeak: Boolean,
-    isSignedIn: Boolean,
-    isKnown: Boolean,
-    actions: WordLookupActions,
-) {
-    PaperSheet(
-        onDismiss = actions.onDismiss,
-        modifier = Modifier.testTag(TestTags.NEWS_WORD_SHEET),
-    ) {
-        WordLookupContent(state, canSpeak, isSignedIn, isKnown, actions)
-    }
-}
 
 private const val HEADWORD_SIZE = 15
 

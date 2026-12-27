@@ -84,6 +84,7 @@ import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.StarRow
 import com.toeicspace.android.core.ui.components.StatTile
+import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.ToeicScene
@@ -291,7 +292,13 @@ private fun LevelPage(
             isWide ->
                 Row {
                     map(Modifier.weight(1f))
-                    StageList(level, padding, actions, Modifier.width(SidePanelWidth))
+                    StageList(
+                        level = level,
+                        padding = padding,
+                        actions = actions,
+                        modifier = Modifier.width(SidePanelWidth),
+                        showsCurrent = true,
+                    )
                 }
             isList -> StageList(level, padding, actions, Modifier.fillMaxWidth())
             else -> map(Modifier)
@@ -477,11 +484,12 @@ private fun StageList(
     padding: PaddingValues,
     actions: DictationRoadmapActions,
     modifier: Modifier = Modifier,
+    showsCurrent: Boolean = false,
 ) {
     val current = level.stages.indexOfFirst { it.state == StageState.CURRENT }
     val listState =
         rememberSaveable(level.level, saver = LazyListState.Saver) {
-            LazyListState(firstVisibleItemIndex = current.coerceAtLeast(0))
+            LazyListState(firstVisibleItemIndex = if (showsCurrent) 0 else current.coerceAtLeast(0))
         }
     Box(modifier = modifier.pageBackground(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -514,6 +522,18 @@ private fun StageList(
                         style = MaterialTheme.typography.labelLarge,
                         color = InkSoft,
                     )
+                }
+            }
+            // Beside the map the stage to play next is open right away, ready to start.
+            level.stages.getOrNull(current)?.takeIf { showsCurrent }?.let { stage ->
+                item(key = "current") {
+                    ToeicCard(modifier = Modifier.fillMaxWidth()) {
+                        StageSheetContent(
+                            stage = stage,
+                            level = level.level,
+                            onPlay = { mode -> actions.onPlay(stage, mode) },
+                        )
+                    }
                 }
             }
             items(level.stages, key = { it.number }) { stage ->
@@ -604,7 +624,17 @@ private fun StageSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = CardSurface,
     ) {
-        StageSheetContent(stage = stage, level = level, onPlay = onPlay)
+        StageSheetContent(
+            stage = stage,
+            level = level,
+            onPlay = onPlay,
+            modifier =
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = Spacing.md)
+                    .padding(bottom = Spacing.md),
+        )
     }
 }
 
@@ -616,13 +646,7 @@ private fun StageSheetContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = Spacing.md)
-                .padding(bottom = Spacing.md),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

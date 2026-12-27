@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.home.presentation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,12 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.DashedCard
 import com.toeicspace.android.core.ui.components.HeroButton
 import com.toeicspace.android.core.ui.components.HeroCard
@@ -36,6 +39,7 @@ import com.toeicspace.android.core.ui.components.TaskRow
 import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.components.streakWeek
+import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.HeroBrushes
 import com.toeicspace.android.core.ui.theme.HeroInks
 import com.toeicspace.android.core.ui.theme.LilacTone
@@ -60,6 +64,9 @@ import com.toeicspace.android.feature.practice.presentation.GameActions
 import com.toeicspace.android.feature.practice.presentation.gameTiles
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSummary
 import java.time.LocalDate
+
+/** Share of the left column beside today's list, on a wide window. */
+private const val PROGRESS_WEIGHT = 0.8f
 
 private val GuestMascotSize = 112.dp
 
@@ -202,7 +209,7 @@ private fun MemberHome(
         if (state.isLoading) {
             LoadingState()
         } else {
-            HomeColumn {
+            val progress: @Composable () -> Unit = {
                 state.review?.let { WordStreak(review = it) }
                 state.dictation?.let { dictation ->
                     DictationContinueCard(
@@ -216,7 +223,24 @@ private fun MemberHome(
                         },
                     )
                 }
-                TodaySection(state = state, actions = tasks)
+            }
+            val hasProgress = state.review != null || state.dictation != null
+            HomeColumn {
+                if (currentWindowWidth() == WindowWidth.EXPANDED && hasProgress) {
+                    // Wide windows: how it is going on the left, what to do today beside it.
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        Column(
+                            modifier = Modifier.weight(PROGRESS_WEIGHT),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) { progress() }
+                        Column(modifier = Modifier.weight(1f)) {
+                            TodaySection(state = state, actions = tasks)
+                        }
+                    }
+                } else {
+                    progress()
+                    TodaySection(state = state, actions = tasks)
+                }
                 GamesSection(title = stringResource(R.string.home_section_play), games = games)
             }
         }
@@ -383,6 +407,7 @@ private val PreviewToday =
             ),
     )
 
+@Preview(name = "Tablet", widthDp = 1184, heightDp = 800)
 @ScreenPreviews
 @Composable
 private fun MemberHomePreview() {
