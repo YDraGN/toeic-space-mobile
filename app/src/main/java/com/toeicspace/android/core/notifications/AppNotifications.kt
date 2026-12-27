@@ -47,20 +47,27 @@ object AppNotifications {
         return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    /** Shows [title]/[body] with a way to be reminded again; tapping it opens the app. */
+    /**
+     * Shows [title]/[body] with a way to be reminded again; tapping it opens the app with [data] as
+     * intent extras, the same way the system does for messages it shows itself.
+     * Does nothing without permission.
+     */
     fun show(
         context: Context,
         id: Int,
         title: String,
         body: String?,
+        data: Map<String, String> = emptyMap(),
     ) {
         if (!canPost(context)) return
         val openApp =
             PendingIntent.getActivity(
                 context,
-                0,
+                // Its own request code, or every notification would open what the newest one is about.
+                id,
                 Intent(context, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .apply { data.forEach { (key, value) -> putExtra(key, value) } },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val notification =
@@ -76,7 +83,7 @@ object AppNotifications {
                 .addAction(
                     R.drawable.ic_clock,
                     context.getString(R.string.notification_action_snooze),
-                    SnoozeReceiver.snoozeIntent(context, id, title, body),
+                    SnoozeReceiver.snoozeIntent(context, id, title, body, data),
                 ).build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
