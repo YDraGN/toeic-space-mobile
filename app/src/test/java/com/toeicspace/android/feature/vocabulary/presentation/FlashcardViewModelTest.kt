@@ -3,9 +3,9 @@ package com.toeicspace.android.feature.vocabulary.presentation
 import androidx.lifecycle.SavedStateHandle
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.model.AuthUser
 import com.toeicspace.android.core.model.UserRole
-import com.toeicspace.android.feature.vocabulary.domain.Fetched
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.navigation.FlashcardDestination
 import com.toeicspace.android.feature.vocabulary.navigation.VocabularySetDestination
@@ -17,6 +17,8 @@ import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.FakeVocabularyRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.testSetDetail
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -167,7 +169,7 @@ class FlashcardViewModelTest {
 
     @Test
     fun `a set without words is empty and a failure can be retried`() {
-        repository.set = AppResult.Success(Fetched(testSetDetail(wordCount = 0)))
+        repository.set = AppResult.Success(Loaded(testSetDetail(wordCount = 0)))
         assertTrue(flashcards().uiState.value.isEmpty)
 
         repository.set = AppResult.Failure(AppError.Network)
@@ -178,10 +180,72 @@ class FlashcardViewModelTest {
         viewModel.onMark(FlashcardMark.KNOWN)
         assertTrue(marks.marked.isEmpty())
 
-        repository.set = AppResult.Success(Fetched(testSetDetail(), fromCache = true))
+        repository.set = AppResult.Success(Loaded(testSetDetail(), staleError = AppError.Network))
         viewModel.onRetry()
         assertNull(viewModel.uiState.value.error)
-        assertTrue(viewModel.uiState.value.fromCache)
+        assertEquals(AppError.Network, viewModel.uiState.value.staleError)
+    }
+
+    @Test
+    fun `the server's answer renews the saved cards without moving the learner`() =
+        runTest {
+            val answer = CompletableDeferred<Unit>()
+            repository.savedSet = testSetDetail(wordCount = 3)
+            repository.beforeAnswer = { answer.await() }
+            val newest = testSetDetail(wordCount = 4)
+            val words = newest.words.map { it.copy(meaningVi = "mới") }
+            repository.set = AppResult.Success(Loaded(newest.copy(words = words)))
+            val viewModel = flashcards()
+            viewModel.onMark(FlashcardMark.KNOWN)
+            viewModel.onFlip()
+
+            answer.complete(Unit)
+
+            val state = viewModel.uiState.value
+            assertEquals(2, state.position)
+            assertTrue(state.isFlipped)
+            assertEquals("mới", state.current?.meaningVi)
+            assertEquals(3, state.words.size)
+            assertEquals(FlashcardMark.KNOWN, state.marks["w1"])
+
+            viewModel.onRestart()
+            assertEquals(4, viewModel.uiState.value.words.size)
+        }
+
+    @Test
+    fun `reloading saved cards never hides them, clears the notice and sends waiting marks`() =
+        runTest {
+            repository.set =
+                AppResult.Success(Loaded(testSetDetail(), staleError = AppError.Network))
+            val viewModel = flashcards()
+            viewModel.onMark(FlashcardMark.KNOWN)
+            val answer = CompletableDeferred<Unit>()
+            repository.beforeAnswer = { answer.await() }
+            repository.set = AppResult.Success(Loaded(testSetDetail()))
+
+            viewModel.onRetry()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(2, viewModel.uiState.value.position)
+
+            answer.complete(Unit)
+
+            assertNull(viewModel.uiState.value.staleError)
+            assertEquals(2, viewModel.uiState.value.position)
+            assertEquals(2, marks.flushCount)
+        }
+
+    @Test
+    fun `a saved set removed from the roadmap gives way to not found`() {
+        repository.savedSet = testSetDetail()
+        repository.set = AppResult.Failure(AppError.Server(code = null, status = 404))
+
+        val state =
+            setViewModel(SavedStateHandle(mapOf(VocabularySetDestination.ARG_SET_ID to "set1")))
+                .uiState.value
+
+        assertNull(state.set)
+        assertTrue(state.isNotFound)
     }
 
     private fun setViewModel(handle: SavedStateHandle) =

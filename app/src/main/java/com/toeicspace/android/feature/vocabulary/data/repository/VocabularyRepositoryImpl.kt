@@ -2,23 +2,27 @@ package com.toeicspace.android.feature.vocabulary.data.repository
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.Clock
+import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.common.map
+import com.toeicspace.android.core.data.mapData
+import com.toeicspace.android.core.data.offlineFirst
+import com.toeicspace.android.core.database.OfflineOwner
+import com.toeicspace.android.core.database.VocabularyDao
 import com.toeicspace.android.core.network.safeApiCall
-import com.toeicspace.android.feature.vocabulary.data.local.VocabularyLocalStore
-import com.toeicspace.android.feature.vocabulary.data.remote.SetDetailDto
-import com.toeicspace.android.feature.vocabulary.data.remote.SetSummaryDto
-import com.toeicspace.android.feature.vocabulary.data.remote.StageDto
+import com.toeicspace.android.feature.vocabulary.data.local.toDto
+import com.toeicspace.android.feature.vocabulary.data.local.toEntity
 import com.toeicspace.android.feature.vocabulary.data.remote.VocabularyApiService
 import com.toeicspace.android.feature.vocabulary.data.remote.toDomain
-import com.toeicspace.android.feature.vocabulary.domain.Fetched
 import com.toeicspace.android.feature.vocabulary.domain.SetProgress
 import com.toeicspace.android.feature.vocabulary.domain.StageProgress
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyRepository
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySet
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyStage
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.ZoneId
@@ -38,38 +42,63 @@ private const val SECONDS_PER_MINUTE = 60
 internal val AppError.isConnectivity: Boolean
     get() = this == AppError.Network || this == AppError.ServerUnreachable
 
+/** Lessons of up to 50 words kept per reader, last opened first; about 1 MB of text in all. */
+internal const val MAX_OPENED_SETS = 60
+
 /**
- * Network first; each success is saved on the device and each connectivity failure falls back to
- * that copy. Server errors (a removed set) are passed on, so a stale copy never hides them.
+ * The roadmap from the device first, then from the server, which replaces the saved copy. Stages
+ * and set lists are the same for everyone; an opened set carries the learner's own edits, so it
+ * is saved per reader. Progress is never saved here: it always comes from the server.
  */
 internal class VocabularyRepositoryImpl
     @Inject
     constructor(
         private val api: VocabularyApiService,
-        private val store: VocabularyLocalStore,
+        private val dao: VocabularyDao,
+        private val owner: OfflineOwner,
+        private val clock: Clock,
         private val json: Json,
     ) : VocabularyRepository {
-        override suspend fun getStages(): AppResult<Fetched<List<VocabularyStage>>> =
-            cached(KEY_STAGES, ListSerializer(StageDto.serializer())) { api.getStages() }
-                .map { fetched ->
-                    Fetched(
-                        fetched.data.map { it.toDomain() }.sortedBy { it.order },
-                        fetched.fromCache,
-                    )
-                }
+        override fun getStages(): Flow<AppResult<Loaded<List<VocabularyStage>>>> =
+            offlineFirst(
+                read = { dao.stages().map { it.toDto() }.ifEmpty { null } },
+                fetch = { safeApiCall(json) { api.getStages() } },
+                save = { stages -> dao.replaceStages(stages.map { it.toEntity() }) },
+                discard = { dao.replaceStages(emptyList()) },
+            ).mapData { stages -> stages.map { it.toDomain() }.sortedBy { it.order } }
 
-        override suspend fun getStageSets(
-            stageId: String,
-        ): AppResult<Fetched<List<VocabularySet>>> =
-            cached("$KEY_STAGE_SETS$stageId", ListSerializer(SetSummaryDto.serializer())) {
-                api.getStageSets(stageId)
-            }.map { fetched ->
-                Fetched(fetched.data.map { it.toDomain() }.sortedBy { it.order }, fetched.fromCache)
-            }
+        override fun getStageSets(stageId: String): Flow<AppResult<Loaded<List<VocabularySet>>>> =
+            offlineFirst(
+                read = { dao.setsOf(stageId).map { it.toDto() }.ifEmpty { null } },
+                fetch = { safeApiCall(json) { api.getStageSets(stageId) } },
+                save = { sets -> dao.replaceSetsOf(stageId, sets.map { it.toEntity() }) },
+                discard = { dao.replaceSetsOf(stageId, emptyList()) },
+            ).mapData { sets -> sets.map { it.toDomain() }.sortedBy { it.order } }
 
-        override suspend fun getSet(setId: String): AppResult<Fetched<VocabularySetDetail>> =
-            cached("$KEY_SET$setId", SetDetailDto.serializer()) { api.getSet(setId) }
-                .map { fetched -> Fetched(fetched.data.toDomain(), fetched.fromCache) }
+        override fun getSet(setId: String): Flow<AppResult<Loaded<VocabularySetDetail>>> =
+            flow {
+                val ownerId = owner.currentId()
+                emitAll(
+                    offlineFirst(
+                        read = {
+                            dao.openedSet(ownerId, setId)?.toDto()?.also {
+                                dao.markSetOpened(ownerId, setId, clock.nowMillis())
+                            }
+                        },
+                        fetch = { safeApiCall(json) { api.getSet(setId) } },
+                        save = { set ->
+                            // Signed out meanwhile: the answer may belong to neither account.
+                            if (owner.currentId() == ownerId) {
+                                dao.saveOpenedSet(
+                                    set.toEntity(ownerId, clock.nowMillis()),
+                                    keep = MAX_OPENED_SETS,
+                                )
+                            }
+                        },
+                        discard = { dao.deleteOpenedSet(ownerId, setId) },
+                    ),
+                )
+            }.mapData { it.toDomain() }
 
         override suspend fun getStageProgress(
             stageId: String,
@@ -80,40 +109,4 @@ internal class VocabularyRepositoryImpl
         override suspend fun getStagesProgress(): AppResult<Map<String, StageProgress>> =
             safeApiCall(json) { api.getSummaryStages(currentTzOffsetMinutes()) }
                 .map { summary -> summary.stages.map { it.toDomain() }.associateBy { it.stageId } }
-
-        private suspend fun <T> cached(
-            key: String,
-            serializer: KSerializer<T>,
-            call: suspend () -> T,
-        ): AppResult<Fetched<T>> =
-            when (val result = safeApiCall(json, call)) {
-                is AppResult.Success -> {
-                    store.write(key, serializer, result.data)
-                    AppResult.Success(Fetched(result.data))
-                }
-                is AppResult.Failure -> {
-                    val saved =
-                        if (result.error.isConnectivity) {
-                            store.read(
-                                key,
-                                serializer,
-                            )
-                        } else {
-                            null
-                        }
-                    if (saved !=
-                        null
-                    ) {
-                        AppResult.Success(Fetched(saved, fromCache = true))
-                    } else {
-                        result
-                    }
-                }
-            }
-
-        private companion object {
-            const val KEY_STAGES = "stages"
-            const val KEY_STAGE_SETS = "stage_sets_"
-            const val KEY_SET = "set_"
-        }
     }

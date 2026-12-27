@@ -195,7 +195,13 @@ internal fun ReviewSessionScreen(
                             actionText = stringResource(R.string.vocab_action_back_to_vocabulary),
                             onAction = actions.onBackToVocabulary,
                         )
-                    error != null -> VocabErrorState(error = error, onRetry = actions.onRetry)
+                    error != null ->
+                        // Retrying asks the server to start a session, so only the learner does it.
+                        VocabErrorState(
+                            error = error,
+                            onRetry = actions.onRetry,
+                            autoReload = false,
+                        )
                     result != null -> ResultContent(state, result, speaker, windowWidth)
                     state.isCompleting -> LoadingState()
                     state.question != null -> QuestionContent(state, actions, speaker, windowWidth)

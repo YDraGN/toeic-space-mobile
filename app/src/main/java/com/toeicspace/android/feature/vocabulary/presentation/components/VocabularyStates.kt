@@ -45,6 +45,7 @@ internal fun VocabErrorState(
     modifier: Modifier = Modifier,
     fullScreen: Boolean = true,
     @StringRes titleRes: Int = R.string.vocab_title_error,
+    autoReload: Boolean = true,
 ) {
     val notFound = (error as? AppError.Server)?.status == HTTP_NOT_FOUND
     ErrorState(
@@ -54,6 +55,7 @@ internal fun VocabErrorState(
         fullScreen = fullScreen,
         title = stringResource(if (notFound) R.string.vocab_title_not_found else titleRes),
         body = if (notFound) stringResource(R.string.vocab_body_not_found) else null,
+        autoReload = autoReload,
     )
 }
 

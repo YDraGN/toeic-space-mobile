@@ -16,7 +16,8 @@ import javax.inject.Qualifier
 
 /**
  * Small key-value store for vocabulary data that must survive offline use and process death: the
- * last loaded roadmap, the review answers not sent yet and the open review session. Values are
+ * flashcard marks, the review answers not sent yet and the open review session. The roadmap itself
+ * is in the offline database (`core/database`). Values are
  * JSON; a value that cannot be read any more (an app update changed its shape) reads as missing.
  */
 interface VocabularyLocalStore {
@@ -48,6 +49,7 @@ internal class FileVocabularyLocalStore
         @Dispatcher(ToeicDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
     ) : VocabularyLocalStore {
         private val mutex = Mutex()
+        private var hasOldRoadmapFiles = true
 
         override suspend fun <T> read(
             key: String,
@@ -55,6 +57,7 @@ internal class FileVocabularyLocalStore
         ): T? =
             withContext(ioDispatcher) {
                 mutex.withLock {
+                    deleteOldRoadmapFiles()
                     val file = fileOf(key)
                     if (!file.exists()) return@withLock null
                     try {
@@ -98,10 +101,23 @@ internal class FileVocabularyLocalStore
                 }
             }
 
+        /**
+         * Before the offline database, the roadmap was kept here, not split by account. Those
+         * files are never read again, so they are removed the first time the store is used.
+         */
+        private fun deleteOldRoadmapFiles() {
+            if (!hasOldRoadmapFiles) return
+            hasOldRoadmapFiles = false
+            directory
+                .listFiles { file -> OldRoadmapFile.matches(file.name) }
+                ?.forEach(File::delete)
+        }
+
         private fun fileOf(key: String) =
             File(directory, key.replace(UnsafeKeyChars, "_") + ".json")
 
         private companion object {
             val UnsafeKeyChars = Regex("[^A-Za-z0-9_-]")
+            val OldRoadmapFile = Regex("(stages|stage_sets_.+|set_.+)\\.json")
         }
     }

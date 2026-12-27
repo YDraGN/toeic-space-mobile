@@ -59,6 +59,7 @@ com.toeicspace.android/
 │   ├── designsystem/
 │   │   ├── theme/                    # Color, Type, Shape, Spacing, Dimens, Theme
 │   │   └── component/                # ToeicButton, ToeicIconButton, ToeicTopBar, ...
+│   ├── database/                     # Room: nội dung đã mở để đọc offline (ADR-0007)
 │   ├── datastore/                    # PreferencesDataSource, TokenStorage (mã hoá)
 │   ├── network/                      # Retrofit, OkHttp, AuthInterceptor, TokenAuthenticator
 │   ├── data/                         # NetworkMonitor, repository dùng chung

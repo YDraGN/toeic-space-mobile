@@ -4,6 +4,7 @@ import android.app.Application
 import com.toeicspace.android.core.analytics.AnalyticsHelper
 import com.toeicspace.android.core.crash.CrashReporter
 import com.toeicspace.android.core.data.repository.SessionRepository
+import com.toeicspace.android.core.database.OfflineContentCleaner
 import com.toeicspace.android.core.di.ApplicationScope
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.core.notifications.AppNotifications
@@ -26,6 +27,8 @@ class ToeicSpaceApp : Application() {
 
     @Inject lateinit var pushTokenRegistrar: PushTokenRegistrar
 
+    @Inject lateinit var offlineContentCleaner: OfflineContentCleaner
+
     @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
@@ -34,6 +37,7 @@ class ToeicSpaceApp : Application() {
         super.onCreate()
         AppNotifications.createChannels(this)
         applicationScope.launch { pushTokenRegistrar.followSession() }
+        applicationScope.launch { offlineContentCleaner.followSession() }
         // Crashes and analytics carry the signed-in user's id only, never their email or name.
         applicationScope.launch {
             sessionRepository.session

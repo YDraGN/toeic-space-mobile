@@ -66,6 +66,7 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.currentWindowWidth
@@ -236,6 +237,13 @@ internal fun NewsArticleScreen(
         Row {
             Column(modifier = Modifier.weight(1f)) {
                 PaperTopBar(onBackClick = actions.onBackClick)
+                state.staleError?.let { error ->
+                    OfflineBanner(
+                        error = error,
+                        onRetry = actions.onRetry,
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                    )
+                }
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.TopCenter,

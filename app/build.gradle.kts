@@ -66,6 +66,11 @@ android {
     }
 }
 
+ksp {
+    // Room writes one schema file per database version; commit them (docs/adr/0007).
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 ktlint {
     version.set("1.5.0")
     android.set(true)

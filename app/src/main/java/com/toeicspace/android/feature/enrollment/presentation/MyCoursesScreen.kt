@@ -46,6 +46,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.MascotMessage
+import com.toeicspace.android.core.ui.components.ReloadOnReconnect
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.pageBackground
@@ -159,13 +160,15 @@ internal fun MyCoursesScreen(
             val bodyModifier = Modifier.weight(1f).widthIn(max = ContentMaxWidth)
             when {
                 state.isLoading -> LearningLoading(modifier = bodyModifier)
-                error != null ->
+                error != null -> {
+                    ReloadOnReconnect(error = error, onReload = actions.onRetry)
                     LearningRetry(
                         title = stringResource(R.string.my_courses_title_error),
                         body = stringResource(error.learningMessageRes()),
                         onRetry = actions.onRetry,
                         modifier = bodyModifier,
                     )
+                }
                 state.isEmpty && state.isSearching ->
                     MascotMessage(
                         mascotResId = R.drawable.oy2_search,

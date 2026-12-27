@@ -48,12 +48,16 @@ data class WordLookupUiState(
     val vocabulary: NewsVocabularyItem? = null,
     val error: AppError? = null,
     val save: WordSaveState = WordSaveState.IDLE,
+    /** Marking the word as known, or taking the mark back, did not reach the server. */
+    val knownFailed: Boolean = false,
 )
 
 data class NewsArticleUiState(
     val article: NewsArticle? = null,
     val isLoading: Boolean = true,
     val error: AppError? = null,
+    /** The server could not answer: [article] is the copy saved on this device. */
+    val staleError: AppError? = null,
     val mode: NewsReadingMode = NewsReadingMode.BILINGUAL,
     val look: ReaderLook = ReaderLook(),
     /** Words of the article's list the learner marked as known; they lose their underline. */
@@ -163,7 +167,9 @@ class NewsArticleViewModel
             if (!_uiState.value.isSignedIn) return
             val before = _uiState.value.knownWords
             val known = if (word in before) before - word else before + word
-            _uiState.update { it.copy(knownWords = known) }
+            _uiState.update {
+                it.copy(knownWords = known, lookup = it.lookup?.copy(knownFailed = false))
+            }
             viewModelScope.launch {
                 val result =
                     newsRepository.updateReadingState(
@@ -173,7 +179,9 @@ class NewsArticleViewModel
                         knownWords = known,
                     )
                 if (result is AppResult.Failure) {
-                    _uiState.update { it.copy(knownWords = before) }
+                    _uiState.update {
+                        it.copy(knownWords = before, lookup = it.lookup?.copy(knownFailed = true))
+                    }
                 }
             }
         }
@@ -331,21 +339,20 @@ class NewsArticleViewModel
 
         private suspend fun loadArticle() {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = newsRepository.getArticle(slug)) {
-                is AppResult.Success ->
-                    _uiState.update {
-                        it.copy(
-                            article = result.data,
-                            isLoading = false,
-                        )
+            newsRepository.getArticle(slug).collect { result ->
+                _uiState.update {
+                    when (result) {
+                        is AppResult.Success ->
+                            it.copy(
+                                article = result.data.data,
+                                isLoading = result.data.isRefreshing,
+                                staleError = result.data.staleError,
+                            )
+                        // Unpublished: a copy shown a moment ago goes too.
+                        is AppResult.Failure ->
+                            it.copy(article = null, isLoading = false, error = result.error)
                     }
-                is AppResult.Failure ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            error = result.error,
-                        )
-                    }
+                }
             }
         }
 

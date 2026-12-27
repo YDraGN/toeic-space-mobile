@@ -10,5 +10,6 @@ Mỗi file ghi lại **một** quyết định kỹ thuật quan trọng: bối 
 | [0004](0004-font-scale-cap.md) | Giới hạn font scale ở mức 1.3 cho UI chung | Superseded by ADR-0006 |
 | [0005](0005-stitch-mockups-as-reference.md) | Mockup Stitch là tham khảo, token là chuẩn | Superseded by ADR-0006 |
 | [0006](0006-game-style-and-full-font-scale.md) | Giao diện kiểu game học tập, cỡ chữ theo hệ thống | Accepted |
+| [0007](0007-offline-content-in-room.md) | Lưu nội dung đã mở vào Room để học offline | Accepted |
 
 Mẫu cho ADR mới: copy một file có sẵn, giữ các mục *Bối cảnh*, *Quyết định*, *Hệ quả*, *Xem lại khi*.

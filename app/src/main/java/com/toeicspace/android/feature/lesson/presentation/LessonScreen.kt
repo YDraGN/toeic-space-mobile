@@ -55,6 +55,7 @@ import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ReloadOnReconnect
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicScene
@@ -290,6 +291,7 @@ internal fun LessonScreen(
                             )
                         }
                     } else {
+                        ReloadOnReconnect(error = error, onReload = actions.onRetry)
                         LearningRetry(
                             title = stringResource(R.string.lesson_title_error),
                             body = stringResource(error.learningMessageRes()),

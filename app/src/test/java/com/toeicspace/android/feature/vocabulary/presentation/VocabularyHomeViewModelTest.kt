@@ -2,15 +2,18 @@ package com.toeicspace.android.feature.vocabulary.presentation
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.model.AuthUser
 import com.toeicspace.android.core.model.UserRole
-import com.toeicspace.android.feature.vocabulary.domain.Fetched
 import com.toeicspace.android.feature.vocabulary.domain.StageProgress
 import com.toeicspace.android.feature.vocabulary.presentation.home.VocabularyHomeViewModel
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.FakeVocabularyRepository
 import com.toeicspace.android.testing.MainDispatcherRule
+import com.toeicspace.android.testing.testSet
 import com.toeicspace.android.testing.testStage
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -112,7 +115,7 @@ class VocabularyHomeViewModelTest {
         val viewModel = viewModel()
         assertEquals(AppError.Network, viewModel.uiState.value.error)
 
-        repository.stages = AppResult.Success(Fetched(listOf(testStage("s1"))))
+        repository.stages = AppResult.Success(Loaded(listOf(testStage("s1"))))
         viewModel.onRetry()
 
         val state = viewModel.uiState.value
@@ -133,7 +136,7 @@ class VocabularyHomeViewModelTest {
         assertEquals(2, viewModel.uiState.value.stages.size)
 
         repository.stageSets.remove("s1")
-        repository.stageSets["s1"] = AppResult.Success(Fetched(emptyList()))
+        repository.stageSets["s1"] = AppResult.Success(Loaded(emptyList()))
         viewModel.onRetrySets()
 
         val sets = viewModel.uiState.value.selectedSets
@@ -143,9 +146,45 @@ class VocabularyHomeViewModelTest {
 
     @Test
     fun `data read from the device marks the page offline`() {
-        repository.stages = AppResult.Success(Fetched(listOf(testStage("s1")), fromCache = true))
+        repository.stages =
+            AppResult.Success(Loaded(listOf(testStage("s1")), staleError = AppError.Network))
 
-        assertTrue(viewModel().uiState.value.isOffline)
+        assertEquals(AppError.Network, viewModel().uiState.value.staleError)
+    }
+
+    @Test
+    fun `saved stages show before the server answers and their sets load once`() =
+        runTest {
+            val answer = CompletableDeferred<Unit>()
+            repository.savedStages = listOf(testStage("s1"))
+            repository.beforeAnswer = { answer.await() }
+            val viewModel = viewModel()
+
+            var state = viewModel.uiState.value
+            assertEquals(1, state.stages.size)
+            assertNull(state.staleError)
+            assertEquals(2, state.selectedSets?.sets?.size)
+
+            answer.complete(Unit)
+
+            state = viewModel.uiState.value
+            assertEquals(2, state.stages.size)
+            assertFalse(state.isLoading)
+            assertEquals(listOf("s1"), repository.stageSetRequests)
+        }
+
+    @Test
+    fun `sets read offline are asked for again when the stage is opened again`() {
+        val offline = Loaded(listOf(testSet("set3", stageId = "s2")), staleError = AppError.Network)
+        repository.stageSets["s2"] = AppResult.Success(offline)
+        val viewModel = viewModel()
+        viewModel.onStageSelect("s2")
+        assertEquals(AppError.Network, viewModel.uiState.value.staleError)
+
+        viewModel.onStageSelect("s1")
+        viewModel.onStageSelect("s2")
+
+        assertEquals(listOf("s1", "s2", "s2"), repository.stageSetRequests)
     }
 
     @Test

@@ -2,7 +2,7 @@ package com.toeicspace.android.testing
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
-import com.toeicspace.android.feature.vocabulary.domain.Fetched
+import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.SetProgress
 import com.toeicspace.android.feature.vocabulary.domain.StageProgress
@@ -11,6 +11,8 @@ import com.toeicspace.android.feature.vocabulary.domain.VocabularySet
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyStage
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 fun testStage(
     id: String,
@@ -65,16 +67,22 @@ fun testSetDetail(
     words = (1..wordCount).map { testWord("w$it") },
 )
 
-/** Answers from the fields below; set a field to a failure to make that call fail. */
+/**
+ * Answers from the fields below; set a field to a failure to make that call fail. [savedStages] and
+ * [savedSet] are copies on the device, emitted first; [beforeAnswer] runs between them and the answer.
+ */
 class FakeVocabularyRepository : VocabularyRepository {
-    var stages: AppResult<Fetched<List<VocabularyStage>>> =
-        AppResult.Success(Fetched(listOf(testStage("s1", 1), testStage("s2", 2))))
+    var stages: AppResult<Loaded<List<VocabularyStage>>> =
+        AppResult.Success(Loaded(listOf(testStage("s1", 1), testStage("s2", 2))))
+    var savedStages: List<VocabularyStage>? = null
+    var savedSet: VocabularySetDetail? = null
+    var beforeAnswer: suspend () -> Unit = {}
     val stageSets =
-        mutableMapOf<String, AppResult<Fetched<List<VocabularySet>>>>(
-            "s1" to AppResult.Success(Fetched(listOf(testSet("set1"), testSet("set2", order = 2)))),
-            "s2" to AppResult.Success(Fetched(listOf(testSet("set3", stageId = "s2")))),
+        mutableMapOf<String, AppResult<Loaded<List<VocabularySet>>>>(
+            "s1" to AppResult.Success(Loaded(listOf(testSet("set1"), testSet("set2", order = 2)))),
+            "s2" to AppResult.Success(Loaded(listOf(testSet("set3", stageId = "s2")))),
         )
-    var set: AppResult<Fetched<VocabularySetDetail>> = AppResult.Success(Fetched(testSetDetail()))
+    var set: AppResult<Loaded<VocabularySetDetail>> = AppResult.Success(Loaded(testSetDetail()))
     val progress =
         mutableMapOf<String, AppResult<Map<String, SetProgress>>>(
             "s1" to AppResult.Success(mapOf("set1" to SetProgress("set1", 50, 10, 5, 2))),
@@ -90,17 +98,32 @@ class FakeVocabularyRepository : VocabularyRepository {
     var stageRequests = 0
         private set
 
-    override suspend fun getStages(): AppResult<Fetched<List<VocabularyStage>>> {
+    override fun getStages(): Flow<AppResult<Loaded<List<VocabularyStage>>>> {
         stageRequests++
-        return stages
+        return answer(savedStages) { stages }
     }
 
-    override suspend fun getStageSets(stageId: String): AppResult<Fetched<List<VocabularySet>>> {
+    override fun getStageSets(stageId: String): Flow<AppResult<Loaded<List<VocabularySet>>>> {
         stageSetRequests += stageId
-        return stageSets[stageId] ?: AppResult.Failure(AppError.Server(code = null, status = 404))
+        return answer(null) {
+            stageSets[stageId] ?: AppResult.Failure(AppError.Server(code = null, status = 404))
+        }
     }
 
-    override suspend fun getSet(setId: String): AppResult<Fetched<VocabularySetDetail>> = set
+    override fun getSet(setId: String): Flow<AppResult<Loaded<VocabularySetDetail>>> =
+        answer(savedSet) { set }
+
+    private fun <T : Any> answer(
+        saved: T?,
+        result: () -> AppResult<Loaded<T>>,
+    ): Flow<AppResult<Loaded<T>>> =
+        flow {
+            if (saved != null) {
+                emit(AppResult.Success(Loaded(saved, isRefreshing = true)))
+                beforeAnswer()
+            }
+            emit(result())
+        }
 
     override suspend fun getStageProgress(stageId: String): AppResult<Map<String, SetProgress>> {
         progressRequests += stageId

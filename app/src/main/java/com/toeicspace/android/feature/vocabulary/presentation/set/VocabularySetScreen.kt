@@ -193,9 +193,9 @@ private fun WordList(
         item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
             SetSummary(set = set, onOpenSet = actions.onOpenSet)
         }
-        if (state.fromCache) {
+        state.staleError?.let { error ->
             item(key = "offline", span = { GridItemSpan(maxLineSpan) }) {
-                OfflineBanner(onRetry = actions.onRetry)
+                OfflineBanner(error = error, onRetry = actions.onRetry)
             }
         }
         itemsIndexed(items = set.words, key = { _, word -> word.id }) { index, word ->
@@ -429,7 +429,7 @@ private fun VocabularySetTabletPreview() {
                 VocabularySetUiState(
                     isLoading = false,
                     set = PreviewSetDetail,
-                    fromCache = true,
+                    staleError = AppError.Network,
                 ),
             actions = PreviewActions,
             speaker = PreviewSpeaker,

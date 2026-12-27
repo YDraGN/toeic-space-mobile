@@ -2,9 +2,17 @@ package com.toeicspace.android.feature.news.data.repository
 
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.common.Clock
+import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.common.map
+import com.toeicspace.android.core.data.ignoringDatabaseErrors
+import com.toeicspace.android.core.data.mapData
+import com.toeicspace.android.core.data.offlineFirst
+import com.toeicspace.android.core.database.NewsDao
+import com.toeicspace.android.core.database.OfflineOwner
 import com.toeicspace.android.core.network.safeApiCall
 import com.toeicspace.android.feature.news.data.local.NewsLocalStore
+import com.toeicspace.android.feature.news.data.local.toDto
+import com.toeicspace.android.feature.news.data.local.toEntity
 import com.toeicspace.android.feature.news.data.remote.CheckDictationRequestDto
 import com.toeicspace.android.feature.news.data.remote.MAX_READING_SECONDS
 import com.toeicspace.android.feature.news.data.remote.NewsApiService
@@ -16,6 +24,7 @@ import com.toeicspace.android.feature.news.data.remote.toDto
 import com.toeicspace.android.feature.news.domain.GuestReading
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
 import com.toeicspace.android.feature.news.domain.NewsArticle
+import com.toeicspace.android.feature.news.domain.NewsArticleSummary
 import com.toeicspace.android.feature.news.domain.NewsDictationGrade
 import com.toeicspace.android.feature.news.domain.NewsDictationRecord
 import com.toeicspace.android.feature.news.domain.NewsFilter
@@ -28,6 +37,9 @@ import com.toeicspace.android.feature.news.domain.NewsReadingState
 import com.toeicspace.android.feature.news.domain.NewsRepository
 import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -48,23 +60,27 @@ private const val SPEECH_TEXT_MAX = 200
 private const val SPEECH_PATH = "/content/api/v1/speech?text="
 private val Whitespace = Regex("\\s+")
 
+/** Articles kept per reader, last opened first; well under 1 MB of text in all. */
+internal const val MAX_OPENED_ARTICLES = 50
+
 /** Named binding of the API base URL, so tests can point covers at the mock server. */
 const val NEWS_BASE_URL = "news_base_url"
 
 /**
- * Reads the news from the network. Opened articles stay in memory for the session, so going back
- * to one while offline still shows it; a guest's progress is kept in [localStore].
+ * Reads the news from the network. Opened articles are saved in [newsDao], per reader, so they can
+ * be read again offline; a guest's progress is kept in [localStore].
  */
 internal class NewsRepositoryImpl
     @Inject
     constructor(
         private val api: NewsApiService,
         private val localStore: NewsLocalStore,
+        private val newsDao: NewsDao,
+        private val owner: OfflineOwner,
         private val clock: Clock,
         private val json: Json,
         @param:Named(NEWS_BASE_URL) private val baseUrl: String,
     ) : NewsRepository {
-        private val articleCache = ConcurrentHashMap<String, NewsArticle>()
         private val sessionProgress = ConcurrentHashMap<String, NewsProgress>()
         private val mergeMutex = Mutex()
         private val guestMutex = Mutex()
@@ -88,13 +104,44 @@ internal class NewsRepositoryImpl
                 )
             }.map { it.toDomain(baseUrl) }
 
-        override suspend fun getArticle(slug: String): AppResult<NewsArticle> {
-            val result = safeApiCall(json) { api.getArticle(slug) }.map { it.toDomain(baseUrl) }
-            return when (result) {
-                is AppResult.Success -> result.also { articleCache[slug] = it.data }
-                // An article read earlier this session is still good to read offline.
-                is AppResult.Failure -> articleCache[slug]?.let { AppResult.Success(it) } ?: result
-            }
+        override fun getArticle(slug: String): Flow<AppResult<Loaded<NewsArticle>>> =
+            flow {
+                val ownerId = owner.currentId()
+                emitAll(
+                    offlineFirst(
+                        read = {
+                            newsDao.openedArticle(ownerId, slug)?.toDto(json)?.also {
+                                newsDao.markArticleOpened(ownerId, slug, clock.nowMillis())
+                            }
+                        },
+                        fetch = { safeApiCall(json) { api.getArticle(slug) } },
+                        save = { article ->
+                            // Signed out meanwhile: nobody's reading history gets this row.
+                            if (owner.currentId() == ownerId) {
+                                newsDao.saveOpenedArticle(
+                                    article.toEntity(ownerId, clock.nowMillis(), json),
+                                    keep = MAX_OPENED_ARTICLES,
+                                )
+                            }
+                        },
+                        discard = { newsDao.deleteOpenedArticle(ownerId, slug) },
+                    ),
+                )
+            }.mapData { it.toDomain(baseUrl) }
+
+        override suspend fun openedArticles(filter: NewsFilter): List<NewsArticleSummary> {
+            val search = filter.search.trim()
+            return ignoringDatabaseErrors { newsDao.openedArticles(owner.currentId()) }
+                .orEmpty()
+                .map { it.toDto().toDomain(baseUrl) }
+                .filter { article ->
+                    (filter.stage == null || article.stage == filter.stage) &&
+                        (filter.topic == null || article.topic == filter.topic) &&
+                        (
+                            article.titleEn.contains(search, ignoreCase = true) ||
+                                article.titleVi.contains(search, ignoreCase = true)
+                        )
+                }
         }
 
         override suspend fun lookupWord(

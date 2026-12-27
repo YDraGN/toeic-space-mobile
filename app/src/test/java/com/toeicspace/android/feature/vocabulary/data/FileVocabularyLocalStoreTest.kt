@@ -28,16 +28,30 @@ class FileVocabularyLocalStoreTest {
                 dir,
                 Json,
                 dispatcher,
-            ).write("stage_sets_a/b", serializer, listOf("x", "y"))
+            ).write("flashcard_marks_a/b", serializer, listOf("x", "y"))
 
             val read =
                 FileVocabularyLocalStore(
                     dir,
                     Json,
                     dispatcher,
-                ).read("stage_sets_a/b", serializer)
+                ).read("flashcard_marks_a/b", serializer)
 
             assertEquals(listOf("x", "y"), read)
+        }
+
+    @Test
+    fun `roadmap files of older versions are deleted, the learner's own files stay`() =
+        runTest {
+            val dir = folder.newFolder("vocabulary")
+            val kept = listOf("flashcard_marks_set_1.json", "review_pending_answers.json")
+            (listOf("stages.json", "stage_sets_s1.json", "set_1.json") + kept)
+                .forEach { File(dir, it).writeText("[]") }
+            val store = FileVocabularyLocalStore(dir, Json, StandardTestDispatcher(testScheduler))
+
+            store.read("review_pending_answers", serializer)
+
+            assertEquals(kept, dir.list().orEmpty().sorted())
         }
 
     @Test

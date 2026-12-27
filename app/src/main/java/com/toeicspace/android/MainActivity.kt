@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,6 +29,8 @@ import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.data.repository.ThemeRepository
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.core.model.ThemePreference
+import com.toeicspace.android.core.network.NetworkMonitor
+import com.toeicspace.android.core.ui.components.LocalNetworkMonitor
 import com.toeicspace.android.core.ui.theme.DarkToeicColors
 import com.toeicspace.android.core.ui.theme.LightToeicColors
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -44,6 +47,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var analytics: AnalyticsHelper
 
     @Inject lateinit var crashReporter: CrashReporter
+
+    @Inject lateinit var networkMonitor: NetworkMonitor
 
     @Inject lateinit var themeRepository: ThemeRepository
 
@@ -67,7 +72,9 @@ class MainActivity : ComponentActivity() {
                     TrackScreenViews(navController)
                     // Exposes Modifier.testTag as the view resource id, so Maestro can find fields by id.
                     Box(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
-                        ToeicSpaceNavHost(navController = navController)
+                        CompositionLocalProvider(LocalNetworkMonitor provides networkMonitor) {
+                            ToeicSpaceNavHost(navController = navController)
+                        }
                         OpenTappedNotification(navController, notificationTapViewModel)
                         val session by sessionRepository.session.collectAsStateWithLifecycle(null)
                         val isSignedIn = (session as? SessionState.Ready)?.isSignedIn == true

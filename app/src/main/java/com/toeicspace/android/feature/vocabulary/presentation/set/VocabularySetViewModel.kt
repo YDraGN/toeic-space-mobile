@@ -25,7 +25,8 @@ data class VocabularySetUiState(
     val isLoading: Boolean = true,
     val set: VocabularySetDetail? = null,
     val error: AppError? = null,
-    val fromCache: Boolean = false,
+    /** The server could not answer: [set] is the copy saved on this device. */
+    val staleError: AppError? = null,
     /**
      * Word id to saved word id, for the words of this lesson in the learner's library. Null for a
      * guest, or while it is unknown: no save buttons then.
@@ -116,17 +117,20 @@ class VocabularySetViewModel
         private fun load() {
             _uiState.update { it.copy(isLoading = true, error = null) }
             viewModelScope.launch {
-                when (val result = repository.getSet(setId)) {
-                    is AppResult.Success ->
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                set = result.data.data,
-                                fromCache = result.data.fromCache,
-                            )
+                repository.getSet(setId).collect { result ->
+                    _uiState.update {
+                        when (result) {
+                            is AppResult.Success ->
+                                it.copy(
+                                    isLoading = result.data.isRefreshing,
+                                    set = result.data.data,
+                                    staleError = result.data.staleError,
+                                )
+                            // Removed from the roadmap: a copy shown a moment ago goes too.
+                            is AppResult.Failure ->
+                                it.copy(isLoading = false, set = null, error = result.error)
                         }
-                    is AppResult.Failure ->
-                        _uiState.update { it.copy(isLoading = false, error = result.error) }
+                    }
                 }
             }
         }

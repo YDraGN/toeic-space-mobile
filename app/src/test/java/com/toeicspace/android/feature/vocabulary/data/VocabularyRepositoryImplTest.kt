@@ -2,10 +2,17 @@ package com.toeicspace.android.feature.vocabulary.data
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.database.OfflineOwner
+import com.toeicspace.android.core.model.AuthUser
+import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.feature.vocabulary.data.remote.VocabularyApiService
+import com.toeicspace.android.feature.vocabulary.data.repository.MAX_OPENED_SETS
 import com.toeicspace.android.feature.vocabulary.data.repository.VocabularyRepositoryImpl
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
-import com.toeicspace.android.testing.InMemoryVocabularyLocalStore
+import com.toeicspace.android.testing.FakeSessionRepository
+import com.toeicspace.android.testing.InMemoryVocabularyDao
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import mockwebserver3.MockResponse
@@ -13,7 +20,6 @@ import mockwebserver3.MockWebServer
 import okhttp3.MediaType.Companion.toMediaType
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -29,7 +35,11 @@ class VocabularyRepositoryImplTest {
             explicitNulls = false
         }
     private val server = MockWebServer()
-    private val store = InMemoryVocabularyLocalStore(json)
+    private val dao = InMemoryVocabularyDao()
+    private val lan = AuthUser("u1", "Lan", "lan@example.com", UserRole.User)
+    private val minh = AuthUser("u2", "Minh", "minh@example.com", UserRole.User)
+    private val session = FakeSessionRepository(user = lan)
+    private var now = 1_000L
     private lateinit var repository: VocabularyRepositoryImpl
 
     @Before
@@ -42,7 +52,7 @@ class VocabularyRepositoryImplTest {
                 .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
                 .build()
                 .create(VocabularyApiService::class.java)
-        repository = VocabularyRepositoryImpl(api, store, json)
+        repository = VocabularyRepositoryImpl(api, dao, OfflineOwner(session), { now }, json)
     }
 
     @After
@@ -65,11 +75,11 @@ class VocabularyRepositoryImplTest {
         runTest {
             respond(STAGES_JSON)
 
-            val result = repository.getStages()
+            val result = repository.getStages().last()
 
             assertEquals("/content/api/v1/vocabulary/stages", server.takeRequest().url.encodedPath)
             val fetched = (result as AppResult.Success).data
-            assertFalse(fetched.fromCache)
+            assertNull(fetched.staleError)
             assertEquals(listOf("Khởi động", "Phản xạ"), fetched.data.map { it.title })
             assertEquals(250, fetched.data.first().toeicTarget)
             assertNull(fetched.data.last().description)
@@ -79,13 +89,13 @@ class VocabularyRepositoryImplTest {
     fun `stages fall back to the saved copy when the server cannot be reached`() =
         runTest {
             respond(STAGES_JSON)
-            repository.getStages()
+            repository.getStages().last()
             server.close()
 
-            val result = repository.getStages()
+            val result = repository.getStages().last()
 
             val fetched = (result as AppResult.Success).data
-            assertTrue(fetched.fromCache)
+            assertEquals(AppError.ServerUnreachable, fetched.staleError)
             assertEquals(2, fetched.data.size)
         }
 
@@ -94,7 +104,7 @@ class VocabularyRepositoryImplTest {
         runTest {
             server.close()
 
-            val result = repository.getStages()
+            val result = repository.getStages().last()
 
             assertEquals(AppError.ServerUnreachable, (result as AppResult.Failure).error)
         }
@@ -104,7 +114,7 @@ class VocabularyRepositoryImplTest {
         runTest {
             respond(SETS_JSON)
 
-            val result = repository.getStageSets(STAGE_ID)
+            val result = repository.getStageSets(STAGE_ID).last()
 
             assertEquals(
                 "/content/api/v1/vocabulary/stages/$STAGE_ID/sets",
@@ -122,7 +132,7 @@ class VocabularyRepositoryImplTest {
         runTest {
             respond(SET_JSON)
 
-            val result = repository.getSet(SET_ID)
+            val result = repository.getSet(SET_ID).last()
 
             assertEquals(
                 "/content/api/v1/vocabulary/sets/$SET_ID",
@@ -142,27 +152,114 @@ class VocabularyRepositoryImplTest {
     fun `a removed set is reported even when a copy was saved`() =
         runTest {
             respond(SET_JSON)
-            repository.getSet(SET_ID)
+            repository.getSet(SET_ID).last()
             respond("""{"status":404,"code":"vocabulary_set_not_found"}""", code = 404)
 
-            val result = repository.getSet(SET_ID)
+            val result = repository.getSet(SET_ID).last()
 
             val error = (result as AppResult.Failure).error as AppError.Server
             assertEquals(404, error.status)
             assertEquals("VOCABULARY_SET_NOT_FOUND", error.code)
+            assertTrue(dao.openedSets.isEmpty())
+            assertTrue(dao.openedWords.isEmpty())
+        }
+
+    @Test
+    fun `an opened set shows its saved copy at once, then the server's answer`() =
+        runTest {
+            respond(SET_JSON)
+            repository.getSet(SET_ID).last()
+            respond(SET_JSON.replace("Bài 01", "Bài 01 mới"))
+
+            val loads = repository.getSet(SET_ID).toList().map { (it as AppResult.Success).data }
+
+            assertEquals(listOf("Bài 01", "Bài 01 mới"), loads.map { it.data.title })
+            assertEquals(listOf(true, false), loads.map { it.isRefreshing })
+            assertEquals("Bài 01 mới", dao.openedSets.single().title)
+            assertEquals(2, dao.openedWords.size)
+        }
+
+    @Test
+    fun `a saved set is the same as the one from the server`() =
+        runTest {
+            respond(SET_JSON)
+            val fresh = repository.getSet(SET_ID).last() as AppResult.Success
+            server.close()
+
+            val saved = repository.getSet(SET_ID).last() as AppResult.Success
+
+            assertEquals(fresh.data.data, saved.data.data)
+        }
+
+    @Test
+    fun `a server that breaks down leaves the saved copy, marked stale`() =
+        runTest {
+            respond(SETS_JSON)
+            repository.getStageSets("st1").last()
+            respond("{}", code = 500)
+
+            val result = repository.getStageSets("st1").last()
+
+            val loaded = (result as AppResult.Success).data
+            assertEquals(AppError.ServerUnreachable, loaded.staleError)
+            assertEquals(2, loaded.data.size)
+        }
+
+    @Test
+    fun `another account never sees the set the last one opened`() =
+        runTest {
+            respond(SET_JSON)
+            repository.getSet(SET_ID).last()
+            server.close()
+
+            session.signIn(minh)
+            val other = repository.getSet(SET_ID).toList()
+            session.signOut()
+            val guest = repository.getSet(SET_ID).toList()
+
+            assertEquals(listOf(AppResult.Failure(AppError.ServerUnreachable)), other)
+            assertEquals(listOf(AppResult.Failure(AppError.ServerUnreachable)), guest)
+        }
+
+    @Test
+    fun `an answer that arrives after signing out is not saved`() =
+        runTest {
+            respond(SET_JSON)
+            repository.getSet(SET_ID).last()
+            respond(SET_JSON.replace("Bài 01", "Bài 01 mới"))
+
+            repository.getSet(SET_ID).collect { result ->
+                if ((result as AppResult.Success).data.isRefreshing) session.signOut()
+            }
+
+            assertEquals("Bài 01", dao.openedSets.single().title)
+        }
+
+    @Test
+    fun `only the sets opened last are kept`() =
+        runTest {
+            repeat(MAX_OPENED_SETS + 1) { index ->
+                now += 1
+                respond(SET_JSON.replace("set-1", "opened-$index"))
+                repository.getSet("opened-$index").last()
+            }
+
+            assertEquals(MAX_OPENED_SETS, dao.openedSets.size)
+            assertTrue(dao.openedSets.none { it.setId == "opened-0" })
+            assertEquals(MAX_OPENED_SETS * 2, dao.openedWords.size)
         }
 
     @Test
     fun `set detail is available offline after one visit`() =
         runTest {
             respond(SET_JSON)
-            repository.getSet(SET_ID)
+            repository.getSet(SET_ID).last()
             server.close()
 
-            val result = repository.getSet(SET_ID)
+            val result = repository.getSet(SET_ID).last()
 
             val fetched = (result as AppResult.Success).data
-            assertTrue(fetched.fromCache)
+            assertEquals(AppError.ServerUnreachable, fetched.staleError)
             assertEquals(2, fetched.data.words.size)
         }
 

@@ -2,8 +2,12 @@ package com.toeicspace.android.feature.news.data
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.database.OfflineOwner
+import com.toeicspace.android.core.model.AuthUser
+import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.feature.news.data.local.NewsLocalStore
 import com.toeicspace.android.feature.news.data.remote.NewsApiService
+import com.toeicspace.android.feature.news.data.repository.MAX_OPENED_ARTICLES
 import com.toeicspace.android.feature.news.data.repository.NewsRepositoryImpl
 import com.toeicspace.android.feature.news.domain.GuestReading
 import com.toeicspace.android.feature.news.domain.LocalReaderMode
@@ -15,6 +19,10 @@ import com.toeicspace.android.feature.news.domain.NewsReadingMode
 import com.toeicspace.android.feature.news.domain.NewsStage
 import com.toeicspace.android.feature.news.domain.NewsTopic
 import com.toeicspace.android.feature.news.domain.WordPartOfSpeech
+import com.toeicspace.android.testing.FakeSessionRepository
+import com.toeicspace.android.testing.InMemoryNewsDao
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -64,6 +72,9 @@ class NewsRepositoryImplTest {
         }
     private val server = MockWebServer()
     private val localStore = InMemoryNewsLocalStore()
+    private val newsDao = InMemoryNewsDao()
+    private val minh = AuthUser("u2", "Minh", "minh@example.com", UserRole.User)
+    private val session = FakeSessionRepository(isGuest = true)
     private var now = 1_000L
     private lateinit var repository: NewsRepositoryImpl
 
@@ -78,7 +89,15 @@ class NewsRepositoryImplTest {
                 .build()
                 .create(NewsApiService::class.java)
         repository =
-            NewsRepositoryImpl(api, localStore, { now }, json, baseUrl = "https://api.example.org/")
+            NewsRepositoryImpl(
+                api,
+                localStore,
+                newsDao,
+                OfflineOwner(session),
+                { now },
+                json,
+                baseUrl = "https://api.example.org/",
+            )
     }
 
     @After
@@ -173,7 +192,7 @@ class NewsRepositoryImplTest {
         runTest {
             respond(DETAIL_JSON)
 
-            val article = (repository.getArticle("voa-1") as AppResult.Success).data
+            val article = (repository.getArticle("voa-1").last() as AppResult.Success).data.data
 
             assertEquals(
                 "/content/api/v1/news/articles/voa-1",
@@ -188,15 +207,93 @@ class NewsRepositoryImplTest {
         }
 
     @Test
-    fun `an article read earlier stays readable offline`() =
+    fun `an article opened before shows at once, then the server's answer`() =
         runTest {
             respond(DETAIL_JSON)
-            repository.getArticle("voa-1")
+            repository.getArticle("voa-1").last()
+            respond(DETAIL_JSON.replace("First", "First, corrected"))
+
+            val loads =
+                repository.getArticle("voa-1").toList().map { (it as AppResult.Success).data }
+
+            assertEquals(listOf("First", "First, corrected"), loads.map { it.data.titleEn })
+            assertEquals(listOf(true, false), loads.map { it.isRefreshing })
+        }
+
+    @Test
+    fun `an article opened before is the same offline, marked stale`() =
+        runTest {
+            respond(DETAIL_JSON)
+            val fresh = repository.getArticle("voa-1").last() as AppResult.Success
             server.close()
 
-            val again = repository.getArticle("voa-1")
+            val saved = repository.getArticle("voa-1").last() as AppResult.Success
 
-            assertTrue(again is AppResult.Success)
+            assertEquals(fresh.data.data, saved.data.data)
+            assertEquals(AppError.ServerUnreachable, saved.data.staleError)
+        }
+
+    @Test
+    fun `an unpublished article loses its copy`() =
+        runTest {
+            respond(DETAIL_JSON)
+            repository.getArticle("voa-1").last()
+            respond("""{"code":"news_article_not_found","status":404}""", code = 404)
+
+            val result = repository.getArticle("voa-1").last()
+
+            assertTrue(result is AppResult.Failure)
+            assertTrue(newsDao.articles.isEmpty())
+        }
+
+    @Test
+    fun `another account never sees what the last one read`() =
+        runTest {
+            respond(DETAIL_JSON)
+            repository.getArticle("voa-1").last()
+            server.close()
+            assertEquals(1, repository.openedArticles(NewsFilter()).size)
+
+            session.signIn(minh)
+
+            assertTrue(repository.openedArticles(NewsFilter()).isEmpty())
+            assertEquals(
+                listOf(AppResult.Failure(AppError.ServerUnreachable)),
+                repository.getArticle("voa-1").toList(),
+            )
+        }
+
+    @Test
+    fun `opened articles come last opened first and follow the filter`() =
+        runTest {
+            listOf("voa-1", "voa-2").forEach { slug ->
+                now += 1
+                respond(DETAIL_JSON.replace("voa-1", slug))
+                repository.getArticle(slug).last()
+            }
+            server.close()
+            now += 1
+            repository.getArticle("voa-1").last()
+
+            val opened = repository.openedArticles(NewsFilter(topic = NewsTopic.TRAVEL))
+
+            assertEquals(listOf("voa-1", "voa-2"), opened.map { it.slug })
+            assertEquals(NewsStage.C2, opened.first().stage)
+            assertEquals(2, repository.openedArticles(NewsFilter(search = "thứ NHẤT")).size)
+            assertTrue(repository.openedArticles(NewsFilter(stage = NewsStage.C5)).isEmpty())
+        }
+
+    @Test
+    fun `only the articles opened last are kept`() =
+        runTest {
+            repeat(MAX_OPENED_ARTICLES + 1) { index ->
+                now += 1
+                respond(DETAIL_JSON.replace("voa-1", "opened-$index"))
+                repository.getArticle("opened-$index").last()
+            }
+
+            assertEquals(MAX_OPENED_ARTICLES, newsDao.articles.size)
+            assertTrue(newsDao.articles.none { it.slug == "opened-0" })
         }
 
     @Test
@@ -204,7 +301,7 @@ class NewsRepositoryImplTest {
         runTest {
             respond("""{"code":"news_article_not_found","status":404}""", code = 404)
 
-            val result = repository.getArticle("missing")
+            val result = repository.getArticle("missing").last()
 
             val error = (result as AppResult.Failure).error as AppError.Server
             assertEquals(404, error.status)
