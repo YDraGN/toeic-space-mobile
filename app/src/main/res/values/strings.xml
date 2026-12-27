@@ -558,9 +558,7 @@
 
     <!-- Vocabulary (PBL-124, PBL-125) -->
     <string name="vocab_title_roadmap">Lộ trình từ vựng TOEIC</string>
-    <string name="vocab_body_roadmap">Chọn chặng phù hợp mục tiêu, mỗi bài khoảng 50 từ.</string>
     <string name="vocab_label_stage_number">CHẶNG %1$d</string>
-    <string name="vocab_label_toeic_target">Mục tiêu %1$d+</string>
     <string name="vocab_label_stage_counts">%1$d bài · %2$d từ</string>
     <string name="vocab_title_stage_sets">Chặng %1$d · %2$s</string>
     <string name="vocab_label_set_number">%1$02d</string>
@@ -610,7 +608,7 @@
     <string name="vocab_pos_other">Khác</string>
     <string name="vocab_label_review_kicker">ÔN TẬP HÔM NAY</string>
     <string name="vocab_cd_due_today">Hôm nay cần ôn %1$d từ</string>
-    <string name="vocab_label_due_words">từ cần ôn</string>
+    <string name="vocab_label_due_words">từ</string>
     <string name="vocab_msg_pending_answers">%1$d câu trả lời sẽ được gửi khi có mạng.</string>
     <string name="vocab_msg_summary_offline">Đang ngoại tuyến · Số liệu của lần cập nhật trước.</string>
     <string name="vocab_stat_reviewed_value">%1$d/%2$d</string>
@@ -646,8 +644,6 @@
     <string name="vocab_action_mark_learning">Chưa thuộc</string>
     <string name="vocab_hint_swipe">Vuốt phải nếu đã thuộc, vuốt trái nếu chưa</string>
     <string name="vocab_cd_previous_card">Thẻ trước</string>
-    <string name="vocab_label_new_word">Từ mới</string>
-    <string name="vocab_label_meaning_script">Nghĩa là…</string>
     <string name="vocab_label_marked_known">Đã thuộc</string>
     <string name="vocab_label_marked_learning">Cần ôn</string>
     <string name="vocab_title_round_done">Xong một lượt rồi!</string>
@@ -733,7 +729,6 @@
     <string name="dictation_title_finish">Qua màn %1$d!</string>
     <string name="dictation_action_play_again">Chơi lại</string>
     <string name="dictation_cd_voice">Đổi giọng đọc</string>
-    <string name="dictation_cd_stars">%1$d trên 3 sao</string>
     <string name="dictation_cd_sentence">Câu %1$d</string>
     <string name="dictation_title_voice_sheet">Chọn giọng đọc</string>
     <string name="dictation_body_voice_sheet">Bấm biểu tượng loa để nghe thử câu đang làm bằng giọng đó.</string>
@@ -819,15 +814,10 @@
     </plurals>
 
     <!-- Practice exam (EXAM) -->
-    <string name="exam_label_tagline">Thi thử như thật</string>
     <string name="exam_title_home">Phòng thi thử</string>
-    <string name="exam_body_home">Làm đề thi thử 200 câu có giờ, hoặc luyện riêng từng part Nghe và Đọc. Bài làm được lưu khi bạn chọn đáp án.</string>
     <string name="exam_segment_exam">Thi thử</string>
-    <string name="exam_segment_listening">Luyện Nghe</string>
-    <string name="exam_segment_reading">Luyện Đọc</string>
-    <string name="exam_segment_history">Lịch sử</string>
+    <string name="exam_segment_history">Bài đã làm</string>
     <string name="exam_stat_tests">Đề đã thi</string>
-    <string name="exam_stat_answered">Câu đã làm</string>
     <string name="exam_stat_correct">Tỉ lệ đúng</string>
     <string name="exam_stat_last_score">Điểm gần nhất</string>
     <string name="exam_label_other_series">Đề khác</string>
@@ -835,7 +825,6 @@
     <string name="exam_label_set_meta">%1$d câu · %2$s</string>
     <string name="exam_progress_todo">Chưa làm</string>
     <string name="exam_progress_doing">Đang làm · %1$d%%</string>
-    <string name="exam_progress_doing_mock">Đang thi dở · %1$d%%</string>
     <string name="exam_progress_done">Đã hoàn thành</string>
     <string name="exam_title_no_tests">Chưa có đề thi thử</string>
     <string name="exam_body_no_tests">Đề thi đang được chuẩn bị. Bạn quay lại sau nhé.</string>
@@ -914,9 +903,6 @@
     <string name="exam_label_opening">Đang mở bài làm…</string>
     <string name="exam_label_submitting">Đang nộp bài và chấm điểm…</string>
     <string name="exam_cd_close">Rời phòng thi</string>
-    <string name="exam_cd_open_navigator">Danh sách câu hỏi</string>
-    <string name="exam_cd_previous">Câu trước</string>
-    <string name="exam_cd_next">Câu sau</string>
     <string name="exam_cd_flag">Đánh dấu xem lại</string>
     <string name="exam_cd_unflag">Bỏ đánh dấu</string>
     <string name="exam_cd_play">Phát âm thanh</string>
@@ -961,7 +947,6 @@
     <string name="exam_action_leave">Rời đi</string>
     <string name="exam_action_stay">Ở lại</string>
     <string name="exam_title_result">Kết quả</string>
-    <string name="exam_title_score">Điểm của bạn</string>
     <string name="exam_title_by_part">Theo từng part</string>
     <string name="exam_kpi_correct">Đúng</string>
     <string name="exam_kpi_wrong">Sai</string>
@@ -1809,4 +1794,21 @@
     <string name="dictation_label_accuracy">chính xác</string>
     <string name="dictation_label_minutes">phút</string>
     <string name="dictation_action_reveal">Xem đáp án</string>
+    <string name="vocab_label_stage_score">%1$d+</string>
+    <string name="common_label_percent">%1$d%%</string>
+    <string name="vocab_label_due_today">Đến hạn hôm nay</string>
+    <string name="vocab_label_due_minutes">Ôn khoảng %1$d phút là xong</string>
+    <string name="library_action_open">Mở</string>
+    <string name="exam_segment_parts">Luyện từng part</string>
+    <string name="exam_label_doing">Đang làm dở</string>
+    <string name="exam_label_best_score">Đã làm · %1$d điểm</string>
+    <string name="exam_action_enter">Vào thi</string>
+    <string name="exam_action_look_back">Xem lại</string>
+    <string name="exam_action_flag">Đánh dấu</string>
+    <string name="exam_label_flagged">Đã đánh dấu</string>
+    <string name="exam_action_previous">Trước</string>
+    <string name="exam_action_all_questions">Các câu</string>
+    <string name="exam_action_next">Sau</string>
+    <string name="exam_label_out_of_990">trên 990 điểm</string>
+    <string name="exam_title_ready">Bạn sẵn sàng chưa?</string>
 </resources>
