@@ -47,6 +47,7 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ReloadOnReconnect
 import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -600,6 +601,7 @@ private fun DetailError(
             )
         }
     } else {
+        ReloadOnReconnect(error = error, onReload = actions.onRetry)
         MascotMessage(
             mascotResId = R.drawable.oy2_error,
             title = stringResource(R.string.course_title_error),

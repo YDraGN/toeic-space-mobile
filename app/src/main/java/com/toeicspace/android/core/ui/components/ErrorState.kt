@@ -1,9 +1,5 @@
 package com.toeicspace.android.core.ui.components
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,6 +36,9 @@ private val InlineMascotSize = 74.dp
  * [AppError.Unauthorized] it becomes "Sign in again" when [onSignInClick] is set. Override
  * [title]/[body] for screen-specific copy (e.g. "Chưa tải được khoá học") and add more buttons in
  * [extraActions] (e.g. "Back to catalog" on a 404).
+ *
+ * After [AppError.Network] it also calls [onRetry] by itself once the network is back (see
+ * [ReloadOnReconnect]). Pass [autoReload] = false when [onRetry] is more than a plain load.
  */
 @Composable
 fun ErrorState(
@@ -50,8 +49,10 @@ fun ErrorState(
     title: String? = null,
     body: String? = null,
     onSignInClick: (() -> Unit)? = null,
+    autoReload: Boolean = true,
     extraActions: @Composable ColumnScope.() -> Unit = {},
 ) {
+    if (autoReload && onRetry != null) ReloadOnReconnect(error = error, onReload = onRetry)
     val content = error.toErrorStateContent()
     val actions: @Composable ColumnScope.() -> Unit = {
         ErrorActions(
@@ -160,14 +161,6 @@ private fun ErrorActions(
             onClick = { context.openNetworkSettings() },
             modifier = Modifier.fillMaxWidth(),
         )
-    }
-}
-
-private fun Context.openNetworkSettings() {
-    try {
-        startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
-    } catch (_: ActivityNotFoundException) {
-        // Some locked-down devices hide this page; Retry is still there.
     }
 }
 

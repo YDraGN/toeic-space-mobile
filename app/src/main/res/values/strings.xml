@@ -1162,6 +1162,7 @@
     <string name="news_label_result_count">%1$d bài phù hợp</string>
     <string name="news_label_loading_more">Đang tải thêm bài…</string>
     <string name="news_label_end">Bạn đã xem hết danh sách</string>
+    <string name="news_label_opened_only">Đây là các bài bạn đã mở trên máy này. Có mạng, bạn sẽ xem được thêm bài khác.</string>
     <string name="news_error_load_more">Chưa tải thêm được bài, bạn thử lại nhé.</string>
     <string name="news_loading_list">Đang tải bài báo…</string>
     <string name="news_title_error">Chưa tải được bài báo</string>
@@ -1186,7 +1187,7 @@
     <string name="news_end_title_done">Bạn đã đọc xong bài này</string>
     <string name="news_end_body_done">Tuyệt vời! Bài đã được ghi vào tiến độ đọc của bạn.</string>
     <string name="news_end_body_done_guest">Tiến độ đang được lưu trên máy này.</string>
-    <string name="news_end_failed">Chưa ghi nhận được bài đã đọc, bạn thử lại nhé.</string>
+    <string name="news_end_failed">Chưa ghi nhận được bài đã đọc. Bạn kiểm tra mạng rồi thử lại nhé.</string>
     <string name="news_guest_title">Đăng nhập để lưu tiến độ</string>
     <string name="news_guest_body">Các bài bạn đã đọc trên máy này sẽ được gộp vào tài khoản sau khi đăng nhập.</string>
     <string name="news_action_sign_in">Đăng nhập</string>
@@ -1793,7 +1794,8 @@
     <string name="news_action_word_saved">Đã lưu vào sổ từ</string>
     <string name="news_action_word_saving">Đang lưu…</string>
     <string name="news_action_known">Đã biết</string>
-    <string name="news_msg_save_word_failed">Chưa lưu được từ. Bạn thử lại nhé.</string>
+    <string name="news_msg_save_word_failed">Chưa lưu được từ. Bạn kiểm tra mạng rồi thử lại nhé.</string>
+    <string name="news_msg_known_failed">Chưa ghi nhận được. Bạn kiểm tra mạng rồi thử lại nhé.</string>
     <string name="news_action_listen">Nghe bài</string>
     <string name="news_action_listen_stop">Dừng nghe</string>
     <string name="news_action_words">Từ trong bài</string>

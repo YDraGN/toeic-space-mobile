@@ -46,6 +46,7 @@ import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ReloadOnReconnect
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SheetButtons
 import com.toeicspace.android.core.ui.components.SheetPage
@@ -249,6 +250,7 @@ private fun LazyGridScope.catalogBody(
             }
         error != null ->
             fullWidthItem(key = "error") {
+                ReloadOnReconnect(error = error, onReload = actions.onRetry)
                 StateMessage(
                     mascotRes = R.drawable.oy2_error,
                     title = stringResource(R.string.course_title_error),

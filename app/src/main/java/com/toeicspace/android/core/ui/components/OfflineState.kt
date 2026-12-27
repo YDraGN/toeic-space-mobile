@@ -45,13 +45,16 @@ val AppError.isConnectivityError: Boolean
 /**
  * Slim banner above content loaded earlier, shown while the app is offline or the server is
  * unreachable: the learner keeps reading the last loaded data and knows it may be out of date.
+ * Like [ErrorState] it calls [onRetry] by itself once the network is back.
  */
 @Composable
 fun OfflineBanner(
     modifier: Modifier = Modifier,
     error: AppError = AppError.Network,
     onRetry: (() -> Unit)? = null,
+    autoReload: Boolean = true,
 ) {
+    if (autoReload && onRetry != null) ReloadOnReconnect(error = error, onReload = onRetry)
     val text =
         stringResource(
             id =
