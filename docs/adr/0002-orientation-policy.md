@@ -12,7 +12,7 @@ Thiết kế của team được vẽ cho điện thoại dọc. Từ Android 16
 - Giữ `android:screenOrientation="portrait"` trên `MainActivity`.
   - Điện thoại (<600dp): luôn dọc, đúng thiết kế.
   - Màn ≥600dp chạy Android 16+: hệ thống cho xoay, đáp ứng yêu cầu của Google.
-- Mọi màn hình phải hiển thị được ở landscape và trong multi-window. Bố cục thay đổi theo `WindowSizeClass` (xem [design-system.md](../design-system.md#7-hướng-màn-hình--màn-hình-lớn)).
+- Mọi màn hình phải hiển thị được ở landscape và trong multi-window. Bố cục thay đổi theo `WindowSizeClass` (xem [design-system.md](../design-system.md#8-màn-hình-lớn)).
 
 ## Hệ quả
 

@@ -1,6 +1,6 @@
 # ADR-0005: Mockup Stitch là tham khảo, token là chuẩn
 
-- **Trạng thái:** Accepted
+- **Trạng thái:** Superseded by [ADR-0006](0006-game-style-and-full-font-scale.md)
 - **Ngày:** 2026-10-25
 
 ## Bối cảnh

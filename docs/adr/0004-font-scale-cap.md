@@ -1,6 +1,6 @@
 # ADR-0004: Giới hạn font scale ở mức 1.3 cho UI chung
 
-- **Trạng thái:** Accepted
+- **Trạng thái:** Superseded by [ADR-0006](0006-game-style-and-full-font-scale.md)
 - **Ngày:** 2026-10-25
 
 ## Bối cảnh
@@ -9,7 +9,7 @@ Nhiều máy (Samsung, Xiaomi, OPPO...) đặt sẵn cỡ chữ (`fontScale`) ho
 
 ## Quyết định
 
-- `ToeicSpaceTheme` giới hạn `fontScale` tối đa **1.3** bằng cách cung cấp lại `LocalDensity` (code mẫu ở [design-system.md](../design-system.md#6-accessibility--các-máy-phóng-to-giao-diện)).
+- `ToeicSpaceTheme` giới hạn `fontScale` tối đa **1.3** bằng cách cung cấp lại `LocalDensity`.
 - Màn đọc nội dung dài (passage Part 6–7, giải thích đáp án, bài học) dùng `fontScale` đầy đủ của hệ thống, bằng cách bọc trong một `CompositionLocalProvider` riêng.
 - **Không** ghi đè `density` (cỡ hiển thị). Bố cục phải tự co giãn: không đặt chiều cao cố định cho container có chữ, nội dung dài phải cuộn được, text có `maxLines` và `overflow`.
 
