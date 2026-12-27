@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.classes.presentation.posts
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
@@ -60,7 +63,12 @@ internal fun PostAvatar(
     tone: TagTone = SkyTone,
 ) {
     Box(
-        modifier = modifier.size(AvatarSize).clip(CircleShape).background(tone.container),
+        modifier =
+            modifier
+                .size(AvatarSize)
+                .clip(CircleShape)
+                .background(tone.container)
+                .border(Dimens.strokeThin, CardBorder, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -223,7 +231,7 @@ internal fun HeartButton(
             if (isHearted) {
                 BlushTone.content
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                AccentBlue
             },
         modifier =
             Modifier
@@ -246,7 +254,7 @@ internal fun ReplyCount(
     CountRow(
         iconRes = R.drawable.ic_message,
         count = count,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = AccentBlue,
         modifier =
             Modifier
                 .clip(PillShape)

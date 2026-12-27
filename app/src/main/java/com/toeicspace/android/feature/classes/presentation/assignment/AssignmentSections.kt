@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.classes.presentation.assignment
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.DashedCard
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
@@ -92,9 +94,8 @@ internal fun PendingFilesCard(
     state: AssignmentDetailUiState,
     actions: AssignmentDetailActions,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth()) {
+    DashedCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(Spacing.md)) {
         SectionTitle(stringResource(R.string.assignment_section_pending))
-        MutedText(turnsText(used = history.used, remaining = history.remaining))
         history.pendingFiles.forEach { file ->
             FileRow(file = file) {
                 if (state.removingFileId == file.id) {

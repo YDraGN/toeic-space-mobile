@@ -1479,7 +1479,6 @@
     <!-- Class assignments (ASSIGNMENT) -->
     <string name="assignment_title_list">Bài tập</string>
     <string name="assignment_title_detail">Chi tiết bài tập</string>
-    <string name="assignment_body_entry">Xem bài được giao, làm bài và nộp bài</string>
     <string name="assignment_label_loading">Đang tải bài tập…</string>
     <string name="assignment_title_error">Chưa tải được bài tập</string>
     <string name="assignment_filter_all">Tất cả</string>
@@ -1511,9 +1510,7 @@
     <string name="assignment_value_unlimited">Không giới hạn</string>
     <string name="assignment_value_score">%1$s / %2$s điểm</string>
     <string name="assignment_label_open_from">Mở từ</string>
-    <string name="assignment_label_due">Hạn nộp</string>
     <string name="assignment_label_close">Tự động đóng</string>
-    <string name="assignment_label_turns">Số lượt</string>
     <string name="assignment_label_version">Lần nộp %1$d</string>
     <string name="assignment_label_official">Kết quả chính thức</string>
     <string name="assignment_label_uploading">Đang tải lên %1$s</string>
@@ -1566,7 +1563,6 @@
     <string name="post_title_detail">Bài đăng</string>
     <string name="post_title_new">Viết bài</string>
     <string name="post_title_edit">Sửa bài đăng</string>
-    <string name="post_body_entry">Thông báo và thảo luận của lớp</string>
     <string name="post_type_announcement">Thông báo</string>
     <string name="post_type_discussion">Thảo luận</string>
     <string name="post_type_assignment">Bài tập mới</string>
@@ -1632,7 +1628,6 @@
 
     <!-- Class materials and results -->
     <string name="material_title_list">Tài liệu</string>
-    <string name="material_body_entry">Tệp và liên kết giáo viên chia sẻ</string>
     <string name="material_label_loading">Đang tải tài liệu…</string>
     <string name="material_label_session">%1$s · %2$s</string>
     <string name="material_title_error">Chưa tải được tài liệu</string>
@@ -1652,14 +1647,12 @@
     <string name="material_cd_download">Tải xuống %1$s</string>
     <string name="post_action_open_materials">Xem tài liệu lớp</string>
     <string name="result_title">Kết quả</string>
-    <string name="result_body_entry">Điểm, tiến độ và lịch sử làm bài</string>
     <string name="result_label_loading">Đang tải kết quả…</string>
     <string name="result_title_error">Chưa tải được kết quả</string>
     <string name="result_error_unavailable">Dịch vụ chấm điểm tạm thời gián đoạn. Bạn thử lại sau ít phút nhé.</string>
     <string name="result_label_average">Điểm trung bình đã công bố</string>
-    <string name="result_label_completed">Bài đã làm</string>
-    <string name="result_label_overdue">%1$d bài quá hạn</string>
-    <string name="result_label_attendance">Chuyên cần</string>
+    <string name="result_label_completed">bài đã làm</string>
+    <string name="result_label_attendance">chuyên cần</string>
     <string name="result_label_submitted">Nộp %1$s · %2$d lượt</string>
     <string name="result_body_no_score">Điểm sẽ hiện khi giáo viên công bố.</string>
     <string name="result_body_scored">Tính trên %1$d bài đã có điểm</string>
@@ -1843,4 +1836,10 @@
     <string name="video_action_slower">Chậm</string>
     <string name="checkout_label_order_code_name">Mã đơn</string>
     <string name="checkout_label_countdown_ended">Hết giờ giữ chỗ</string>
+    <string name="assignment_label_entry">Làm và nộp</string>
+    <string name="material_label_entry">Tệp, liên kết</string>
+    <string name="post_label_entry">Hỏi và chia sẻ</string>
+    <string name="result_label_entry">Điểm của bạn</string>
+    <string name="sessions_label_month">Th%1$d</string>
+    <string name="result_label_overdue_short">bài quá hạn</string>
 </resources>

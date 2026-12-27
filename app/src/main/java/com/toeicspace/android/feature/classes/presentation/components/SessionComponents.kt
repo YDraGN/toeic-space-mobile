@@ -5,17 +5,25 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,11 +43,15 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
@@ -58,8 +71,11 @@ import com.toeicspace.android.feature.classes.domain.SessionStatus
 import com.toeicspace.android.feature.classes.presentation.detail.MeetUiState
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 
 private val SmallIconSize = 16.dp
+private val DateTileWidth = 52.dp
 private val ChevronRotationOpen = 180f
 
 /** What a session card needs to know about the page around it. */
@@ -78,20 +94,6 @@ data class SessionCardActions(
     val onJoinMeet: () -> Unit = {},
     val onCheckMeet: () -> Unit = {},
 )
-
-/** Small all-caps title above a group of cards, like the list section titles. */
-@Composable
-internal fun SessionsKicker(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text.uppercase(),
-        style = AppTextStyles.KickerLabel,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = Spacing.xs, top = Spacing.sm),
-    )
-}
 
 @Composable
 internal fun TonePill(
@@ -147,30 +149,59 @@ internal fun SessionCard(
         onClick = actions.onClick,
         itemSpacing = Spacing.sm,
     ) {
-        SessionCardHeader(state = state)
-        Text(
-            text = title,
-            style = AppTextStyles.ListItemTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        ClassInfoLine(iconRes = R.drawable.ic_calendar, text = day)
-        ClassInfoLine(iconRes = R.drawable.ic_clock, text = time)
-        ClassInfoLine(
-            iconRes =
-                if (session.mode ==
-                    SessionMode.ONLINE
-                ) {
-                    R.drawable.ic_video
-                } else {
-                    R.drawable.ic_map_pin
-                },
-            text = session.placeText(),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+            DateTile(session.startAt)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                SessionCardHeader(state = state)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "$time · ${session.placeText()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         val showAttendance = state.attendance != null || session.status == SessionStatus.COMPLETED
         if (showAttendance) AttendanceLine(record = state.attendance)
         if (state.isSelected) SessionDetails(state = state, actions = actions)
+    }
+}
+
+/** The day as a tear-off calendar leaf: the month over the date. */
+@Composable
+private fun DateTile(startAt: Instant) {
+    val date = startAt.atZone(ZoneId.systemDefault())
+    val shape = MaterialTheme.shapes.small
+    Column(
+        modifier =
+            Modifier
+                .widthIn(min = DateTileWidth)
+                .width(IntrinsicSize.Min)
+                .clip(shape)
+                .background(CardSurface)
+                .border(Dimens.strokeThin, CardBorder, shape),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.sessions_label_month, date.monthValue),
+            style = MaterialTheme.typography.labelMedium,
+            color = SkyTone.content,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().background(SkyTone.container),
+        )
+        Text(
+            text = String.format(Locale.ROOT, "%02d", date.dayOfMonth),
+            style = MaterialTheme.typography.titleLarge,
+            color = OceanicInk,
+            modifier = Modifier.padding(horizontal = Spacing.xs),
+        )
     }
 }
 
@@ -558,30 +589,17 @@ private fun SummaryRow(summary: AttendanceSummary) {
             AttendanceStatus.ABSENT to summary.absent,
             AttendanceStatus.EXCUSED to summary.excused,
         )
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
         items.forEach { (status, count) ->
-            val tone = status.tone
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .background(tone.container, MaterialTheme.shapes.small)
-                        .padding(vertical = Spacing.sm),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = count.toString(),
-                    style = AppTextStyles.CourseTitle,
-                    color = tone.content,
-                )
-                Text(
-                    text = stringResource(status.labelRes),
-                    style = AppTextStyles.Caption,
-                    color = tone.content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            StatTile(
+                value = count.toString(),
+                label = stringResource(status.labelRes),
+                tone = status.tone,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
         }
     }
 }

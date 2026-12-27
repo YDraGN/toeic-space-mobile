@@ -37,7 +37,9 @@ import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentKind
@@ -171,7 +173,11 @@ private fun ResultsContent(
                 item(key = "trend") { TrendCard(points = results.trend) }
             }
             item(key = "assignments-title") {
-                SectionTitle(stringResource(R.string.result_section_assignments))
+                ToeicSectionHeader(
+                    title = stringResource(R.string.result_section_assignments),
+                    iconRes = R.drawable.ic_file_text,
+                    tone = PeachTone,
+                )
             }
             if (results.assignments.isEmpty()) {
                 item(key = "assignments-empty") {
@@ -202,7 +208,10 @@ private fun LazyListScope.historyItems(
     val history = results.history
     if (history.isEmpty()) return
     item(key = "history-title") {
-        SectionTitle(stringResource(R.string.result_section_history, history.size))
+        ToeicSectionHeader(
+            title = stringResource(R.string.result_section_history, history.size),
+            iconRes = R.drawable.ic_clock,
+        )
     }
     val shown = if (state.showAllHistory) history else history.take(HISTORY_FOLDED)
     items(items = shown, key = { "h-${it.attemptId}" }) { AttemptCard(attempt = it) }
@@ -221,15 +230,6 @@ private fun LazyListScope.historyItems(
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = AppTextStyles.SectionTitle,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
 }
 
 /** What was asked, whether it was done, and the published score. Tapping opens the assignment. */

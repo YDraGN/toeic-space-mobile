@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PrimaryButton
@@ -176,15 +176,7 @@ private fun SaveBar(
     onSave: () -> Unit,
 ) {
     if (state.isLoading || state.error != null) return
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = Spacing.md, vertical = Spacing.smd),
-        contentAlignment = Alignment.Center,
-    ) {
+    BottomActionBar(modifier = Modifier.imePadding()) {
         PrimaryButton(
             text =
                 stringResource(
@@ -197,7 +189,7 @@ private fun SaveBar(
             onClick = onSave,
             enabled = state.canSave,
             isLoading = state.isSaving,
-            modifier = Modifier.widthIn(max = AssignmentMaxWidth).fillMaxWidth(),
+            modifier = Modifier.weight(1f),
         )
     }
 }
