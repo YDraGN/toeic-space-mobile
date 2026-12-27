@@ -61,24 +61,20 @@ enum class StreakDay {
 }
 
 /**
- * Sample streak shown to members until the streak API exists, so the mascot day marks can be seen.
- * Guests always see 0.
- */
-const val SAMPLE_STREAK_DAYS = 2
-
-/**
- * Monday to Sunday for a streak of [streakDays] that ended yesterday: those days before [today] are
- * done, today waits to be filled. Days of the streak that fall in last week are not drawn.
+ * Monday to Sunday for a streak of [streakDays] full days up to yesterday, or up to [today] when
+ * [studiedToday]; otherwise today waits to be filled. Days in last week are not drawn.
  */
 fun streakWeek(
     today: LocalDate,
     streakDays: Int = 0,
+    studiedToday: Boolean = false,
 ): List<StreakDay> {
     val todayIndex = today.dayOfWeek.value - 1
+    val lastDone = if (studiedToday) todayIndex else todayIndex - 1
     return List(DayOfWeek.entries.size) { index ->
         when {
+            index in (lastDone - streakDays + 1)..lastDone -> StreakDay.DONE
             index == todayIndex -> StreakDay.TODAY
-            index in (todayIndex - streakDays) until todayIndex -> StreakDay.DONE
             else -> StreakDay.UPCOMING
         }
     }
@@ -216,10 +212,12 @@ private fun DayMark(day: StreakDay) {
 private fun PearlStreakCardPreview() {
     PreviewTheme {
         PearlStreakCard(
-            days = SAMPLE_STREAK_DAYS,
-            week = streakWeek(LocalDate.of(2026, 11, 4), SAMPLE_STREAK_DAYS),
+            days = PREVIEW_STREAK_DAYS,
+            week = streakWeek(LocalDate.of(2026, 11, 4), PREVIEW_STREAK_DAYS),
             body = "Mỗi buổi học thêm một lớp xà cừ.",
             modifier = Modifier.padding(Spacing.md),
         )
     }
 }
+
+private const val PREVIEW_STREAK_DAYS = 2

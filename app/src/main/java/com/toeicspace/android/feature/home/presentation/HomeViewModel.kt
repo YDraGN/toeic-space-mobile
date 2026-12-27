@@ -8,8 +8,9 @@ import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassRepository
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
+import com.toeicspace.android.feature.dictation.domain.DictationContinue
 import com.toeicspace.android.feature.dictation.domain.DictationRepository
-import com.toeicspace.android.feature.dictation.domain.DictationRoadmap
+import com.toeicspace.android.feature.dictation.domain.toContinue
 import com.toeicspace.android.feature.enrollment.domain.EnrollmentRepository
 import com.toeicspace.android.feature.enrollment.domain.MyCourse
 import com.toeicspace.android.feature.vocabulary.domain.ReviewRepository
@@ -26,16 +27,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The dictation stage to carry on with, shown once the learner has started the roadmap. */
-data class HomeDictation(
-    val level: Int,
-    val stage: Int,
-    val courseId: Int,
-    val title: String,
-    val passed: Int,
-    val total: Int,
-)
-
 /**
  * The "Hôm nay" page of a signed-in learner. Each row comes from its own repository and is left
  * out (null or empty) when it fails or has nothing to show, so one broken service never blanks
@@ -48,7 +39,7 @@ data class HomeUiState(
     val review: ReviewSummary? = null,
     /** Classes not completed or archived; the paused ones come last. */
     val classes: List<StudentClass> = emptyList(),
-    val dictation: HomeDictation? = null,
+    val dictation: DictationContinue? = null,
 ) {
     /** Words are due, or some were reviewed today (the row then shows as done). */
     val showReview: Boolean
@@ -65,7 +56,7 @@ data class HomeUiState(
                 review.activeReview == null &&
                 (review.due == 0 || review.reviewedToday >= review.dailyGoal)
 
-    /** Rows still to do today, for the chip in the page header. */
+    /** Rows still to do today, for the chip beside them. Dictation has a card of its own. */
     val openTasks: Int
         get() =
             listOfNotNull(
@@ -73,16 +64,11 @@ data class HomeUiState(
                 review?.takeUnless { reviewDone },
                 // A paused class has nothing to do until it resumes.
                 classes.firstOrNull()?.takeUnless { it.status == StudentClassStatus.PAUSED },
-                dictation,
             ).size
 
+    /** No row to show under "Nhiệm vụ hôm nay". */
     val isEmpty: Boolean
-        get() =
-            !isLoading &&
-                course == null &&
-                !showReview &&
-                classes.isEmpty() &&
-                dictation == null
+        get() = !isLoading && course == null && !showReview && classes.isEmpty()
 }
 
 @HiltViewModel
@@ -153,22 +139,8 @@ class HomeViewModel
                             dictation =
                                 (roadmap.await() as? AppResult.Success)
                                     ?.data
-                                    ?.toHomeDictation(),
+                                    ?.toContinue(),
                         )
                 }
         }
     }
-
-/** Only a learner who has passed a sentence gets a "continue" row; the rest see the practice tab. */
-private fun DictationRoadmap.toHomeDictation(): HomeDictation? {
-    if (!authenticated || passedCount == 0) return null
-    val (level, stage) = continueStage ?: return null
-    return HomeDictation(
-        level = level.level,
-        stage = stage.number,
-        courseId = stage.courseId,
-        title = stage.title,
-        passed = stage.passedCount,
-        total = stage.itemCount,
-    )
-}

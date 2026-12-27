@@ -119,7 +119,7 @@ fun CourseTileCard(
     modifier: Modifier = Modifier,
 ) {
     ToeicCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         contentPadding = PaddingValues(Spacing.md),
         itemSpacing = Spacing.sm,
         onClick = onClick,
