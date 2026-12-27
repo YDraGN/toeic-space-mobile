@@ -58,6 +58,7 @@ import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
@@ -426,7 +427,7 @@ private fun ExerciseState.feedbackText(): Pair<String, TagTone>? =
                     stringResource(
                         R.string.video_msg_rewrite_wrong,
                         MISSES_TO_SHOW_ANSWER - turn.attempts,
-                    ) to BlushTone
+                    ) to PeachTone
                 else -> null
             }
         }

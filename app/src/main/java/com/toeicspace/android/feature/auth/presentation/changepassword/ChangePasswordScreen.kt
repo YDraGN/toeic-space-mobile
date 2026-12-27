@@ -19,6 +19,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.DetailScaffold
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.TextLink
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -89,7 +90,14 @@ internal fun ChangePasswordScreen(
     BackHandler(enabled = isOtpStep, onBack = onEditPasswordsClick)
 
     DetailScaffold(
-        title = stringResource(id = R.string.profile_action_change_password),
+        title =
+            stringResource(
+                if (isOtpStep) {
+                    R.string.auth_title_change_otp
+                } else {
+                    R.string.profile_action_change_password
+                },
+            ),
         onBackClick = if (isOtpStep) onEditPasswordsClick else onBackClick,
         modifier = modifier,
     ) {
@@ -97,7 +105,7 @@ internal fun ChangePasswordScreen(
             Text(
                 text =
                     if (isOtpStep) {
-                        stringResource(id = R.string.auth_body_forgot_otp, uiState.email)
+                        stringResource(id = R.string.auth_body_change_otp, uiState.email)
                     } else {
                         stringResource(id = R.string.auth_body_change_password)
                     },
@@ -185,6 +193,12 @@ internal fun ChangePasswordScreen(
                     isLoading = uiState.isSubmitting,
                 )
             }
+        }
+        if (isOtpStep) {
+            MascotView(
+                mascotResId = R.drawable.oy2_search,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }
