@@ -1,10 +1,15 @@
 package com.toeicspace.android.feature.vocabulary.presentation.library
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -14,13 +19,20 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SheetButtons
 import com.toeicspace.android.core.ui.components.SheetTitle
+import com.toeicspace.android.core.ui.components.ToeicListRow
 import com.toeicspace.android.core.ui.components.ToeicSheet
 import com.toeicspace.android.core.ui.components.ToeicTextField
+import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.InkSoft
+import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLimits
 
 data class LibraryDialogActions(
     val onDismiss: () -> Unit = {},
+    val onRenameFolderClick: () -> Unit = {},
+    val onDeleteFolderClick: () -> Unit = {},
     val onFolderNameSubmit: (String) -> Unit = {},
     val onDeleteFolderConfirm: () -> Unit = {},
     val onRemoveWordConfirm: () -> Unit = {},
@@ -34,6 +46,7 @@ internal fun LibraryDialogHost(
 ) {
     when (dialog) {
         is LibraryDialog.EditFolder -> FolderNameDialog(dialog, isSaving, actions)
+        is LibraryDialog.FolderMenu -> FolderMenuSheet(dialog.folder, actions)
         is LibraryDialog.DeleteFolder ->
             AskSheet(
                 title =
@@ -65,6 +78,49 @@ internal fun LibraryDialogHost(
                 onConfirm = actions.onRemoveWordConfirm,
                 onDismiss = actions.onDismiss,
             )
+    }
+}
+
+/** What can be done with the open folder. */
+@Composable
+private fun FolderMenuSheet(
+    folder: LibraryFolder,
+    actions: LibraryDialogActions,
+) {
+    ToeicSheet(onDismiss = actions.onDismiss) {
+        Column {
+            Text(
+                text = folder.name,
+                style = MaterialTheme.typography.headlineSmall,
+                color = OceanicInk,
+            )
+            Text(
+                text = stringResource(R.string.library_label_folder_words, folder.wordCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkSoft,
+            )
+        }
+        Column {
+            ToeicListRow(
+                iconRes = R.drawable.ic_pencil,
+                label = stringResource(R.string.library_action_rename_folder),
+                supportingText = stringResource(R.string.library_body_rename_folder),
+                onClick = actions.onRenameFolderClick,
+            )
+            ToeicListRow(
+                iconRes = R.drawable.ic_trash,
+                iconBackground = BlushTone.container,
+                iconTint = BlushTone.content,
+                label = stringResource(R.string.library_action_delete_folder),
+                supportingText = stringResource(R.string.library_body_delete_folder),
+                onClick = actions.onDeleteFolderClick,
+            )
+        }
+        SecondaryButton(
+            text = stringResource(R.string.library_action_close),
+            onClick = actions.onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

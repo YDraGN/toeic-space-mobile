@@ -38,6 +38,10 @@ sealed interface LibraryDialog {
         val nameTaken: Boolean = false,
     ) : LibraryDialog
 
+    data class FolderMenu(
+        val folder: LibraryFolder,
+    ) : LibraryDialog
+
     data class DeleteFolder(
         val folder: LibraryFolder,
     ) : LibraryDialog
@@ -202,6 +206,11 @@ class LibraryViewModel
 
         fun onCreateFolderClick() =
             _uiState.update { it.copy(dialog = LibraryDialog.EditFolder(folder = null)) }
+
+        fun onFolderMenuClick() {
+            val folder = _uiState.value.selectedFolder ?: return
+            _uiState.update { it.copy(dialog = LibraryDialog.FolderMenu(folder)) }
+        }
 
         fun onRenameFolderClick() {
             val folder = _uiState.value.selectedFolder ?: return
