@@ -204,6 +204,7 @@ internal fun GrammarCommentsScreen(
                     subtitle =
                         stringResource(R.string.grammar_label_topic_code, topicKey(state.topic)),
                     onBackClick = actions.onBackClick,
+                    compact = true,
                 )
             },
             bottomBar = {

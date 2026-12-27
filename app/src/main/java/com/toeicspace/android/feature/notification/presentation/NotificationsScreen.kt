@@ -47,14 +47,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
-import com.toeicspace.android.core.ui.components.AppTopBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
-import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.pageBackground
@@ -158,24 +158,10 @@ internal fun NotificationsScreen(
 
 @Composable
 private fun NotificationsTopBar(onBackClick: () -> Unit) {
-    AppTopBar(
-        leadingContent = {
-            ToeicIconButton(
-                onClick = onBackClick,
-                contentDescription = stringResource(R.string.common_action_back),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_left),
-                    contentDescription = null,
-                )
-            }
-            Text(
-                text = stringResource(R.string.common_cd_notifications),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f).padding(start = Spacing.smd),
-            )
-        },
+    SceneAppBar(
+        title = stringResource(R.string.common_cd_notifications),
+        onBackClick = onBackClick,
+        scene = ToeicScene.LIGHTHOUSE_NOON,
     )
 }
 

@@ -14,6 +14,9 @@ import com.toeicspace.android.feature.video.presentation.watch.SUBTITLES_MAX_WAI
 import com.toeicspace.android.feature.video.presentation.watch.SubtitleLoad
 import com.toeicspace.android.feature.video.presentation.watch.VideoLoad
 import com.toeicspace.android.feature.video.presentation.watch.VideoWatchViewModel
+import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
+import com.toeicspace.android.feature.vocabulary.domain.WordSaver
+import com.toeicspace.android.testing.FakeLibraryRepository
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.FakeVideoRepository
 import com.toeicspace.android.testing.MainDispatcherRule
@@ -37,6 +40,7 @@ class VideoWatchViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val repository = FakeVideoRepository()
+    private val library = FakeLibraryRepository()
 
     private fun TestScope.started(signedIn: Boolean = true): VideoWatchViewModel =
         VideoWatchViewModel(
@@ -48,6 +52,7 @@ class VideoWatchViewModelTest {
                     ),
                 ),
             videoRepository = repository,
+            wordSaver = WordSaver(library),
             sessionRepository =
                 FakeSessionRepository(
                     isOnboardingCompleted = true,
@@ -178,6 +183,42 @@ class VideoWatchViewModelTest {
             viewModel.onPlaybackTime(5.5, 300.0)
             viewModel.onReplayLine()
             assertEquals(2.0, viewModel.uiState.value.pendingSeekSeconds!!, 0.0)
+        }
+
+    @Test
+    fun `a line heard slowly goes back to the normal speed after it`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onPlayingChange(true)
+            viewModel.onPlaybackTime(2.5, 300.0)
+
+            viewModel.onSlowLine()
+            assertEquals(2.0, viewModel.uiState.value.pendingSeekSeconds!!, 0.0)
+            assertTrue(
+                viewModel.uiState.value.pendingCue!!
+                    .rate < 1.0,
+            )
+
+            viewModel.onSeekHandled()
+            viewModel.onPlaybackTime(5.1, 300.0)
+            assertEquals(PlayerCue(play = true), viewModel.uiState.value.pendingCue)
+        }
+
+    @Test
+    fun `the word of the card goes into the word book`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onWordClick(lineIndex = 1, position = 4)
+            runCurrent()
+
+            viewModel.onSaveWord()
+            runCurrent()
+
+            assertEquals(
+                WordSaveState.SAVED,
+                viewModel.uiState.value.wordCard
+                    ?.save,
+            )
         }
 
     @Test

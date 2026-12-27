@@ -1,6 +1,8 @@
 package com.toeicspace.android.feature.video.presentation.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.video.domain.WatchProgress
@@ -49,12 +55,18 @@ internal fun VideoRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            VideoThumbnail(
-                imageUrl = thumbnailUrl,
-                durationSeconds = durationSeconds,
-                seed = videoId,
-                modifier = Modifier.width(ThumbnailWidth),
-            )
+            Box(contentAlignment = Alignment.Center) {
+                VideoThumbnail(
+                    imageUrl = thumbnailUrl,
+                    durationSeconds = durationSeconds,
+                    seed = videoId,
+                    modifier =
+                        Modifier
+                            .width(ThumbnailWidth)
+                            .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.small),
+                )
+                PlayBadge()
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),

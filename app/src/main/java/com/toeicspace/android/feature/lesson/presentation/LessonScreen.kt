@@ -59,6 +59,7 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.pageBackground
@@ -214,6 +215,8 @@ internal fun LessonScreen(
             LearningTopBar(
                 title = state.courseTitle ?: stringResource(R.string.lesson_title_default),
                 onBackClick = actions.onBackClick,
+                scene = ToeicScene.WATCHTOWER,
+                compact = true,
             )
         },
         bottomBar = {

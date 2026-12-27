@@ -42,9 +42,9 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.exam.domain.PracticeSelection
 import com.toeicspace.android.feature.exam.domain.SetProgress
 import com.toeicspace.android.feature.exam.domain.toItemProgress
+import com.toeicspace.android.feature.exam.presentation.components.ExamBadge
+import com.toeicspace.android.feature.exam.presentation.components.ExamProgress
 import com.toeicspace.android.feature.exam.presentation.components.PartLabel
-import com.toeicspace.android.feature.exam.presentation.components.PixelBadge
-import com.toeicspace.android.feature.exam.presentation.components.PixelProgress
 import com.toeicspace.android.feature.exam.presentation.components.partTone
 import com.toeicspace.android.feature.exam.presentation.home.previewSets
 import com.toeicspace.android.feature.exam.presentation.home.setHeadline
@@ -118,13 +118,13 @@ internal fun PracticeSetScreen(
                     fullScreen = false,
                 )
             else -> {
-                DetailSheet(title = setHeadline(set), body = set.description, ruled = true) {
+                DetailSheet(title = setHeadline(set), body = set.description) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PartLabel(part = set.part)
-                        PixelBadge(
+                        ExamBadge(
                             text =
                                 stringResource(
                                     R.string.exam_label_questions_short,
@@ -228,7 +228,7 @@ private fun ProgressSummary(
 ) {
     val item = progress.toItemProgress(questionCount)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        PixelProgress(percent = item.percent, color = MintTone.content)
+        ExamProgress(percent = item.percent, color = MintTone.content)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(
                 text =

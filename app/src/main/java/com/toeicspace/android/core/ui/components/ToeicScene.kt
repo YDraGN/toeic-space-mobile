@@ -19,6 +19,16 @@ enum class ToeicScene(
     IGLOO(R.drawable.img_scene_igloo),
     ;
 
+    /** The same place after dark, for the full-screen games in the dark theme. */
+    val atNight: ToeicScene
+        get() =
+            when (this) {
+                WINDMILL -> WINDMILL_NIGHT
+                WATCHTOWER -> WATCHTOWER_NIGHT
+                LIGHTHOUSE_MORNING, LIGHTHOUSE_NOON, LIGHTHOUSE_DUSK -> LIGHTHOUSE_NIGHT
+                else -> this
+            }
+
     companion object {
         /** The lighthouse of the home page at that hour of the day. */
         fun lighthouseAt(hour: Int): ToeicScene =

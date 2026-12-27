@@ -76,7 +76,7 @@ internal fun DiagramCard(
             if (diagram.memoryHook.isNotBlank()) {
                 Text(
                     text = stringResource(R.string.grammar_label_memory_hook),
-                    style = AppTextStyles.HeroTagline,
+                    style = AppTextStyles.SectionTitle,
                     color = MaterialTheme.colorScheme.secondary,
                 )
                 Text(

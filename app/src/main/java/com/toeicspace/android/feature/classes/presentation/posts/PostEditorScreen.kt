@@ -131,6 +131,7 @@ internal fun PostEditorScreen(
                             },
                         ),
                     onBackClick = actions.onCloseClick,
+                    compact = true,
                 )
             },
             bottomBar = { SaveBar(state = state, onSave = actions.onSave) },

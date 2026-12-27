@@ -1,6 +1,7 @@
 package com.toeicspace.android.feature.video.presentation.watch
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -20,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -46,11 +48,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SegmentedTabs
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.SkyTone
@@ -96,32 +101,27 @@ data class ExerciseActions(
     val onRetrySentence: () -> Unit = {},
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReaderModeRow(
     selected: ReaderMode,
     onSelect: (ReaderMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        ReaderMode.entries.forEach { mode ->
-            ToeicFilterChip(
-                text =
-                    stringResource(
-                        when (mode) {
-                            ReaderMode.READ -> R.string.video_label_transcript
-                            ReaderMode.CLOZE -> R.string.video_mode_cloze
-                            ReaderMode.REWRITE -> R.string.video_mode_rewrite
-                        },
-                    ),
-                selected = mode == selected,
-                onClick = { onSelect(mode) },
+    SegmentedTabs(
+        items = ReaderMode.entries,
+        selected = selected,
+        label = {
+            stringResource(
+                when (it) {
+                    ReaderMode.READ -> R.string.video_label_transcript
+                    ReaderMode.CLOZE -> R.string.video_mode_cloze
+                    ReaderMode.REWRITE -> R.string.video_mode_rewrite
+                },
             )
-        }
-    }
+        },
+        onSelect = onSelect,
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+    )
 }
 
 /** One sentence to listen to and complete, in place of the transcript. */
@@ -133,65 +133,68 @@ internal fun ExercisePanel(
     actions: ExerciseActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.md)
-                .testTag(TestTags.VIDEO_EXERCISE),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        if (line == null) {
-            Text(
-                text = stringResource(R.string.video_body_no_exercise),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return@Column
-        }
-        SentenceHeader(exercise = exercise, actions = actions)
-        ToeicCard(modifier = Modifier.fillMaxWidth()) {
-            // A new sentence or a new try starts with fresh text fields.
-            if (exercise.mode == ReaderMode.CLOZE) {
-                key(line.index, exercise.clozeTurn.round) {
-                    ClozeSentence(exercise = exercise, line = line, actions = actions)
-                }
-            } else {
-                key(line.index, exercise.rewriteTurn.round) {
-                    RewriteSentence(
-                        turn = exercise.rewriteTurn,
-                        answer = line.spokenWords(),
-                        actions = actions,
-                    )
-                }
-            }
-            val isMeaningShown =
-                showTranslation ||
-                    exercise.isLineDone ||
-                    (
-                        exercise.mode == ReaderMode.REWRITE &&
-                            exercise.rewriteTurn.attempts >= MISSES_TO_SHOW_MEANING
-                    )
-            if (isMeaningShown && line.translation != null) {
+    Column(modifier = modifier.imePadding()) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.md)
+                    .testTag(TestTags.VIDEO_EXERCISE),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            if (line == null) {
                 Text(
-                    text = line.translation,
+                    text = stringResource(R.string.video_body_no_exercise),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                return@Column
             }
+            SentenceHeader(exercise = exercise, actions = actions)
+            ToeicCard(modifier = Modifier.fillMaxWidth()) {
+                // A new sentence or a new try starts with fresh text fields.
+                if (exercise.mode == ReaderMode.CLOZE) {
+                    key(line.index, exercise.clozeTurn.round) {
+                        ClozeSentence(exercise = exercise, line = line, actions = actions)
+                    }
+                } else {
+                    key(line.index, exercise.rewriteTurn.round) {
+                        RewriteSentence(
+                            turn = exercise.rewriteTurn,
+                            answer = line.spokenWords(),
+                            actions = actions,
+                        )
+                    }
+                }
+                val isMeaningShown =
+                    showTranslation ||
+                        exercise.isLineDone ||
+                        (
+                            exercise.mode == ReaderMode.REWRITE &&
+                                exercise.rewriteTurn.attempts >= MISSES_TO_SHOW_MEANING
+                        )
+                if (isMeaningShown && line.translation != null) {
+                    Text(
+                        text = line.translation,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            exercise.feedbackText()?.let { (text, tone) ->
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tone.content,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            ExerciseTools(exercise = exercise, actions = actions)
         }
-        exercise.feedbackText()?.let { (text, tone) ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = tone.content,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        ExerciseButtons(exercise = exercise, actions = actions)
+        if (line != null) ExerciseBar(exercise = exercise, actions = actions)
     }
 }
 
@@ -349,8 +352,9 @@ private fun Blank(
             Box(
                 modifier =
                     Modifier
-                        .clip(MaterialTheme.shapes.extraSmall)
+                        .clip(MaterialTheme.shapes.small)
                         .background(tone.container)
+                        .border(Dimens.strokeThin, tone.content, MaterialTheme.shapes.small)
                         .padding(vertical = Spacing.xs),
                 contentAlignment = Alignment.Center,
             ) { field() }
@@ -428,74 +432,98 @@ private fun ExerciseState.feedbackText(): Pair<String, TagTone>? =
         }
     }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Hear it again, hear it slowly, then a hint or another try. */
 @Composable
-private fun ExerciseButtons(
+private fun ExerciseTools(
     exercise: ExerciseState,
     actions: ExerciseActions,
 ) {
-    val isRewrite = exercise.mode == ReaderMode.REWRITE
-    if (!exercise.isLineDone) {
-        val hasText =
-            if (isRewrite) {
-                exercise.rewriteTurn.typed.isNotBlank()
-            } else {
-                exercise.clozeTurn.typed.values
-                    .any { it.isNotBlank() }
-            }
-        PrimaryButton(
-            text = stringResource(R.string.video_action_check),
-            onClick = actions.onCheck,
-            enabled = hasText,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    } else if (exercise.nextIndex != null) {
-        PrimaryButton(
-            text = stringResource(R.string.video_cd_next_line),
-            onClick = actions.onNextSentence,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        ExerciseAction(R.drawable.ic_volume, R.string.video_cd_replay_line) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        ExerciseTool(R.drawable.ic_volume, R.string.video_action_listen, Modifier.weight(1f)) {
             actions.onListen(false)
         }
-        ExerciseAction(R.drawable.ic_snail, R.string.video_action_slow) { actions.onListen(true) }
+        ExerciseTool(R.drawable.ic_snail, R.string.video_action_slower, Modifier.weight(1f)) {
+            actions.onListen(true)
+        }
         if (exercise.isLineDone) {
-            ExerciseAction(
+            ExerciseTool(
                 R.drawable.ic_rotate_ccw,
                 R.string.video_action_redo,
-                onClick = actions.onRetrySentence,
+                Modifier.weight(1f),
+                actions.onRetrySentence,
             )
-        } else {
-            if (isRewrite) {
-                ExerciseAction(
-                    R.drawable.ic_lightbulb,
-                    R.string.video_action_hint,
-                    onClick = actions.onHint,
-                )
-            }
-            ExerciseAction(
-                R.drawable.ic_eye,
-                R.string.video_action_reveal,
-                // Writing a sentence is tried once before its answer is given away.
-                enabled = !isRewrite || exercise.rewriteTurn.attempts > 0,
-                onClick = actions.onReveal,
+        } else if (exercise.mode == ReaderMode.REWRITE) {
+            ExerciseTool(
+                R.drawable.ic_lightbulb,
+                R.string.video_action_hint,
+                Modifier.weight(1f),
+                actions.onHint,
             )
         }
     }
 }
 
 @Composable
-private fun ExerciseAction(
+private fun ExerciseTool(
     iconRes: Int,
     textRes: Int,
-    enabled: Boolean = true,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    TextButton(onClick = onClick, enabled = enabled) {
-        Icon(painter = painterResource(iconRes), contentDescription = null)
-        Text(text = stringResource(textRes), modifier = Modifier.padding(start = Spacing.xs))
+    SecondaryButton(
+        text = stringResource(textRes),
+        onClick = onClick,
+        modifier = modifier,
+        compact = true,
+        leadingIcon = {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(Dimens.iconSm),
+            )
+        },
+    )
+}
+
+/** "Xem đáp án" and "Kiểm tra" while working on a sentence, then only the next one. */
+@Composable
+private fun ExerciseBar(
+    exercise: ExerciseState,
+    actions: ExerciseActions,
+) {
+    val isRewrite = exercise.mode == ReaderMode.REWRITE
+    if (exercise.isLineDone) {
+        if (exercise.nextIndex == null) return
+        BottomActionBar {
+            PrimaryButton(
+                text = stringResource(R.string.video_cd_next_line),
+                onClick = actions.onNextSentence,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        return
+    }
+    val hasText =
+        if (isRewrite) {
+            exercise.rewriteTurn.typed.isNotBlank()
+        } else {
+            exercise.clozeTurn.typed.values
+                .any { it.isNotBlank() }
+        }
+    BottomActionBar {
+        SecondaryButton(
+            text = stringResource(R.string.video_action_reveal),
+            onClick = actions.onReveal,
+            // Writing a sentence is tried once before its answer is given away.
+            enabled = !isRewrite || exercise.rewriteTurn.attempts > 0,
+            modifier = Modifier.weight(1f),
+        )
+        PrimaryButton(
+            text = stringResource(R.string.video_action_check),
+            onClick = actions.onCheck,
+            enabled = hasText,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

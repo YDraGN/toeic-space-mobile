@@ -26,6 +26,7 @@ import com.toeicspace.android.feature.news.domain.NewsReaderSettings
 import com.toeicspace.android.feature.news.domain.NewsReadingMode
 import com.toeicspace.android.feature.news.domain.NewsReadingState
 import com.toeicspace.android.feature.news.domain.NewsRepository
+import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -119,6 +120,7 @@ internal class NewsRepositoryImpl
             slug: String,
             readingSeconds: Int?,
             settings: NewsReaderSettings?,
+            knownWords: Set<String>?,
         ): AppResult<NewsReadingState> =
             safeApiCall(json) {
                 api.updateState(
@@ -126,6 +128,7 @@ internal class NewsRepositoryImpl
                     UpdateReadingStateRequestDto(
                         readingSeconds = readingSeconds?.coerceIn(0, MAX_READING_SECONDS),
                         settings = settings?.toDto(),
+                        knownWords = knownWords?.toList(),
                     ),
                 )
             }.map { remember(it.toDomain()) }
@@ -241,8 +244,15 @@ internal class NewsRepositoryImpl
         override suspend fun localReaderMode(): LocalReaderMode? = localStore.readerMode()
 
         override suspend fun setLocalReaderMode(mode: NewsReadingMode) {
-            localStore.saveReaderMode(
-                LocalReaderMode(mode = mode, updatedAtMillis = clock.nowMillis()),
-            )
+            saveLocalReader { copy(mode = mode) }
+        }
+
+        override suspend fun setLocalReaderLook(look: ReaderLook) {
+            saveLocalReader { copy(look = look) }
+        }
+
+        private suspend fun saveLocalReader(change: LocalReaderMode.() -> LocalReaderMode) {
+            val current = localStore.readerMode() ?: LocalReaderMode(NewsReadingMode.BILINGUAL, 0)
+            localStore.saveReaderMode(current.change().copy(updatedAtMillis = clock.nowMillis()))
         }
     }

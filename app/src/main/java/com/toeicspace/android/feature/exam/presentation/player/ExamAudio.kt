@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.exam.presentation.player
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -61,7 +62,12 @@ class ExoExamAudio
     constructor(
         @ApplicationContext context: Context,
     ) : ExamAudio {
-        private val player: ExoPlayer = ExoPlayer.Builder(context).build()
+        private val player: ExoPlayer =
+            ExoPlayer
+                .Builder(context)
+                .setAudioAttributes(AudioAttributes.DEFAULT, true)
+                .setHandleAudioBecomingNoisy(true)
+                .build()
         private val handler = Handler(Looper.getMainLooper())
         private val _state = MutableStateFlow(AudioState())
         override val state: StateFlow<AudioState> = _state.asStateFlow()

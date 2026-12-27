@@ -1,126 +1,173 @@
 package com.toeicspace.android.feature.news.presentation.list
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BlushTone
-import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.SkyTone
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LocalReaderPaper
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.news.domain.NewsArticleSummary
+import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.presentation.components.NewsCover
-import com.toeicspace.android.feature.news.presentation.components.NewsTag
+import com.toeicspace.android.feature.news.presentation.components.NewsPaperTheme
+import com.toeicspace.android.feature.news.presentation.components.PaperRule
 import com.toeicspace.android.feature.news.presentation.components.PreviewNewsSummaries
 import com.toeicspace.android.feature.news.presentation.components.nameRes
-import com.toeicspace.android.feature.news.presentation.components.tone
+import com.toeicspace.android.feature.news.presentation.components.paperHeadline
 
-/** Cover, Vietnamese title, English title and one row of tags (stage, topic, reading time, progress). */
-@OptIn(ExperimentalLayoutApi::class)
+private const val LEAD_SIZE = 16
+private const val ROW_SIZE = 10
+private val ThumbnailSize = 96.dp
+
+/** The first story of the front page: a wide picture and a large headline. */
 @Composable
-internal fun NewsArticleCard(
+internal fun NewsLeadStory(
     article: NewsArticleSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ToeicCard(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(Spacing.smd),
-        itemSpacing = Spacing.sm,
-        onClick = onClick,
+    val paper = LocalReaderPaper.current
+    Column(
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        Box {
-            NewsCover(
-                imageUrl = article.coverUrl,
-                title = article.titleVi,
-                seed = article.slug,
-                modifier = Modifier.fillMaxWidth(),
-                contentDescription =
-                    article.coverAlt ?: stringResource(R.string.news_cd_cover, article.titleVi),
-            )
-            if (article.featured) {
-                NewsTag(
-                    text = stringResource(R.string.news_label_featured),
-                    tone = BlushTone,
-                    modifier = Modifier.align(Alignment.TopStart).padding(Spacing.sm),
+        StoryPicture(article = article, modifier = Modifier.fillMaxWidth())
+        Text(text = article.titleEn, style = paper.paperHeadline(LEAD_SIZE))
+        Text(
+            text = article.titleVi,
+            style = AppTextStyles.ReadingBody,
+            color = paper.inkSoft,
+        )
+        StoryMeta(article)
+    }
+}
+
+/** One story: headline, its Vietnamese title and a small picture at the end. */
+@Composable
+internal fun NewsArticleRow(
+    article: NewsArticleSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val paper = LocalReaderPaper.current
+    Column(
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+    ) {
+        PaperRule()
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(text = article.titleEn, style = paper.paperHeadline(ROW_SIZE))
+                Text(
+                    text = article.titleVi,
+                    style = AppTextStyles.Caption,
+                    color = paper.inkSoft,
                 )
+                StoryMeta(article)
             }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(
-                text = article.titleVi,
-                style = AppTextStyles.CourseTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            StoryPicture(
+                article = article,
+                ratio = 1f,
+                modifier = Modifier.width(ThumbnailSize),
             )
-            Text(
-                text = article.titleEn,
-                style = AppTextStyles.Caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            article.stage?.let { stage ->
-                NewsTag(
-                    text = stringResource(R.string.news_stage_label, stage.score),
-                    tone = stage.tone,
-                )
-            }
-            article.topic?.let { topic ->
-                NewsTag(text = stringResource(topic.nameRes), tone = topic.tone)
-            }
-            NewsTag(
-                text = stringResource(R.string.news_label_minutes, article.minutes),
-                tone = SkyTone,
-                iconRes = R.drawable.ic_clock,
-            )
-            when {
-                article.done ->
-                    NewsTag(
-                        text = stringResource(R.string.news_label_done),
-                        tone = MintTone,
-                        iconRes = R.drawable.ic_check,
-                    )
-                article.inProgress ->
-                    NewsTag(text = stringResource(R.string.news_label_reading), tone = PeachTone)
-            }
         }
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFFE7FAFF, widthDp = 360)
 @Composable
-private fun NewsArticleCardPreview() {
-    ToeicSpaceTheme {
+private fun StoryPicture(
+    article: NewsArticleSummary,
+    modifier: Modifier = Modifier,
+    ratio: Float = 16f / 9f,
+) {
+    val paper = LocalReaderPaper.current
+    val shape = if (paper.isClassic) RectangleShape else MaterialTheme.shapes.small
+    NewsCover(
+        imageUrl = article.coverUrl,
+        title = article.titleVi,
+        seed = article.slug,
+        modifier = modifier.border(Dimens.borderHairline, paper.rule, shape),
+        shape = shape,
+        contentDescription =
+            article.coverAlt ?: stringResource(R.string.news_cd_cover, article.titleVi),
+        ratio = ratio,
+        isPrinted = paper.isClassic,
+    )
+}
+
+/** "Du lịch · TOEIC 650+ · 4 phút đọc", then where the learner is with it. */
+@Composable
+private fun StoryMeta(article: NewsArticleSummary) {
+    val paper = LocalReaderPaper.current
+    val facts =
+        listOfNotNull(
+            article.topic?.let { stringResource(it.nameRes) },
+            article.stage?.let { stringResource(R.string.news_stage_label, it.score) },
+            stringResource(R.string.news_label_minutes, article.minutes),
+            stringResource(R.string.news_label_featured).takeIf { article.featured },
+            stringResource(R.string.news_label_reading).takeIf { article.inProgress },
+        )
+    Text(
+        text = facts.joinToString(" · "),
+        style = MaterialTheme.typography.labelLarge,
+        color = paper.inkSoft,
+    )
+    if (article.done) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = paper.kicker,
+                modifier = Modifier.size(Spacing.md),
+            )
+            Text(
+                text = stringResource(R.string.news_label_done),
+                style = MaterialTheme.typography.labelLarge,
+                color = paper.kicker,
+            )
+        }
+    }
+}
+
+@Preview(widthDp = 360)
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun NewsStoriesPreview() {
+    NewsPaperTheme(look = ReaderLook()) {
         Column(
             modifier = Modifier.padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
-            NewsArticleCard(article = PreviewNewsSummaries[0], onClick = {})
-            NewsArticleCard(article = PreviewNewsSummaries[1], onClick = {})
+            NewsLeadStory(article = PreviewNewsSummaries[0], onClick = {})
+            NewsArticleRow(article = PreviewNewsSummaries[1], onClick = {})
         }
     }
 }

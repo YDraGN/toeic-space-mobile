@@ -199,3 +199,17 @@ internal fun ToeicColors.toColorScheme(): ColorScheme {
         onErrorContainer = blush.content,
     )
 }
+
+/** Blocks of a finished answer in a row of answers: right and wrong, in both themes. */
+val MarkGreen = Color(0xFF2E9A6B)
+val MarkRed = Color(0xFFD0485A)
+
+/** One color per TOEIC stage of the dictation map, taken from its painting. */
+val MapStageColors =
+    listOf(
+        Color(0xFF2E7A57),
+        Color(0xFF37548F),
+        Color(0xFF7A6440),
+        Color(0xFF9D4B70),
+        Color(0xFF2F4680),
+    )

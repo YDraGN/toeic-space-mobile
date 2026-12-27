@@ -1,10 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.presentation.review
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +11,13 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,10 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,9 +35,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -53,15 +44,19 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
-import com.toeicspace.android.core.ui.components.NotebookPage
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToneLabel
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -69,12 +64,8 @@ import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.PlayfairDisplay
-import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.TagTone
@@ -90,24 +81,16 @@ import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabOfflineNote
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
+import com.toeicspace.android.feature.vocabulary.presentation.components.WordLine
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
 
 private val ColumnMaxWidth = 640.dp
-private val ResultMascotSize = 140.dp
 private const val GOOD_SCORE_PERCENT = 80
 private const val PERCENT = 100
-private val PromptMascotSize = 84.dp
-private val WashiWidth = 104.dp
-private val WashiHeight = 28.dp
-private const val WASHI_TILT_DEGREES = -4f
-private val CheckboxSize = 26.dp
-private val CheckboxShape = RoundedCornerShape(6.dp)
-private val CheckboxStroke = 1.5.dp
-private val SelectedBorder = 2.dp
-private const val CHECKBOX_INK_ALPHA = 0.45f
-private const val CHECK_TILT_DEGREES = -8f
+private val LetterSize = 34.dp
+private const val FIRST_LETTER = 'A'
 
 data class ReviewSessionActions(
     val onBackClick: () -> Unit,
@@ -156,22 +139,19 @@ internal fun ReviewSessionScreen(
     modifier: Modifier = Modifier,
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
-    // The same game-like sky as the flashcards, with the quiz on notebook paper over it.
-    Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.img_splash_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+    Box(modifier = modifier.fillMaxSize().pageBackground()) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 VocabularyTopBar(
                     title = stringResource(state.source.titleRes()),
                     onBackClick = actions.onBackClick,
+                    scene =
+                        if (state.result != null) ToeicScene.VILLAGE else ToeicScene.WATCHTOWER,
+                    trailing = { if (state.isAsking) PositionPill(state) },
                 )
             },
+            bottomBar = { ReviewBottomBar(state, actions) },
         ) { innerPadding ->
             Box(
                 modifier =
@@ -194,12 +174,77 @@ internal fun ReviewSessionScreen(
                             onAction = actions.onBackToVocabulary,
                         )
                     error != null -> VocabErrorState(error = error, onRetry = actions.onRetry)
-                    result != null -> ResultContent(state, result, actions, windowWidth)
+                    result != null -> ResultContent(state, result, speaker, windowWidth)
                     state.isCompleting -> LoadingState()
                     state.question != null -> QuestionContent(state, actions, speaker, windowWidth)
                 }
             }
         }
+    }
+}
+
+private val ReviewSessionUiState.isAsking: Boolean
+    get() = !isLoading && !isEmpty && error == null && result == null && question != null
+
+/** "7/18" beside the title. */
+@Composable
+private fun PositionPill(state: ReviewSessionUiState) {
+    val label =
+        stringResource(R.string.vocab_label_card_position, state.questionNumber, state.total)
+    Surface(
+        modifier = Modifier.semantics { contentDescription = label },
+        shape = MaterialTheme.shapes.small,
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
+    ) {
+        Text(
+            text = stringResource(R.string.vocab_label_score, state.questionNumber, state.total),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
+        )
+    }
+}
+
+/** The next question once one is answered; the ways on once the session is over. */
+@Composable
+private fun ReviewBottomBar(
+    state: ReviewSessionUiState,
+    actions: ReviewSessionActions,
+) {
+    val result = state.result
+    when {
+        state.isAsking && state.feedback != null ->
+            BottomActionBar {
+                PrimaryButton(
+                    text =
+                        stringResource(
+                            if (state.session?.isFinished == true) {
+                                R.string.vocab_action_see_result
+                            } else {
+                                R.string.vocab_action_next_question
+                            },
+                        ),
+                    onClick = actions.onContinue,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        result != null && !state.isLoading && state.error == null ->
+            BottomActionBar {
+                SecondaryButton(
+                    text = stringResource(R.string.vocab_action_back_to_vocabulary),
+                    onClick = actions.onBackToVocabulary,
+                    modifier = Modifier.weight(1f),
+                )
+                if (result.wordIds.isNotEmpty()) {
+                    PrimaryButton(
+                        text = stringResource(R.string.vocab_action_review_wrong_words),
+                        onClick = actions.onReviewWrongWords,
+                        enabled = !state.resultWaitingForNetwork,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
     }
 }
 
@@ -224,18 +269,15 @@ private fun QuestionContent(
             if (!state.isOnline) {
                 VocabOfflineNote(messageRes = R.string.vocab_msg_review_offline)
             }
-            ProgressRow(
-                number = state.questionNumber,
-                total = state.total,
-                progress = state.progress,
-            )
-            PromptCard(question = question, feedback = state.feedback)
+            ToeicProgressBar(progress = state.progress)
+            PromptCard(question = question)
         }
     }
     val answers: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            question.options.forEach { option ->
+            question.options.forEachIndexed { index, option ->
                 OptionButton(
+                    letter = FIRST_LETTER + index,
                     option = option,
                     state = option.stateFor(question, state.feedback),
                     onClick = { actions.onOptionSelect(option.wordId) },
@@ -245,9 +287,7 @@ private fun QuestionContent(
                 FeedbackCard(
                     feedback = feedback,
                     word = state.questionWord,
-                    isLast = state.session?.isFinished == true,
                     onSpeak = { state.questionWord?.let { speaker.speak(it.headword) } },
-                    onContinue = actions.onContinue,
                 )
             }
         }
@@ -290,7 +330,6 @@ private fun QuestionContent(
                     .widthIn(max = ColumnMaxWidth)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
@@ -300,99 +339,28 @@ private fun QuestionContent(
     }
 }
 
+/** The meaning to find the word for. */
 @Composable
-private fun ProgressRow(
-    number: Int,
-    total: Int,
-    progress: Float,
-) {
-    val label = stringResource(R.string.vocab_label_card_position, number, total)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
-    ) {
-        ToeicProgressBar(
-            progress = progress,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-}
-
-/** The meaning on a taped-in notebook page, written in ink like the flashcards. */
-@Composable
-private fun PromptCard(
-    question: QuizQuestion,
-    feedback: AnswerFeedback?,
-) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        NotebookPage(modifier = Modifier.fillMaxWidth().padding(top = Spacing.smd)) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = Spacing.xl + Spacing.sm,
-                            end = Spacing.md,
-                            top = Spacing.lg,
-                            bottom = Spacing.lg,
-                        ),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Text(
-                        text = stringResource(R.string.vocab_label_pick_word),
-                        style = AppTextStyles.HeroTagline,
-                        color = LilacTone.content,
-                    )
-                    ToneLabel(
-                        text = stringResource(question.partOfSpeech.labelRes()),
-                        tone = SkyTone,
-                    )
-                    Text(
-                        text = question.prompt,
-                        style =
-                            MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = PlayfairDisplay,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Image(
-                    // The oyster reacts to the answer, like a game buddy.
-                    painter =
-                        painterResource(
-                            when {
-                                feedback == null -> R.drawable.oy2_focus
-                                feedback.isCorrect -> R.drawable.oy2_joy
-                                else -> R.drawable.oy2_confused
-                            },
-                        ),
-                    contentDescription = null,
-                    modifier = Modifier.size(PromptMascotSize),
-                )
-            }
+private fun PromptCard(question: QuizQuestion) {
+    ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.sm) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.vocab_label_pick_word),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = question.prompt,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            ToneLabel(text = stringResource(question.partOfSpeech.labelRes()), tone = LilacTone)
         }
-        Image(
-            painter = painterResource(R.drawable.img_washi_tape),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .size(width = WashiWidth, height = WashiHeight)
-                    .rotate(WASHI_TILT_DEGREES),
-        )
     }
 }
 
@@ -411,6 +379,7 @@ private fun QuizOption.stateFor(
 
 @Composable
 private fun OptionButton(
+    letter: Char,
     option: QuizOption,
     state: OptionState,
     onClick: () -> Unit,
@@ -439,7 +408,7 @@ private fun OptionButton(
         color = tone?.container ?: CardSurface,
         border =
             BorderStroke(
-                if (tone != null) SelectedBorder else Dimens.strokeThin,
+                Dimens.strokeThin,
                 tone?.content ?: CardBorder,
             ),
     ) {
@@ -448,79 +417,54 @@ private fun OptionButton(
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NotebookCheckbox(state = state, tone = tone)
+            LetterMark(letter = letter, state = state, tone = tone)
             Text(
                 text = option.headword,
-                style =
-                    MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = PlayfairDisplay,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
+                style = MaterialTheme.typography.titleMedium,
                 color =
                     when (state) {
                         OptionState.DIMMED -> HintText
                         else -> tone?.content ?: MaterialTheme.colorScheme.onSurface
                     },
-                textDecoration =
-                    if (state == OptionState.WRONG) TextDecoration.LineThrough else null,
                 modifier = Modifier.weight(1f),
             )
         }
     }
 }
 
-/**
- * The square box of a study notebook: empty until the answer shows, then the right word gets a
- * pen tick and a wrong pick a cross, each popping in with a little bounce.
- */
+/** The option's letter in a ring; a tick or a cross takes its place once the answer shows. */
 @Composable
-private fun NotebookCheckbox(
+private fun LetterMark(
+    letter: Char,
     state: OptionState,
     tone: TagTone?,
 ) {
-    val marked = state == OptionState.CORRECT || state == OptionState.WRONG
-    val markScale by animateFloatAsState(
-        targetValue = if (marked) 1f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "checkbox-mark",
-    )
+    val ink = tone?.content ?: MaterialTheme.colorScheme.onSurface
     Box(
-        modifier =
-            Modifier
-                .size(CheckboxSize)
-                .background(
-                    if (tone != null) MaterialTheme.colorScheme.surface else Color.Transparent,
-                    CheckboxShape,
-                ).border(
-                    BorderStroke(
-                        CheckboxStroke,
-                        when {
-                            tone != null -> tone.content
-                            state == OptionState.DIMMED -> SubtleBorder
-                            else -> InkSoft.copy(alpha = CHECKBOX_INK_ALPHA)
-                        },
-                    ),
-                    CheckboxShape,
-                ),
+        modifier = Modifier.size(LetterSize).border(Dimens.strokeThin, ink, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (marked && tone != null) {
-            Icon(
-                painter =
-                    painterResource(
-                        if (state == OptionState.CORRECT) R.drawable.ic_check else R.drawable.ic_x,
-                    ),
-                contentDescription = null,
-                tint = tone.content,
-                modifier =
-                    Modifier
-                        .size(Dimens.iconSm)
-                        .graphicsLayer {
-                            scaleX = markScale
-                            scaleY = markScale
-                            rotationZ = CHECK_TILT_DEGREES
-                        },
-            )
+        when (state) {
+            OptionState.CORRECT, OptionState.WRONG ->
+                Icon(
+                    painter =
+                        painterResource(
+                            if (state == OptionState.CORRECT) {
+                                R.drawable.ic_check
+                            } else {
+                                R.drawable.ic_x
+                            },
+                        ),
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(Dimens.iconSm),
+                )
+            else ->
+                Text(
+                    text = letter.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ink,
+                )
         }
     }
 }
@@ -529,9 +473,7 @@ private fun NotebookCheckbox(
 private fun FeedbackCard(
     feedback: AnswerFeedback,
     word: VocabularyWord?,
-    isLast: Boolean,
     onSpeak: () -> Unit,
-    onContinue: () -> Unit,
 ) {
     val tone = if (feedback.isCorrect) MintTone else BlushTone
     Column(
@@ -539,6 +481,7 @@ private fun FeedbackCard(
             Modifier
                 .fillMaxWidth()
                 .background(tone.container, MaterialTheme.shapes.small)
+                .border(Dimens.strokeThin, tone.content, MaterialTheme.shapes.small)
                 .padding(Spacing.md)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -593,19 +536,6 @@ private fun FeedbackCard(
                 )
             }
         }
-        PrimaryButton(
-            text =
-                stringResource(
-                    if (isLast) {
-                        R.string.vocab_action_see_result
-                    } else {
-                        R.string.vocab_action_next_question
-                    },
-                ),
-            onClick = onContinue,
-            shape = PillShape,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
@@ -613,7 +543,7 @@ private fun FeedbackCard(
 private fun ResultContent(
     state: ReviewSessionUiState,
     result: ReviewResult,
-    actions: ReviewSessionActions,
+    speaker: WordSpeaker,
     windowWidth: WindowWidth,
 ) {
     val answered = result.remembered + result.needReview
@@ -627,59 +557,45 @@ private fun ResultContent(
             if (state.resultWaitingForNetwork) {
                 VocabOfflineNote(messageRes = R.string.vocab_msg_result_waiting)
             }
-            Image(
-                painter =
-                    painterResource(
-                        if (percent >=
-                            GOOD_SCORE_PERCENT
-                        ) {
-                            R.drawable.oy2_cheer
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+            ) {
+                MascotView(
+                    mascotResId =
+                        if (percent >= GOOD_SCORE_PERCENT) {
+                            R.drawable.oy2_success
                         } else {
                             R.drawable.oy2_determined
                         },
-                    ),
-                contentDescription = null,
-                modifier = Modifier.size(ResultMascotSize),
-            )
-            Text(
-                text = stringResource(R.string.vocab_title_review_result),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stringResource(R.string.vocab_label_score, result.remembered, answered),
-                style = AppTextStyles.PriceLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text =
-                    stringResource(
-                        R.string.vocab_label_result_counts,
-                        result.remembered,
-                        result.needReview,
-                    ),
-                style = AppTextStyles.Caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            if (result.wordIds.isNotEmpty()) {
-                PrimaryButton(
-                    text = stringResource(R.string.vocab_action_review_wrong_words),
-                    onClick = actions.onReviewWrongWords,
-                    shape = PillShape,
-                    enabled = !state.resultWaitingForNetwork,
-                    modifier = Modifier.fillMaxWidth(),
+                    size = Dimens.mascotMd,
+                )
+                Text(
+                    text = stringResource(R.string.vocab_title_review_finished, answered),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f),
                 )
             }
-            SecondaryButton(
-                text = stringResource(R.string.vocab_action_back_to_vocabulary),
-                onClick = actions.onBackToVocabulary,
-                shape = PillShape,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                StatTile(
+                    value = result.remembered.toString(),
+                    label = stringResource(R.string.vocab_label_remembered),
+                    tone = MintTone,
+                    modifier = Modifier.weight(1f),
+                )
+                StatTile(
+                    value = result.needReview.toString(),
+                    label = stringResource(R.string.vocab_label_need_review),
+                    tone = BlushTone,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
-    val wrong: @Composable () -> Unit = { WrongWords(words = state.wrongWords) }
+    val wrong: @Composable () -> Unit = {
+        WrongWords(words = state.wrongWords, onSpeak = { speaker.speak(it) })
+    }
     if (windowWidth == WindowWidth.EXPANDED) {
         Row(
             modifier =
@@ -699,7 +615,6 @@ private fun ResultContent(
                     .widthIn(max = ColumnMaxWidth)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
@@ -710,7 +625,10 @@ private fun ResultContent(
 }
 
 @Composable
-private fun WrongWords(words: List<VocabularyWord>) {
+private fun WrongWords(
+    words: List<VocabularyWord>,
+    onSpeak: (String) -> Unit,
+) {
     if (words.isEmpty()) return
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -718,30 +636,14 @@ private fun WrongWords(words: List<VocabularyWord>) {
             style = AppTextStyles.SectionTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        words.forEach { word ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_x),
-                    contentDescription = null,
-                    tint = BlushTone.content,
-                    modifier = Modifier.size(16.dp),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = word.headword,
-                        style = AppTextStyles.ListItemTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = word.meaningVi,
-                        style = AppTextStyles.Caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        words.forEachIndexed { index, word ->
+            if (index > 0) HorizontalDivider(color = SubtleBorder)
+            WordLine(
+                headword = word.headword,
+                phonetic = word.phonetic,
+                meaning = word.meaningVi,
+                onSpeak = { onSpeak(word.headword) },
+            )
         }
     }
 }

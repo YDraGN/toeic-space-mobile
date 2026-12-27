@@ -2,9 +2,11 @@ package com.toeicspace.android.feature.exam.presentation.result
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -15,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,23 +24,25 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.components.DetailScaffold
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicScene
-import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.HintText
+import com.toeicspace.android.core.ui.theme.HeroBrushes
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.TagTone
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.SunlitOnHero
 import com.toeicspace.android.feature.exam.domain.AttemptMode
 import com.toeicspace.android.feature.exam.domain.AttemptResult
 import com.toeicspace.android.feature.exam.domain.AttemptScore
@@ -54,10 +57,8 @@ import com.toeicspace.android.feature.exam.domain.counts
 import com.toeicspace.android.feature.exam.domain.formatClock
 import com.toeicspace.android.feature.exam.domain.percentOf
 import com.toeicspace.android.feature.exam.domain.scoreBandOf
+import com.toeicspace.android.feature.exam.presentation.components.ExamProgress
 import com.toeicspace.android.feature.exam.presentation.components.PartLabel
-import com.toeicspace.android.feature.exam.presentation.components.PixelBadge
-import com.toeicspace.android.feature.exam.presentation.components.PixelProgress
-import com.toeicspace.android.feature.exam.presentation.components.examHeadingStyle
 import com.toeicspace.android.feature.exam.presentation.detail.DetailSheet
 import com.toeicspace.android.feature.exam.presentation.detail.ErrorSnackbar
 import com.toeicspace.android.feature.exam.presentation.detail.OpenAttemptEffect
@@ -95,7 +96,7 @@ fun ExamResultRoute(
     )
 }
 
-/** Ocean page with the mascot: the calm exam paper ends in a small celebration. */
+/** The score on a loud card, then each part, then what to do next. */
 @Composable
 internal fun ExamResultScreen(
     state: ExamResultUiState,
@@ -103,7 +104,7 @@ internal fun ExamResultScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     DetailScaffold(
-        scene = ToeicScene.WINDMILL,
+        scene = ToeicScene.VILLAGE,
         title = stringResource(R.string.exam_title_result),
         onBackClick = actions.onBackClick,
         snackbarHostState = snackbarHostState,
@@ -130,59 +131,31 @@ private fun ResultBody(
 ) {
     val score = result.score
     val band = scoreBandOf(score)
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        MascotView(mascotResId = band.mascot(), size = Dimens.mascotMd)
-        Text(
-            text = result.title,
-            style = examHeadingStyle().copy(color = MaterialTheme.colorScheme.onBackground),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(band.commentRes()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+    ScoreCard(result = result, band = band)
 
-    DetailSheet(title = stringResource(R.string.exam_title_score), ruled = true) {
-        ScoreHeadline(score)
-        val counts = score.counts()
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Kpi(
-                stringResource(R.string.exam_kpi_correct),
-                counts.correct.toString(),
-                MintTone,
-                Modifier.weight(1f),
-            )
-            Kpi(
-                stringResource(R.string.exam_kpi_wrong),
-                counts.wrong.toString(),
-                BlushTone,
-                Modifier.weight(1f),
-            )
-            Kpi(
-                stringResource(R.string.exam_kpi_skipped),
-                counts.skipped.toString(),
-                PeachTone,
-                Modifier.weight(1f),
-            )
-        }
-        Text(
-            text =
-                stringResource(
-                    R.string.exam_label_duration,
-                    formatClock(result.durationSeconds.toLong()),
-                ),
-            style = AppTextStyles.Caption,
-            color = HintText,
+    val counts = score.counts()
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        val tile = Modifier.weight(1f).fillMaxHeight()
+        StatTile(
+            value = counts.correct.toString(),
+            label = stringResource(R.string.exam_kpi_correct),
+            tone = MintTone,
+            modifier = tile,
+        )
+        StatTile(
+            value = counts.wrong.toString(),
+            label = stringResource(R.string.exam_kpi_wrong),
+            tone = BlushTone,
+            modifier = tile,
+        )
+        StatTile(
+            value = counts.skipped.toString(),
+            label = stringResource(R.string.exam_kpi_skipped),
+            tone = PeachTone,
+            modifier = tile,
         )
     }
 
@@ -239,131 +212,84 @@ private fun ResultBody(
     }
 }
 
+/** Scaled score out of 990, or the share of right answers when only some parts were done. */
 @Composable
-private fun ScoreHeadline(score: AttemptScore) {
+private fun ScoreCard(
+    result: AttemptResult,
+    band: ScoreBand,
+) {
+    val score = result.score
     val total = score.totalScaled
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        if (total != null) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                PixelBadge(text = total.toString(), tone = SkyTone, large = true)
-                Text("/990", style = MaterialTheme.typography.titleMedium, color = HintText)
-            }
-            score.cefrOrFallback()?.let { cefr ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    PixelBadge(text = cefr.level, tone = LilacTone)
-                    Text(
-                        cefr.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = OceanicInk,
-                    )
-                }
-            }
-        } else {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                PixelBadge(
-                    text = "${percentOf(score.correct, score.questionCount)}%",
-                    tone = SkyTone,
-                    large = true,
+    HeroCard(brush = HeroBrushes.Coral) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = result.title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = total?.toString() ?: "${percentOf(score.correct, score.questionCount)}%",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = SunlitOnHero,
+                )
+                Text(
+                    text =
+                        if (total != null) {
+                            stringResource(R.string.exam_label_out_of_990)
+                        } else {
+                            stringResource(
+                                R.string.exam_label_correct_of,
+                                score.correct,
+                                score.questionCount,
+                            )
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text =
+                        stringResource(
+                            R.string.exam_label_duration,
+                            formatClock(result.durationSeconds.toLong()),
+                        ),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Text(
-                text =
-                    stringResource(
-                        R.string.exam_label_correct_of,
-                        score.correct,
-                        score.questionCount,
-                    ),
-                style = MaterialTheme.typography.titleSmall,
-                color = OceanicInk,
-            )
-            Text(
-                text = stringResource(R.string.exam_hint_not_scaled),
-                style = AppTextStyles.Caption,
-                color = HintText,
-                textAlign = TextAlign.Center,
-            )
+            MascotView(mascotResId = band.mascot(), size = Dimens.mascotMd)
         }
         if (score.listeningScaled != null || score.readingScaled != null) {
             Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                modifier = Modifier.fillMaxWidth(),
             ) {
+                val tile = Modifier.weight(1f).fillMaxHeight()
                 score.listeningScaled?.let {
-                    SectionScore(
-                        stringResource(R.string.exam_label_listening),
-                        it,
-                        score.listeningCorrect,
-                        score.listeningTotal,
-                        SkyTone,
-                        Modifier.weight(1f),
+                    StatTile(
+                        value = it.toString(),
+                        label = stringResource(R.string.exam_label_listening),
+                        tone = SkyTone,
+                        modifier = tile,
                     )
                 }
                 score.readingScaled?.let {
-                    SectionScore(
-                        stringResource(R.string.exam_label_reading),
-                        it,
-                        score.readingCorrect,
-                        score.readingTotal,
-                        BlushTone,
-                        Modifier.weight(1f),
+                    StatTile(
+                        value = it.toString(),
+                        label = stringResource(R.string.exam_label_reading),
+                        tone = LilacTone,
+                        modifier = tile,
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SectionScore(
-    label: String,
-    scaled: Int,
-    correct: Int,
-    total: Int,
-    tone: TagTone,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = tone.content)
-        PixelBadge(text = "$scaled/495", tone = tone)
+        val cefr = if (total != null) score.cefrOrFallback() else null
+        if (cefr != null) {
+            Text(
+                text = "${cefr.level} · ${cefr.title}",
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
         Text(
-            stringResource(R.string.exam_label_correct_of, correct, total),
-            style = AppTextStyles.Caption,
-            color = HintText,
-        )
-    }
-}
-
-@Composable
-private fun Kpi(
-    label: String,
-    value: String,
-    tone: TagTone,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        PixelBadge(text = value, tone = tone)
-        Text(
-            label,
-            style = AppTextStyles.Caption,
-            color = HintText,
-            modifier = Modifier.padding(top = Spacing.xs),
+            text =
+                stringResource(
+                    if (total != null) band.commentRes() else R.string.exam_hint_not_scaled,
+                ),
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -395,7 +321,7 @@ private fun PartRow(part: PartScore) {
                 color = OceanicInk,
             )
         }
-        PixelProgress(percent = percent, color = color)
+        ExamProgress(percent = percent, color = color)
     }
 }
 
@@ -456,10 +382,10 @@ private val previewMock =
         answers = emptyList(),
     )
 
-@Preview(name = "Result · mock · phone", widthDp = 390, heightDp = 1500)
+@ScreenPreviews
 @Composable
 private fun ResultMockPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamResultScreen(
             state = ExamResultUiState(isLoading = false, result = previewMock),
             actions = ExamResultActions(),
@@ -477,7 +403,7 @@ private fun ResultPracticePreview() {
             score = AttemptScore(20, 18, 9, 0, 0, 9, 20, null, null, null, null),
             byPart = listOf(PartScore(5, 20, 18, 9)),
         )
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamResultScreen(
             state = ExamResultUiState(isLoading = false, result = practice),
             actions = ExamResultActions(),
@@ -488,7 +414,7 @@ private fun ResultPracticePreview() {
 @Preview(name = "Result · error", widthDp = 390, heightDp = 700)
 @Composable
 private fun ResultErrorPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamResultScreen(
             state =
                 ExamResultUiState(

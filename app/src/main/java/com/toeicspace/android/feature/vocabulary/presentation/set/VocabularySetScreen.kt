@@ -1,6 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.presentation.set
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,19 +9,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -43,39 +40,37 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.currentWindowWidth
-import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.TagTones
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
+import com.toeicspace.android.feature.vocabulary.presentation.components.WordLine
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
 
 private val MinWordCardWidth = 300.dp
-private val StudyBarShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
 data class VocabularySetActions(
     val onBackClick: () -> Unit,
@@ -190,7 +185,7 @@ private fun WordList(
             } else {
                 GridCells.Fixed(1)
             },
-        contentPadding = PaddingValues(horizontal = horizontal, vertical = Spacing.sm),
+        contentPadding = PaddingValues(horizontal = horizontal, vertical = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         verticalArrangement = Arrangement.spacedBy(Spacing.smd),
         modifier = Modifier.fillMaxSize(),
@@ -206,7 +201,6 @@ private fun WordList(
         itemsIndexed(items = set.words, key = { _, word -> word.id }) { index, word ->
             WordRow(
                 word = word,
-                index = index,
                 onClick = { actions.onStudyClick(set.id, index) },
                 onSpeak = { speaker.speak(word.headword) },
                 isSaved = state.savedWordIds?.containsKey(word.id),
@@ -223,25 +217,35 @@ private fun SetSummary(
     onOpenSet: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        if (set.stageTitle.isNotBlank()) {
-            Text(
-                text = set.stageTitle.uppercase(),
-                style = AppTextStyles.KickerLabel,
-                color = HintText,
-            )
+        ToeicCard(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.vocab_title_words_in_set, set.words.size),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (set.stageTitle.isNotBlank()) {
+                        Text(
+                            text = set.stageTitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Image(
+                    painter = painterResource(R.drawable.oy2_reading),
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.mascotSm),
+                )
+            }
         }
-        Text(
-            text = stringResource(R.string.vocab_label_word_count, set.words.size),
-            style = AppTextStyles.Caption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         if (set.previousSetId != null || set.nextSetId != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 set.previousSetId?.let { id ->
                     SecondaryButton(
                         text = stringResource(R.string.vocab_action_previous_set),
                         onClick = { onOpenSet(id) },
-                        shape = PillShape,
                         leadingIcon = {
                             Icon(
                                 painterResource(R.drawable.ic_chevron_left),
@@ -254,7 +258,6 @@ private fun SetSummary(
                     SecondaryButton(
                         text = stringResource(R.string.vocab_action_next_set),
                         onClick = { onOpenSet(id) },
-                        shape = PillShape,
                         trailingIcon = {
                             Icon(
                                 painterResource(R.drawable.ic_chevron_right),
@@ -277,60 +280,33 @@ private fun PartOfSpeech.tone(): TagTone = TagTones[ordinal % TagTones.size]
 @Composable
 private fun WordRow(
     word: VocabularyWord,
-    index: Int,
     onClick: () -> Unit,
     onSpeak: () -> Unit,
     isSaved: Boolean?,
     isSaving: Boolean,
     onToggleSave: () -> Unit,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth(), onClick = onClick, itemSpacing = Spacing.xs) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Number, word and part of speech take all the room left of the audio button, so the
-            // button sits at the same place on every card.
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.vocab_label_word_index, index + 1),
-                    style = AppTextStyles.HelperText,
-                    color = HintText,
-                )
-                Text(
-                    text = word.headword,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+    ToeicCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.xs),
+        raised = false,
+        onClick = onClick,
+    ) {
+        WordLine(
+            headword = word.headword,
+            phonetic = word.phonetic,
+            meaning = word.meaningVi,
+            onSpeak = onSpeak,
+            modifier = Modifier.padding(vertical = Spacing.sm),
+            labels = {
                 ToneLabel(
                     text = stringResource(word.partOfSpeech.labelRes()),
                     tone = word.partOfSpeech.tone(),
                 )
-            }
-            ToeicIconButton(
-                onClick = onSpeak,
-                contentDescription = stringResource(R.string.vocab_cd_play_audio, word.headword),
-            ) {
-                Icon(painter = painterResource(R.drawable.ic_volume), contentDescription = null)
-            }
+            },
+        ) {
             if (isSaved != null) {
-                ToeicIconButton(
-                    onClick = onToggleSave,
-                    enabled = !isSaving,
-                    isSelected = isSaved,
-                    contentDescription =
-                        stringResource(
-                            if (isSaved) R.string.library_cd_unsave else R.string.library_cd_save,
-                            word.headword,
-                        ),
-                ) {
+                IconButton(onClick = onToggleSave, enabled = !isSaving) {
                     Icon(
                         painter =
                             painterResource(
@@ -340,53 +316,38 @@ private fun WordRow(
                                     R.drawable.ic_bookmark
                                 },
                             ),
-                        contentDescription = null,
+                        contentDescription =
+                            stringResource(
+                                if (isSaved) {
+                                    R.string.library_cd_unsave
+                                } else {
+                                    R.string.library_cd_save
+                                },
+                                word.headword,
+                            ),
+                        tint = AccentBlue,
                     )
                 }
             }
         }
-        word.phonetic?.let {
-            Text(text = it, style = AppTextStyles.Caption, color = HintText)
-        }
-        Text(
-            text = word.meaningVi,
-            style = AppTextStyles.ReadingBody,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 @Composable
 private fun StudyBar(onStudyClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = StudyBarShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(Dimens.strokeThin, CardBorder),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.smd),
-            contentAlignment = Alignment.Center,
-        ) {
-            PrimaryButton(
-                text = stringResource(R.string.vocab_action_study_flashcards),
-                onClick = onStudyClick,
-                shape = PillShape,
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_layers),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.VOCAB_STUDY_FLASHCARDS),
-            )
-        }
+    BottomActionBar {
+        PrimaryButton(
+            text = stringResource(R.string.vocab_action_study_flashcards),
+            onClick = onStudyClick,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_layers),
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.iconSm),
+                )
+            },
+            modifier = Modifier.weight(1f).testTag(TestTags.VOCAB_STUDY_FLASHCARDS),
+        )
     }
 }
 
@@ -441,10 +402,10 @@ private val PreviewActions =
 
 private val PreviewSpeaker = WordSpeaker { }
 
-@Preview(widthDp = 390, heightDp = 800)
+@ScreenPreviews
 @Composable
 private fun VocabularySetPhonePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularySetScreen(
             state =
                 VocabularySetUiState(
@@ -462,7 +423,7 @@ private fun VocabularySetPhonePreview() {
 @Preview(widthDp = 1280, heightDp = 800)
 @Composable
 private fun VocabularySetTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularySetScreen(
             state =
                 VocabularySetUiState(
@@ -480,7 +441,7 @@ private fun VocabularySetTabletPreview() {
 @Preview(widthDp = 390, heightDp = 700)
 @Composable
 private fun VocabularySetLoadingPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularySetScreen(
             state = VocabularySetUiState(),
             actions = PreviewActions,
@@ -493,7 +454,7 @@ private fun VocabularySetLoadingPreview() {
 @Preview(widthDp = 390, heightDp = 700)
 @Composable
 private fun VocabularySetNotFoundPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularySetScreen(
             state =
                 VocabularySetUiState(
@@ -510,7 +471,7 @@ private fun VocabularySetNotFoundPreview() {
 @Preview(widthDp = 900, heightDp = 700)
 @Composable
 private fun VocabularySetEmptyTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularySetScreen(
             state =
                 VocabularySetUiState(

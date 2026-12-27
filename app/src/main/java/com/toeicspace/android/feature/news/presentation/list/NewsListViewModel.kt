@@ -12,6 +12,7 @@ import com.toeicspace.android.feature.news.domain.NewsProgress
 import com.toeicspace.android.feature.news.domain.NewsRepository
 import com.toeicspace.android.feature.news.domain.NewsStage
 import com.toeicspace.android.feature.news.domain.NewsTopic
+import com.toeicspace.android.feature.news.domain.ReaderLook
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,6 +36,8 @@ data class NewsListUiState(
     val total: Int = 0,
     val doneCount: Int = 0,
     val isSignedIn: Boolean = false,
+    /** The list is printed on the same paper as the articles. */
+    val look: ReaderLook = ReaderLook(),
     /** The first page is loading and there is nothing to show yet. */
     val isLoading: Boolean = true,
     /** Pull to refresh: the current list stays on screen until the new one arrives. */
@@ -69,6 +72,7 @@ class NewsListViewModel
 
         init {
             viewModelScope.launch {
+                loadLook()
                 val session =
                     sessionRepository.session
                         .filterIsInstance<SessionState.Ready>()
@@ -79,6 +83,11 @@ class NewsListViewModel
                 if (session.isSignedIn) newsRepository.mergeGuestReadings()
                 loadFirstPage()
             }
+        }
+
+        private suspend fun loadLook() {
+            val look = newsRepository.localReaderMode()?.look ?: return
+            _uiState.update { it.copy(look = look) }
         }
 
         fun onSearchQueryChange(query: String) {
@@ -119,6 +128,7 @@ class NewsListViewModel
         fun onScreenResumed() {
             if (_uiState.value.articles.isEmpty()) return
             viewModelScope.launch {
+                loadLook()
                 val progress = newsRepository.knownProgress()
                 _uiState.update { it.copy(articles = it.articles.withProgress(progress)) }
             }

@@ -7,10 +7,15 @@ import com.toeicspace.android.feature.news.domain.LocalReaderMode
 import com.toeicspace.android.feature.news.domain.NewsProgress
 import com.toeicspace.android.feature.news.domain.NewsReaderSettings
 import com.toeicspace.android.feature.news.domain.NewsReadingMode
+import com.toeicspace.android.feature.news.domain.ReaderLook
+import com.toeicspace.android.feature.news.domain.ReaderStyle
 import com.toeicspace.android.feature.news.domain.WordLookup
 import com.toeicspace.android.feature.news.navigation.NewsArticleDestination
 import com.toeicspace.android.feature.news.presentation.article.NewsArticleViewModel
 import com.toeicspace.android.feature.news.presentation.article.READING_SYNC_EVERY_SECONDS
+import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
+import com.toeicspace.android.feature.vocabulary.domain.WordSaver
+import com.toeicspace.android.testing.FakeLibraryRepository
 import com.toeicspace.android.testing.FakeNewsRepository
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.MainDispatcherRule
@@ -37,6 +42,7 @@ class NewsArticleViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val repository = FakeNewsRepository()
+    private val library = FakeLibraryRepository()
 
     private fun TestScope.started(signedIn: Boolean = false): NewsArticleViewModel =
         NewsArticleViewModel(
@@ -48,6 +54,7 @@ class NewsArticleViewModelTest {
                     user = if (signedIn) TestUser else null,
                     isGuest = !signedIn,
                 ),
+            wordSaver = WordSaver(library),
             applicationScope = backgroundScope,
         ).also { runCurrent() }
 
@@ -325,4 +332,54 @@ class NewsArticleViewModelTest {
                 exampleVi = null,
             )
     }
+
+    @Test
+    fun `a new look is kept on this device and only size and background reach the server`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started(signedIn = true)
+            val modern = ReaderLook(style = ReaderStyle.MODERN)
+
+            viewModel.onLookChange(modern)
+            runCurrent()
+            assertEquals(modern, repository.localMode?.look)
+            assertTrue(repository.stateUpdates.isEmpty())
+
+            viewModel.onLookChange(modern.copy(isDark = true, fontSize = 20))
+            runCurrent()
+            val saved = repository.stateUpdates.last().second
+            assertEquals(true, saved?.dark)
+            assertEquals(20, saved?.fontSize)
+        }
+
+    @Test
+    fun `a known word is saved and taken back when saving fails`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started(signedIn = true)
+
+            viewModel.onToggleKnown("workers")
+            runCurrent()
+            assertEquals(setOf("workers"), repository.savedKnownWords.last())
+
+            repository.stateFailure = AppError.Network
+            viewModel.onToggleKnown("workers")
+            runCurrent()
+            assertEquals(setOf("workers"), viewModel.uiState.value.knownWords)
+        }
+
+    @Test
+    fun `saving a looked-up word marks it saved`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started(signedIn = true)
+            viewModel.onWordClick("workers", "Workers rest.")
+            runCurrent()
+
+            viewModel.onSaveWord()
+            runCurrent()
+
+            assertEquals(
+                WordSaveState.SAVED,
+                viewModel.uiState.value.lookup
+                    ?.save,
+            )
+        }
 }

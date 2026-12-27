@@ -47,6 +47,7 @@ object HeroInks {
     val Blue = Color(0xFF14357F)
     val Purple = Color(0xFF5B3FC4)
     val Coral = Color(0xFF8E2B3C)
+    val Green = Color(0xFF14533C)
     val Teal = Color(0xFF0B3F5C)
 }
 

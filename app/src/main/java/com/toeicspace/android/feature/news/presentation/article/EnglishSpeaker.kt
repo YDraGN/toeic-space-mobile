@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.news.presentation.article
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -24,6 +25,10 @@ internal class EnglishSpeaker(
     var isReady: Boolean by mutableStateOf(false)
         private set
 
+    /** True while [readAll] is reading; the last sentence or [stop] ends it. */
+    var isReadingAll: Boolean by mutableStateOf(false)
+        private set
+
     private var engine: TextToSpeech? = null
 
     init {
@@ -32,6 +37,16 @@ internal class EnglishSpeaker(
                 val tts = engine
                 if (status == TextToSpeech.SUCCESS && tts != null) {
                     val result = tts.setLanguage(Locale.US)
+                    tts.setOnUtteranceProgressListener(
+                        object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) = Unit
+
+                            override fun onDone(utteranceId: String?) = onEnded(utteranceId)
+
+                            @Deprecated("Kept for engines that still call it")
+                            override fun onError(utteranceId: String?) = onEnded(utteranceId)
+                        },
+                    )
                     isReady =
                         result != TextToSpeech.LANG_MISSING_DATA &&
                         result != TextToSpeech.LANG_NOT_SUPPORTED
@@ -39,8 +54,29 @@ internal class EnglishSpeaker(
             }
     }
 
+    private fun onEnded(utteranceId: String?) {
+        if (utteranceId == UTTERANCE_LAST) isReadingAll = false
+    }
+
+    /** Reads [sentences] one after another. */
+    fun readAll(sentences: List<String>) {
+        if (!isReady || sentences.isEmpty()) return
+        engine?.stop()
+        isReadingAll = true
+        sentences.forEachIndexed { index, sentence ->
+            val id = if (index == sentences.lastIndex) UTTERANCE_LAST else UTTERANCE_ID
+            engine?.speak(sentence, TextToSpeech.QUEUE_ADD, null, id)
+        }
+    }
+
+    fun stop() {
+        isReadingAll = false
+        engine?.stop()
+    }
+
     fun speak(text: String) {
         if (!isReady) return
+        isReadingAll = false
         engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
     }
 
@@ -53,6 +89,7 @@ internal class EnglishSpeaker(
 
     private companion object {
         const val UTTERANCE_ID = "news_word"
+        const val UTTERANCE_LAST = "news_last"
     }
 }
 
