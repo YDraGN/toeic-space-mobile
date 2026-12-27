@@ -70,7 +70,7 @@ internal fun ClassStatusTag(
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         color = tone.content,
-        maxLines = 1,
+        maxLines = 2,
         modifier =
             modifier
                 .clip(PillShape)
@@ -118,7 +118,7 @@ internal fun ClassCodeText(
         style = AppTextStyles.Caption,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
@@ -146,7 +146,7 @@ internal fun ClassInfoLine(
             text = text,
             style = AppTextStyles.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

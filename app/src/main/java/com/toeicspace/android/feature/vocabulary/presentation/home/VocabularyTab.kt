@@ -540,7 +540,7 @@ private fun SetCard(
                     text = set.title,
                     style = AppTextStyles.ListItemTitle,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(
@@ -564,7 +564,7 @@ private fun SetCard(
                         text = it,
                         style = AppTextStyles.HelperText,
                         color = HintText,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

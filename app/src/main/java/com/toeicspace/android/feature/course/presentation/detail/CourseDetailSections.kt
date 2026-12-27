@@ -111,7 +111,7 @@ internal fun DetailSection(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             trailing?.let {
-                Text(text = it, style = AppTextStyles.HelperText, color = HintText, maxLines = 1)
+                Text(text = it, style = AppTextStyles.HelperText, color = HintText, maxLines = 2)
             }
         }
         content()
@@ -279,13 +279,13 @@ private fun RowScope.StatItem(
             text = value,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = 2,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = HintText,
-            maxLines = 1,
+            maxLines = 2,
         )
     }
 }

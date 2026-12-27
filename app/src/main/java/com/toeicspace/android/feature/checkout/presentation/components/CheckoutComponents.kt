@@ -192,7 +192,7 @@ internal fun SummaryRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Text(text = value, style = AppTextStyles.ListItemTitle, color = valueColor, maxLines = 1)
+        Text(text = value, style = AppTextStyles.ListItemTitle, color = valueColor, maxLines = 2)
     }
 }
 

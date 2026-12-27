@@ -52,9 +52,6 @@ object HeroInks {
     val Teal = Color(0xFF0B3F5C)
 }
 
-/** The default hero card. */
-val HeroGradientBrush = HeroBrushes.Blue
-
 /**
  * Covers for courses without a thumbnail. Each course keeps one of these for good (picked from its
  * id), so a long catalog alternates colors instead of repeating one blue tile.

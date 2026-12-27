@@ -119,7 +119,7 @@ internal fun GrammarTopicRoute(
 }
 
 /**
- * A topic as three tabs: theory on notebook pages, the topic's words, and its exercise blocks.
+ * A topic as three tabs: the theory, the topic's words, and its exercise blocks.
  * On tablets the theory keeps an outline of its units beside the pages.
  */
 @Composable

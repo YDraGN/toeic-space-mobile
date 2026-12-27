@@ -61,11 +61,6 @@ val QuietFill: Color
     @Composable @ReadOnlyComposable
     get() = colors.tint
 
-/** Border and label of a field whose value passed its live check. */
-val ValidBorder: Color
-    @Composable @ReadOnlyComposable
-    get() = colors.mint.content
-
 val BrandDestructive: Color
     @Composable @ReadOnlyComposable
     get() = colors.error
@@ -117,18 +112,10 @@ val LevelAdvanced: Color
  * Fixed colors: artwork, gradients and the text on them look the same in both themes.
  */
 
-val SunlitGold = Color(0xFFE3C23B)
 val CoralBadge = Color(0xFFFF9092)
-val SeaTurquoise = Color(0xFF22B5E1)
 
 /** Count on the bell and other alerts, with white text. */
 val AlertBadge = Color(0xFFC5303F)
-
-/** Deep blue fill that carries white or gold content. */
-val DeepSeaFill = Color(0xFF0E5CAF)
-
-/** Deep navy: text on gold, and outlines around artwork. */
-val NightSea = Color(0xFF15307A)
 
 /** Text, lines and dots on hero gradients, and the label of primary buttons. */
 val OnHero = Color.White
@@ -144,9 +131,6 @@ val TaglineCream = Color(0xFFFFF1C2)
 
 /** The learner's mascot sits on this disc in the streak week. */
 val MascotDisc = Color(0xFFFFF4DC)
-
-/** White bands drawn over a gradient or a scene. */
-val WaveFoam = Color.White
 
 /** The three colors of the brand gradient. */
 val BrandBlue = Color(0xFF1467C2)

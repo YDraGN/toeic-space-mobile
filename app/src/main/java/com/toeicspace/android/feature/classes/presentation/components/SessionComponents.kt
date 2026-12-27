@@ -106,7 +106,7 @@ internal fun TonePill(
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         color = tone.content,
-        maxLines = 1,
+        maxLines = 2,
         modifier =
             modifier
                 .clip(PillShape)
@@ -621,7 +621,7 @@ private fun AttendanceRow(
                 text = session.titleText(),
                 style = AppTextStyles.ListItemTitle,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
