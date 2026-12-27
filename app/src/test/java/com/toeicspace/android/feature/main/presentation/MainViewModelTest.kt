@@ -2,8 +2,7 @@ package com.toeicspace.android.feature.main.presentation
 
 import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.core.model.UserRole
-import com.toeicspace.android.core.ui.components.BottomNavTab
-import com.toeicspace.android.feature.main.navigation.startTab
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.feature.profile.domain.UserProfile
 import com.toeicspace.android.testing.FakeProfileRepository
 import com.toeicspace.android.testing.FakeSessionRepository
@@ -17,6 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class MainViewModelTest {
     @get:Rule
@@ -137,9 +138,51 @@ class MainViewModelTest {
         }
 
     @Test
-    fun `guests start on explore and members on home`() {
-        assertEquals(BottomNavTab.EXPLORE, Viewer.Guest.startTab)
-        assertEquals(BottomNavTab.HOME, Viewer.Member(fullName = "A", email = "a@b.c").startTab)
+    fun `coming back later in the day changes the greeting and the scene`() {
+        var hour = 9
+        val viewModel =
+            MainViewModel(
+                FakeSessionRepository(user = TestUser),
+                FakeProfileRepository(initial = null),
+                clock = {
+                    LocalDate
+                        .of(2026, 12, 27)
+                        .atTime(hour, 0)
+                        .atZone(ZoneId.systemDefault())
+                        .toInstant()
+                        .toEpochMilli()
+                },
+            )
+        val morning = viewModel.uiState.value as MainUiState.Ready
+        assertEquals(TimeOfDay.MORNING, morning.timeOfDay)
+        assertEquals(ToeicScene.LIGHTHOUSE_MORNING, morning.homeScene)
+
+        hour = 20
+        viewModel.onResume()
+
+        val evening = viewModel.uiState.value as MainUiState.Ready
+        assertEquals(TimeOfDay.EVENING, evening.timeOfDay)
+        assertEquals(ToeicScene.LIGHTHOUSE_NIGHT, evening.homeScene)
+    }
+
+    @Test
+    fun `the lighthouse follows the hour of the day`() {
+        assertEquals(ToeicScene.LIGHTHOUSE_NIGHT, ToeicScene.lighthouseAt(4))
+        assertEquals(ToeicScene.LIGHTHOUSE_MORNING, ToeicScene.lighthouseAt(5))
+        assertEquals(ToeicScene.LIGHTHOUSE_NOON, ToeicScene.lighthouseAt(11))
+        assertEquals(ToeicScene.LIGHTHOUSE_DUSK, ToeicScene.lighthouseAt(16))
+        assertEquals(ToeicScene.LIGHTHOUSE_NIGHT, ToeicScene.lighthouseAt(18))
+    }
+
+    @Test
+    fun `a member is greeted by their given name`() {
+        fun givenName(fullName: String) = Viewer.Member(fullName, email = "lan@b.c").givenName
+
+        assertEquals("Minh Anh", givenName("Nguyễn Minh Anh"))
+        assertEquals("Bảo Ngân", givenName("Trần Thị Bảo  Ngân "))
+        assertEquals("Hà", givenName("Trần Hà"))
+        assertEquals("Hà", givenName("Hà"))
+        assertEquals("lan", givenName(" "))
     }
 
     @Test

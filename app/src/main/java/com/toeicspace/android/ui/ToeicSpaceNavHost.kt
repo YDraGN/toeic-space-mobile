@@ -16,6 +16,7 @@ import com.toeicspace.android.feature.auth.navigation.navigateToSignIn
 import com.toeicspace.android.feature.auth.navigation.navigateToSignUp
 import com.toeicspace.android.feature.checkout.navigation.checkoutScreen
 import com.toeicspace.android.feature.checkout.navigation.navigateToCheckout
+import com.toeicspace.android.feature.classes.navigation.classesTabEntry
 import com.toeicspace.android.feature.classes.navigation.myClassesScreens
 import com.toeicspace.android.feature.classes.navigation.navigateToAssignment
 import com.toeicspace.android.feature.classes.navigation.navigateToClassAssignments
@@ -29,7 +30,9 @@ import com.toeicspace.android.feature.classes.navigation.navigateToPost
 import com.toeicspace.android.feature.classes.navigation.navigateToPostEditor
 import com.toeicspace.android.feature.classes.navigation.navigateToStudyOverview
 import com.toeicspace.android.feature.course.navigation.courseDetailScreen
+import com.toeicspace.android.feature.course.navigation.courseListScreen
 import com.toeicspace.android.feature.course.navigation.navigateToCourseDetail
+import com.toeicspace.android.feature.course.navigation.navigateToCourseList
 import com.toeicspace.android.feature.course.navigation.navigateToRelatedCourse
 import com.toeicspace.android.feature.course.navigation.returnToCourseAfterSignIn
 import com.toeicspace.android.feature.dictation.navigation.dictationScreens
@@ -103,7 +106,7 @@ private fun NavController.openNotificationTarget(target: NotificationTarget) =
 
 /**
  * Root navigation graph: Splash → Onboarding → Auth / Main shell (tabs) → Account info, Change
- * password, Course detail, Checkout, My courses, Lesson, My classes, Vocabulary set, flashcards,
+ * password, Course list, Course detail, Checkout, My courses, Lesson, My classes, Vocabulary set, flashcards,
  * review session, the dictation game, practice exams (test, practice set, exam paper, result)
  * and the grammar roadmap (roadmap, topic, quiz, mistake book).
  */
@@ -180,6 +183,12 @@ fun ToeicSpaceNavHost(
             onNavigateToVideo = { navController.navigateToVideoCatalog() },
             onNavigateToLibrary = { navController.navigateToLibrary() },
             onNavigateToNotifications = { navController.navigateToNotifications() },
+            onNavigateToCourseList = { navController.navigateToCourseList() },
+            classes = navController.classesTabEntry(),
+        )
+        courseListScreen(
+            onBack = { navController.popBackStack() },
+            onCourseClick = { navController.navigateToCourseDetail(it) },
         )
         notificationsScreen(
             onBack = { navController.popBackStack() },
