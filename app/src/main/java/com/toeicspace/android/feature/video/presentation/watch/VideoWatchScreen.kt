@@ -39,7 +39,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -48,12 +47,13 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
-import com.toeicspace.android.core.ui.components.AppTopBar
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AccentBlue
@@ -172,26 +172,11 @@ internal fun VideoWatchScreen(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
-            AppTopBar(
-                leadingContent = {
-                    ToeicIconButton(
-                        onClick = actions.onBackClick,
-                        contentDescription = stringResource(R.string.common_action_back),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_left),
-                            contentDescription = null,
-                        )
-                    }
-                    Text(
-                        text = state.title.ifBlank { stringResource(R.string.video_title_catalog) },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = Spacing.smd),
-                    )
-                },
+            SceneAppBar(
+                title = state.title.ifBlank { stringResource(R.string.video_title_catalog) },
+                onBackClick = actions.onBackClick,
+                scene = ToeicScene.LIGHTHOUSE_MORNING,
+                compact = true,
             )
         },
     ) { innerPadding ->

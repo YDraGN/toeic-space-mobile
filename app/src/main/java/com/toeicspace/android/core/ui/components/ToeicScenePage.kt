@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -52,11 +53,12 @@ import com.toeicspace.android.core.ui.theme.SheetShape
 import com.toeicspace.android.core.ui.theme.Spacing
 
 /** Where the sheet starts, status bar included. The header grows past it at large font sizes. */
-private val HeaderMinHeight = 196.dp
-private val SheetRadius = 26.dp
+internal val HeaderMinHeight = 196.dp
+internal val SheetRadius = 26.dp
 
 /** Height of the scene as painted, before the sheet covers its foot. */
 private val SceneOverlap = 40.dp
+private val ShortWindowHeight = 480.dp
 private val TitlePillPadding = 12.dp
 private val ShadeHeight = 64.dp
 
@@ -72,7 +74,7 @@ fun ToeicScenePage(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val isTyping = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val minHeight = if (isSceneFolded()) 0.dp else HeaderMinHeight
     Column(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             SceneImage(scene = scene, modifier = Modifier.matchParentSize())
@@ -81,7 +83,7 @@ fun ToeicScenePage(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = if (isTyping) 0.dp else HeaderMinHeight)
+                        .heightIn(min = minHeight)
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(
                                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
@@ -97,7 +99,7 @@ fun ToeicScenePage(
 
 /** The dark theme has white status bar icons, which a bright sky would swallow. */
 @Composable
-private fun StatusBarShade() {
+internal fun StatusBarShade() {
     val colors = LocalToeicColors.current
     if (!colors.isDark) return
     Box(
@@ -111,7 +113,7 @@ private fun StatusBarShade() {
 
 /** Fills the header and reaches below it, under the rounded corners of the sheet. */
 @Composable
-private fun SceneImage(
+internal fun SceneImage(
     scene: ToeicScene,
     modifier: Modifier,
 ) {
@@ -151,15 +153,32 @@ private fun DrawScope.drawSheetEdge(
     stroke: Float,
     radius: Float,
 ) {
-    val inset = stroke / 2
-    val path =
-        Path().apply {
-            moveTo(inset, radius)
-            quadraticTo(inset, inset, radius, inset)
-            lineTo(size.width - radius, inset)
-            quadraticTo(size.width - inset, inset, size.width - inset, radius)
-        }
-    drawPath(path, color, style = Stroke(stroke))
+    drawPath(sheetEdge(size.width, stroke / 2, radius), color, style = Stroke(stroke))
+}
+
+/** The top line of the sheet, corner to corner, with its straight part at [y]. */
+internal fun sheetEdge(
+    width: Float,
+    y: Float,
+    radius: Float,
+): Path =
+    Path().apply {
+        moveTo(0f, y + radius)
+        quadraticTo(0f, y, radius, y)
+        lineTo(width - radius, y)
+        quadraticTo(width, y, width, y + radius)
+    }
+
+/** True while a painted header would take room the page needs: typing, or a phone on its side. */
+@Composable
+internal fun isSceneFolded(): Boolean =
+    WindowInsets.ime.getBottom(LocalDensity.current) > 0 || isShortWindow()
+
+/** A window too low for tall headers, such as a phone held sideways. */
+@Composable
+fun isShortWindow(): Boolean {
+    val height = LocalWindowInfo.current.containerSize.height
+    return with(LocalDensity.current) { height.toDp() } in 1.dp..ShortWindowHeight
 }
 
 /** Header row of a page opened from a tab: back key, title on the scene, then [actions]. */
@@ -168,6 +187,7 @@ fun SceneTopBar(
     title: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -184,8 +204,23 @@ fun SceneTopBar(
                 contentDescription = null,
             )
         }
-        HaloText(text = title, modifier = Modifier.weight(1f).semantics { heading() })
+        SceneBarTitle(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
         actions()
+    }
+}
+
+/** Page title of a header row, with a small line below it. */
+@Composable
+fun SceneBarTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+) {
+    Column(modifier = modifier) {
+        HaloText(text = title, maxLines = 2, modifier = Modifier.semantics { heading() })
+        if (subtitle != null) {
+            HaloText(text = subtitle, style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

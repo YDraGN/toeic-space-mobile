@@ -181,6 +181,7 @@ internal fun GrammarQuizScreen(
                             TimerPill(seconds)
                         }
                     },
+                    compact = true,
                 )
             },
             bottomBar = {

@@ -37,14 +37,14 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
-import com.toeicspace.android.core.ui.components.AppTopBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
-import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -150,18 +150,10 @@ fun ExamHomeRoute(
         modifier = Modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
-            AppTopBar(
-                leadingContent = {
-                    ToeicIconButton(
-                        onClick = onBackClick,
-                        contentDescription = stringResource(R.string.common_action_back),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_chevron_left),
-                            contentDescription = null,
-                        )
-                    }
-                },
+            SceneAppBar(
+                title = stringResource(R.string.exam_title_home),
+                onBackClick = onBackClick,
+                scene = ToeicScene.WINDMILL,
             )
         },
     ) { padding ->

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -17,14 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.components.AppTopBar
-import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.SceneAppBar
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.pageBackground
-import com.toeicspace.android.core.ui.theme.Spacing
 
 /** Back button and title over the ocean; [content] scrolls itself. */
 @Composable
@@ -39,24 +36,10 @@ internal fun VideoScaffold(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
-            AppTopBar(
-                leadingContent = {
-                    ToeicIconButton(
-                        onClick = onBackClick,
-                        contentDescription = stringResource(R.string.common_action_back),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_left),
-                            contentDescription = null,
-                        )
-                    }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f).padding(start = Spacing.smd),
-                    )
-                },
+            SceneAppBar(
+                title = title,
+                onBackClick = onBackClick,
+                scene = ToeicScene.LIGHTHOUSE_MORNING,
             )
         },
         snackbarHost = { snackbarHostState?.let { ToeicSnackbarHost(hostState = it) } },

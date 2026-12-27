@@ -49,13 +49,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
-import com.toeicspace.android.core.ui.components.AppTopBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.SecondaryButton
-import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
@@ -128,24 +128,10 @@ internal fun VideoCatalogScreen(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
-            AppTopBar(
-                leadingContent = {
-                    ToeicIconButton(
-                        onClick = actions.onBackClick,
-                        contentDescription = stringResource(R.string.common_action_back),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_left),
-                            contentDescription = null,
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.video_title_catalog),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f).padding(start = Spacing.smd),
-                    )
-                },
+            SceneAppBar(
+                title = stringResource(R.string.video_title_catalog),
+                onBackClick = actions.onBackClick,
+                scene = ToeicScene.LIGHTHOUSE_MORNING,
             )
         },
     ) { innerPadding ->

@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.LocalToeicColors
@@ -28,6 +29,7 @@ fun HaloText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = AppTextStyles.PageTitle,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     val colors = LocalToeicColors.current
     val stroke =
@@ -38,10 +40,24 @@ fun HaloText(
         Text(
             text = text,
             style = halo,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.offset(y = HaloDrop).clearAndSetSemantics {},
         )
-        Text(text = text, style = halo, modifier = Modifier.clearAndSetSemantics {})
-        Text(text = text, style = style, color = colors.ink)
+        Text(
+            text = text,
+            style = halo,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        Text(
+            text = text,
+            style = style,
+            color = colors.ink,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

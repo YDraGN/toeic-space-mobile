@@ -84,6 +84,7 @@ import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.ToneLabel
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -180,13 +181,7 @@ internal fun FlashcardScreen(
     modifier: Modifier = Modifier,
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.img_splash_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+    Box(modifier = modifier.fillMaxSize().pageBackground()) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -198,6 +193,7 @@ internal fun FlashcardScreen(
                             )
                         },
                     onBackClick = actions.onBackClick,
+                    compact = true,
                 )
             },
         ) { innerPadding ->

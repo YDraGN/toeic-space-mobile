@@ -830,7 +830,7 @@
 
     <!-- Practice exam (EXAM) -->
     <string name="exam_label_tagline">Thi thử như thật</string>
-    <string name="exam_title_home">Luyện đề TOEIC</string>
+    <string name="exam_title_home">Phòng thi thử</string>
     <string name="exam_body_home">Làm đề thi thử 200 câu có giờ, hoặc luyện riêng từng part Nghe và Đọc. Bài làm được lưu khi bạn chọn đáp án.</string>
     <string name="exam_segment_exam">Thi thử</string>
     <string name="exam_segment_listening">Luyện Nghe</string>

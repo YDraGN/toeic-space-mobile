@@ -164,7 +164,8 @@ internal fun WordImportScreen(
             VocabularyTopBar(
                 title = stringResource(R.string.word_import_title),
                 onBackClick = onBack,
-            )
+                    compact = true,
+                )
         },
         bottomBar = { ImportBar(state = state, actions = actions) },
     ) { innerPadding ->

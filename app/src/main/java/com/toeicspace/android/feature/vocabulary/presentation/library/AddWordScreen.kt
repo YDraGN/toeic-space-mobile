@@ -105,7 +105,8 @@ internal fun AddWordScreen(
             VocabularyTopBar(
                 title = stringResource(R.string.library_action_add_word),
                 onBackClick = actions.onBackClick,
-            )
+                    compact = true,
+                )
         },
     ) { innerPadding ->
         Box(
