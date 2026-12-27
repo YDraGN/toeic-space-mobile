@@ -75,12 +75,14 @@ import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SunlitOnHero
+import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.ClassSession
 import com.toeicspace.android.feature.classes.domain.MeetState
 import com.toeicspace.android.feature.classes.domain.MeetStatus
 import com.toeicspace.android.feature.classes.domain.SessionMode
 import com.toeicspace.android.feature.classes.domain.StudentClass
+import com.toeicspace.android.feature.classes.domain.StudentClassStatus
 import com.toeicspace.android.feature.classes.presentation.components.AttendanceCard
 import com.toeicspace.android.feature.classes.presentation.components.ClassEntryTile
 import com.toeicspace.android.feature.classes.presentation.components.ClassStatusNote
@@ -98,6 +100,7 @@ import com.toeicspace.android.feature.classes.presentation.components.ScheduleCo
 import com.toeicspace.android.feature.classes.presentation.components.SessionCard
 import com.toeicspace.android.feature.classes.presentation.components.SessionCardActions
 import com.toeicspace.android.feature.classes.presentation.components.SessionCardState
+import com.toeicspace.android.feature.classes.presentation.components.TonePill
 import com.toeicspace.android.feature.classes.presentation.components.classDateText
 import com.toeicspace.android.feature.classes.presentation.components.classMessageRes
 import com.toeicspace.android.feature.classes.presentation.components.mascotRes
@@ -220,8 +223,11 @@ private fun MyClassDetailScaffold(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
+            // The paused page has no card with the name on it.
+            val pausedName =
+                state.studentClass?.takeIf { it.status == StudentClassStatus.PAUSED }?.name
             ClassesTopBar(
-                title = stringResource(R.string.my_classes_title_detail),
+                title = pausedName ?: stringResource(R.string.my_classes_title_detail),
                 onBackClick = actions.onBackClick,
             )
         },
@@ -291,17 +297,119 @@ private fun SinglePaneContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         staleBanner(state = state, onRetry = actions.onRetry)
-        item(key = "hero") {
-            ClassHero(studentClass = studentClass, state = state, onJoin = actions.onJoinMeet)
-        }
-        statusNoteItem(studentClass)
         instantMeetingItem(state = state, actions = actions)
-        entryItems(actions = actions)
+        if (studentClass.status == StudentClassStatus.PAUSED) {
+            pausedItems(actions = actions)
+        } else {
+            item(key = "hero") {
+                ClassHero(studentClass = studentClass, state = state, onJoin = actions.onJoinMeet)
+            }
+            statusNoteItem(studentClass)
+            entryItems(actions = actions)
+        }
         sessionItems(state = state, actions = actions)
         attendanceItem(state = state)
         item(key = "facts") { FactsSection(studentClass = studentClass) }
         item(key = "description") { DescriptionCard(description = studentClass.description) }
     }
+}
+
+/** A paused class: what is still open to read, then the work that waits for the class to go on. */
+private fun LazyListScope.pausedItems(actions: MyClassDetailActions) {
+    item(key = "paused") {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MascotView(mascotResId = R.drawable.oy2_tired, size = Dimens.mascotMd)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                TonePill(text = stringResource(R.string.my_classes_status_paused), tone = PeachTone)
+                Text(
+                    text = stringResource(R.string.my_classes_title_paused),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = stringResource(R.string.my_classes_body_paused),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    item(key = "paused-open") {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+            ToeicSectionHeader(
+                title = stringResource(R.string.my_classes_section_still_open),
+                iconRes = R.drawable.ic_notepad,
+            )
+            ToeicListSection {
+                EntryListRow(
+                    iconRes = R.drawable.ic_notepad,
+                    title = stringResource(R.string.material_title_list),
+                    body = stringResource(R.string.material_label_entry),
+                    tone = SkyTone,
+                    onClick = actions.onMaterialsClick,
+                )
+                ToeicListDivider()
+                EntryListRow(
+                    iconRes = R.drawable.ic_message,
+                    title = stringResource(R.string.post_title_feed),
+                    body = stringResource(R.string.post_label_entry),
+                    tone = LilacTone,
+                    onClick = actions.onPostsClick,
+                )
+                ToeicListDivider()
+                EntryListRow(
+                    iconRes = R.drawable.ic_check,
+                    title = stringResource(R.string.result_title),
+                    body = stringResource(R.string.result_label_entry),
+                    tone = MintTone,
+                    onClick = actions.onResultsClick,
+                )
+            }
+        }
+    }
+    item(key = "paused-locked") {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+            ToeicSectionHeader(
+                title = stringResource(R.string.my_classes_section_locked),
+                iconRes = R.drawable.ic_lock,
+                tone = PeachTone,
+            )
+            // Still opens: what was handed in and its marks can be read.
+            ToeicListSection {
+                EntryListRow(
+                    iconRes = R.drawable.ic_file_text,
+                    title = stringResource(R.string.assignment_title_list),
+                    body = stringResource(R.string.my_classes_body_assignments_paused),
+                    tone = PeachTone,
+                    onClick = actions.onAssignmentsClick,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryListRow(
+    @DrawableRes iconRes: Int,
+    title: String,
+    body: String,
+    tone: TagTone,
+    onClick: () -> Unit,
+) {
+    ToeicListRow(
+        iconRes = iconRes,
+        iconBackground = tone.container,
+        iconTint = tone.content,
+        label = title,
+        supportingText = body,
+        onClick = onClick,
+    )
 }
 
 /** Tablets in landscape: the class and its sessions on the left, facts and attendance on the right. */
@@ -487,6 +595,7 @@ private fun LazyListScope.sessionList(
     val past = state.pastSessions
     val nextId = state.nextSession?.id
     val attendance = state.attendanceBySession
+    val conflictIds = state.classConflicts.map { it.sessionId }.toSet()
     val cardState = { session: ClassSession ->
         SessionCardState(
             session = session,
@@ -494,6 +603,7 @@ private fun LazyListScope.sessionList(
             attendance = attendance[session.id],
             isNext = session.id == nextId,
             isSelected = session.id == state.selectedSessionId,
+            hasConflict = session.id in conflictIds,
             meet = state.meet?.takeIf { it.sessionId == session.id },
         )
     }

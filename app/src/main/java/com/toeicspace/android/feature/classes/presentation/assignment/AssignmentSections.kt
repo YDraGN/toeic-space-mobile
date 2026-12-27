@@ -3,14 +3,13 @@ package com.toeicspace.android.feature.classes.presentation.assignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -19,18 +18,20 @@ import com.toeicspace.android.core.ui.components.DashedCard
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicListDivider
+import com.toeicspace.android.core.ui.components.ToeicListRow
+import com.toeicspace.android.core.ui.components.ToeicListSection
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
-import com.toeicspace.android.feature.classes.domain.AssignmentFeedback
 import com.toeicspace.android.feature.classes.domain.ClassAssignment
 import com.toeicspace.android.feature.classes.domain.Submission
-import com.toeicspace.android.feature.classes.domain.SubmissionGrade
 import com.toeicspace.android.feature.classes.domain.SubmissionHistory
 import com.toeicspace.android.feature.classes.domain.SubmissionStatus
 import com.toeicspace.android.feature.classes.presentation.components.FileRow
@@ -38,6 +39,7 @@ import com.toeicspace.android.feature.classes.presentation.components.OpenableFi
 import com.toeicspace.android.feature.classes.presentation.components.RowSpinner
 import com.toeicspace.android.feature.classes.presentation.components.TonePill
 import com.toeicspace.android.feature.classes.presentation.components.UploadRow
+import java.time.Instant
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -144,14 +146,18 @@ internal fun PendingFilesCard(
     }
 }
 
+/** Every version handed in, newest first. One with a single file opens it from its row. */
 @Composable
-internal fun SubmissionsCard(
+internal fun SubmissionsSection(
     history: SubmissionHistory,
     state: AssignmentDetailUiState,
     actions: AssignmentDetailActions,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        SectionTitle(stringResource(R.string.assignment_section_submissions))
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+        ToeicSectionHeader(
+            title = stringResource(R.string.assignment_section_submissions),
+            iconRes = R.drawable.ic_file_text,
+        )
         if (history.versions.isEmpty()) {
             MutedText(
                 stringResource(
@@ -162,66 +168,54 @@ internal fun SubmissionsCard(
                     },
                 ),
             )
+            return@Column
         }
-        history.versions.forEach { version ->
-            SubmissionItem(
-                version = version,
-                isOfficial = version.id == history.officialSubmissionId,
-                maxScore = history.maxScore,
-                state = state,
-                onOpen = actions.onFileOpen,
-            )
+        ToeicListSection {
+            history.versions.sortedByDescending { it.version }.forEachIndexed { index, version ->
+                if (index > 0) ToeicListDivider()
+                SubmissionRow(
+                    version = version,
+                    isOfficial = version.id == history.officialSubmissionId,
+                    openingFileId = state.openingFileId,
+                    onOpen = actions.onFileOpen,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SubmissionItem(
+private fun SubmissionRow(
     version: Submission,
     isOfficial: Boolean,
-    maxScore: Double,
-    state: AssignmentDetailUiState,
+    openingFileId: String?,
     onOpen: (fileId: String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.assignment_label_version, version.version),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (version.isLate) {
-                TonePill(stringResource(R.string.assignment_state_late), PeachTone)
+    val onlyFile = version.files.singleOrNull()
+    val tone = if (isOfficial) MintTone else SkyTone
+    ToeicListRow(
+        iconRes = R.drawable.ic_file_text,
+        iconBackground = tone.container,
+        iconTint = tone.content,
+        label = stringResource(R.string.assignment_label_version, version.version),
+        supportingText =
+            listOfNotNull(version.submittedAt.momentText(), onlyFile?.name).joinToString(" · "),
+        onClick = onlyFile?.let { { if (openingFileId == null) onOpen(it.id) } },
+        trailing = {
+            if (onlyFile != null && onlyFile.id == openingFileId) {
+                RowSpinner()
+            } else if (version.isLate) {
+                TonePill(stringResource(R.string.assignment_state_late), BlushTone)
+            } else {
+                TonePill(stringResource(R.string.assignment_state_on_time), MintTone)
             }
-            if (isOfficial) {
-                TonePill(stringResource(R.string.assignment_label_official), MintTone)
-            }
-        }
-        MutedText(version.submittedAt.momentText())
-        version.files.forEach { OpenableFileRow(it, state.openingFileId, onOpen = onOpen) }
-        version.grade?.let { GradeText(grade = it, maxScore = maxScore) }
-    }
-}
-
-@Composable
-private fun GradeText(
-    grade: SubmissionGrade,
-    maxScore: Double,
-) {
-    Text(
-        text =
-            stringResource(
-                R.string.assignment_value_score,
-                grade.score.scoreText(),
-                maxScore.scoreText(),
-            ),
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.primary,
+        },
     )
-    grade.feedback?.let { BodyText(it) }
+    if (version.files.size > 1) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.md)) {
+            version.files.forEach { OpenableFileRow(it, openingFileId, onOpen = onOpen) }
+        }
+    }
 }
 
 @Composable
@@ -251,15 +245,25 @@ internal fun AttemptsCard(
     }
 }
 
+/** The teacher's words, and when they were written if that is known. */
 @Composable
-internal fun FeedbackCard(feedback: AssignmentFeedback?) {
-    ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        SectionTitle(stringResource(R.string.assignment_section_feedback))
-        if (feedback == null) {
-            MutedText(stringResource(R.string.assignment_body_no_feedback))
-        } else {
-            BodyText(feedback.text)
-            feedback.updatedAt?.let { MutedText(it.momentText()) }
+internal fun FeedbackSection(
+    text: String?,
+    updatedAt: Instant? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+        ToeicSectionHeader(
+            title = stringResource(R.string.assignment_section_feedback),
+            iconRes = R.drawable.ic_message,
+            tone = LilacTone,
+        )
+        ToeicCard(modifier = Modifier.fillMaxWidth()) {
+            if (text == null) {
+                MutedText(stringResource(R.string.assignment_body_no_feedback))
+            } else {
+                BodyText(text)
+                updatedAt?.let { MutedText(it.momentText()) }
+            }
         }
     }
 }

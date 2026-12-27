@@ -2,6 +2,9 @@ package com.toeicspace.android.feature.classes.presentation.assignment
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -34,6 +37,7 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -154,7 +158,7 @@ private fun AssignmentList(
             }
             if (state.assignments.orEmpty().isNotEmpty()) {
                 item(key = "filters") {
-                    FilterRow(selected = state.filter, onSelect = actions.onFilterSelect)
+                    FilterRow(state = state, onSelect = actions.onFilterSelect)
                 }
             }
             if (state.visible.isEmpty()) {
@@ -171,12 +175,16 @@ private fun AssignmentList(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterRow(
-    selected: AssignmentFilter,
+    state: ClassAssignmentsUiState,
     onSelect: (AssignmentFilter) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
         AssignmentFilter.entries.forEach { filter ->
             ToeicFilterChip(
                 text =
@@ -186,8 +194,9 @@ private fun FilterRow(
                             AssignmentFilter.TODO -> R.string.assignment_filter_todo
                             AssignmentFilter.DONE -> R.string.assignment_filter_done
                         },
+                        state.countOf(filter),
                     ),
-                selected = filter == selected,
+                selected = filter == state.filter,
                 onClick = { onSelect(filter) },
             )
         }
@@ -236,33 +245,39 @@ internal fun AssignmentCard(
         onClick = onClick,
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = assignment.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            IconTile(iconRes = assignment.kind.iconRes, tone = assignment.kind.tone)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = assignment.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                className?.let {
+                    Text(text = it, style = AppTextStyles.Caption, color = colors.onSurfaceVariant)
+                }
+                Text(
+                    text = assignment.formatText(),
+                    style = AppTextStyles.Caption,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(
+                    text = assignment.deadlineText(),
+                    style = AppTextStyles.Caption,
+                    color =
+                        if (cardState == AssignmentState.OVERDUE) {
+                            colors.error
+                        } else {
+                            colors.onSurfaceVariant
+                        },
+                )
+            }
             TonePill(text = stringResource(cardState.labelRes), tone = cardState.tone)
         }
-        className?.let {
-            Text(text = it, style = AppTextStyles.Caption, color = colors.onSurfaceVariant)
-        }
-        Text(
-            text = assignment.formatText(),
-            style = AppTextStyles.Caption,
-            color = colors.onSurfaceVariant,
-        )
-        Text(
-            text = assignment.deadlineText(),
-            style = AppTextStyles.Caption,
-            color =
-                if (cardState == AssignmentState.OVERDUE) colors.error else colors.onSurfaceVariant,
-        )
     }
 }
 

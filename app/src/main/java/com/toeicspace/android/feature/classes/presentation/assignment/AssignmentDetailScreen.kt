@@ -52,6 +52,7 @@ import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -172,7 +173,9 @@ internal fun AssignmentDetailScreen(
             snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 ClassesTopBar(
-                    title = stringResource(R.string.assignment_title_detail),
+                    title =
+                        state.assignment?.title
+                            ?: stringResource(R.string.assignment_title_detail),
                     onBackClick = actions.onBackClick,
                 )
             },
@@ -259,16 +262,33 @@ private fun AssignmentContent(
                 OfflineBanner(error = it.staleBannerError, onRetry = actions.onRetry)
             }
             if (state.isClassPaused) ClassStatusNote(status = StudentClassStatus.PAUSED)
-            SummaryCard(assignment = assignment, state = state)
-            InstructionsCard(assignment = assignment, state = state, actions = actions)
-            if (assignment.kind == AssignmentKind.FILE) {
-                state.history?.let { history ->
+            val history = state.history?.takeIf { assignment.kind == AssignmentKind.FILE }
+            val grade = history?.officialGrade
+            if (grade != null) {
+                // Marked: the result comes first, what was asked is only for reference.
+                ResultHero(grade = grade, history = history)
+                if (history.pendingFiles.isNotEmpty() || state.upload != null) {
                     PendingFilesCard(history = history, state = state, actions = actions)
-                    SubmissionsCard(history = history, state = state, actions = actions)
                 }
+                SubmissionsSection(history = history, state = state, actions = actions)
+                FeedbackSection(text = grade.feedback)
+                InstructionsCard(assignment = assignment, state = state, actions = actions)
+                DatesCard(assignment = assignment, showsDeadline = true)
             } else {
+                SummaryCard(assignment = assignment, state = state)
+                DatesCard(assignment = assignment, showsDeadline = false)
+                InstructionsCard(assignment = assignment, state = state, actions = actions)
+            }
+            if (history != null && grade == null) {
+                PendingFilesCard(history = history, state = state, actions = actions)
+                SubmissionsSection(history = history, state = state, actions = actions)
+            }
+            if (assignment.kind != AssignmentKind.FILE) {
                 state.attempts?.let { AttemptsCard(attempts = it, state = state) }
-                FeedbackCard(feedback = state.feedback)
+                FeedbackSection(
+                    text = state.feedback?.text,
+                    updatedAt = state.feedback?.updatedAt,
+                )
             }
             if (state.history == null && state.attempts == null && state.workError == null) {
                 LoadingState(fullScreen = false)
@@ -302,15 +322,68 @@ private fun SummaryCard(
         HeroFact(iconRes = R.drawable.ic_clock, text = assignment.deadlineText())
         HeroFact(iconRes = R.drawable.ic_refresh, text = turns)
     }
+}
+
+@Composable
+private fun DatesCard(
+    assignment: ClassAssignment,
+    showsDeadline: Boolean,
+) {
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
         Fact(
             label = stringResource(R.string.assignment_label_open_from),
             value = assignment.availableFrom.momentText(),
         )
+        if (showsDeadline && assignment.dueAt != null) {
+            Fact(
+                label = stringResource(R.string.assignment_label_due),
+                value = assignment.dueAt.momentText(),
+            )
+        }
         assignment.closeAt?.let {
             Fact(
                 label = stringResource(R.string.assignment_label_close),
                 value = it.momentText(),
+            )
+        }
+    }
+}
+
+/** The mark that counts, and how many more versions can be handed in. */
+@Composable
+private fun ResultHero(
+    grade: SubmissionGrade,
+    history: SubmissionHistory,
+) {
+    HeroCard(brush = HeroBrushes.Green) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.assignment_label_official),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text =
+                        stringResource(
+                            R.string.assignment_value_mark,
+                            grade.score.scoreText(),
+                            history.maxScore.scoreText(),
+                        ),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = SunlitOnHero,
+                )
+                Text(
+                    text = turnsText(used = history.used, remaining = history.remaining),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            MascotView(
+                mascotResId = R.drawable.oy2_proud,
+                size = Dimens.mascotSm,
+                isFloating = false,
             )
         }
     }
@@ -367,19 +440,29 @@ private fun ActionBar(
         state.assignment != null &&
             if (isFile) history?.canSubmit == true else state.canTakeAssessment
     if (!isVisible) return
+    val isAgain = isFile && history?.versions?.isNotEmpty() == true
+    // Nothing chosen yet for another version: the button starts with choosing.
+    val isChoosing = isAgain && history?.pendingFiles?.isEmpty() == true && state.canAddFile
+    val remaining = history?.remaining
     BottomActionBar {
         PrimaryButton(
             text =
-                stringResource(
-                    when {
-                        isFile -> R.string.assignment_action_submit
-                        attempts?.canResume == true -> R.string.assignment_action_resume
-                        (attempts?.used ?: 0) > 0 -> R.string.assignment_action_again
-                        else -> R.string.assignment_action_start
-                    },
-                ),
-            onClick = if (isFile) actions.onSubmitClick else actions.onTakeAssessment,
-            enabled = !state.isBusy && (!isFile || state.canSubmit),
+                when {
+                    isAgain && remaining != null ->
+                        stringResource(R.string.assignment_action_submit_again_left, remaining)
+                    isAgain -> stringResource(R.string.assignment_action_submit_again)
+                    isFile -> stringResource(R.string.assignment_action_submit)
+                    attempts?.canResume == true -> stringResource(R.string.assignment_action_resume)
+                    (attempts?.used ?: 0) > 0 -> stringResource(R.string.assignment_action_again)
+                    else -> stringResource(R.string.assignment_action_start)
+                },
+            onClick =
+                when {
+                    isChoosing -> actions.onAddFileClick
+                    isFile -> actions.onSubmitClick
+                    else -> actions.onTakeAssessment
+                },
+            enabled = !state.isBusy && (!isFile || isChoosing || state.canSubmit),
             isLoading = state.isSubmitting || state.isStarting,
             modifier =
                 Modifier.weight(1f).testTag(TestTags.ASSIGNMENT_ACTION),

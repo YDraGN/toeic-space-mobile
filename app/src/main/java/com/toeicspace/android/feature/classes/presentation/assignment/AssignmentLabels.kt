@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.classes.presentation.assignment
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -9,6 +10,7 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.feature.classes.domain.AssignmentAvailability
@@ -40,9 +42,9 @@ internal val AssignmentState.tone: TagTone
     @Composable @ReadOnlyComposable
     get() =
         when (this) {
-            AssignmentState.TODO -> SkyTone
+            AssignmentState.TODO -> PeachTone
             AssignmentState.OVERDUE, AssignmentState.CLOSED -> BlushTone
-            AssignmentState.NOT_YET_OPEN -> LilacTone
+            AssignmentState.NOT_YET_OPEN -> SkyTone
             AssignmentState.SUBMITTED -> MintTone
         }
 
@@ -62,6 +64,24 @@ internal val AssignmentKind.labelRes: Int
             AssignmentKind.TEST -> R.string.assignment_kind_test
             AssignmentKind.PRACTICE_SET -> R.string.assignment_kind_practice
             AssignmentKind.FILE -> R.string.assignment_kind_file
+        }
+
+@get:DrawableRes
+internal val AssignmentKind.iconRes: Int
+    get() =
+        when (this) {
+            AssignmentKind.TEST -> R.drawable.ic_file_text
+            AssignmentKind.PRACTICE_SET -> R.drawable.ic_target
+            AssignmentKind.FILE -> R.drawable.ic_pencil
+        }
+
+internal val AssignmentKind.tone: TagTone
+    @Composable @ReadOnlyComposable
+    get() =
+        when (this) {
+            AssignmentKind.TEST -> SkyTone
+            AssignmentKind.PRACTICE_SET -> MintTone
+            AssignmentKind.FILE -> LilacTone
         }
 
 /** "Đề thi · 200 câu · 120 phút", or just "Nộp tệp". */
