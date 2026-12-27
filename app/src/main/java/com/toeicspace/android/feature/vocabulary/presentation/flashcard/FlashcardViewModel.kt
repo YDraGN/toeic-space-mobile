@@ -10,6 +10,7 @@ import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMarkRepository
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyRepository
+import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
 import com.toeicspace.android.feature.vocabulary.navigation.FlashcardDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,7 +40,8 @@ data class FlashcardUiState(
     val marks: Map<String, FlashcardMark> = emptyMap(),
     val isSignedIn: Boolean = false,
     val error: AppError? = null,
-    val fromCache: Boolean = false,
+    /** The server could not answer: the cards are the copy saved on this device. */
+    val staleError: AppError? = null,
 ) {
     val current: VocabularyWord? get() = words.getOrNull(index)
 
@@ -100,8 +102,6 @@ class FlashcardViewModel
                     .distinctUntilChanged()
                     .collect { signedIn -> _uiState.update { it.copy(isSignedIn = signedIn) } }
             }
-            // Reviews queued while offline go out as soon as the learner opens cards again.
-            viewModelScope.launch { markRepository.flushPending() }
             load()
         }
 
@@ -177,33 +177,56 @@ class FlashcardViewModel
         }
 
         private fun load() {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            // Cards on screen stay there: this also runs by itself when the network is back.
+            _uiState.update { it.copy(isLoading = it.words.isEmpty(), error = null) }
+            // Reviews queued while offline go out as soon as there may be a connection again.
+            viewModelScope.launch { markRepository.flushPending() }
             viewModelScope.launch {
                 val marks = markRepository.getMarks(setId)
-                when (val result = repository.getSet(setId)) {
-                    is AppResult.Success -> {
-                        val set = result.data.data
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                setTitle = set.title,
-                                allWords = set.words,
-                                words = set.words,
-                                index =
-                                    startIndex.coerceIn(
-                                        0,
-                                        (set.words.size - 1).coerceAtLeast(0),
-                                    ),
-                                isFlipped = false,
-                                isFinished = false,
-                                marks = marks,
-                                fromCache = result.data.fromCache,
-                            )
+                repository.getSet(setId).collect { result ->
+                    _uiState.update {
+                        when (result) {
+                            is AppResult.Success -> {
+                                val set = result.data.data
+                                val isNewRound = it.words.isEmpty()
+                                val next = if (isNewRound) it.start(set, marks) else it.renew(set)
+                                next.copy(
+                                    isLoading = result.data.isRefreshing && set.words.isEmpty(),
+                                    staleError = result.data.staleError,
+                                )
+                            }
+                            is AppResult.Failure ->
+                                it.copy(isLoading = false, error = result.error)
                         }
                     }
-                    is AppResult.Failure ->
-                        _uiState.update { it.copy(isLoading = false, error = result.error) }
                 }
             }
+        }
+
+        private fun FlashcardUiState.start(
+            set: VocabularySetDetail,
+            savedMarks: Map<String, FlashcardMark>,
+        ) = copy(
+            setTitle = set.title,
+            allWords = set.words,
+            words = set.words,
+            index = startIndex.coerceIn(0, (set.words.size - 1).coerceAtLeast(0)),
+            isFlipped = false,
+            isFinished = false,
+            marks = savedMarks,
+        )
+
+        /**
+         * The server's answer arrived over the saved copy, maybe with the learner some cards in:
+         * the round keeps its cards and place, only their text is renewed. Cards added to or taken
+         * from the set count from the next round.
+         */
+        private fun FlashcardUiState.renew(set: VocabularySetDetail): FlashcardUiState {
+            val newest = set.words.associateBy { it.id }
+            return copy(
+                setTitle = set.title,
+                allWords = set.words,
+                words = words.map { newest[it.id] ?: it },
+            )
         }
     }

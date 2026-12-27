@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.feature.vocabulary.domain.SetProgress
@@ -28,7 +29,8 @@ data class StageSetsState(
     val isLoading: Boolean = true,
     val sets: List<VocabularySet> = emptyList(),
     val error: AppError? = null,
-    val fromCache: Boolean = false,
+    /** The server could not answer: [sets] are the copy saved on this device. */
+    val staleError: AppError? = null,
 )
 
 data class VocabularyHomeUiState(
@@ -36,8 +38,8 @@ data class VocabularyHomeUiState(
     val isRefreshing: Boolean = false,
     val stages: List<VocabularyStage> = emptyList(),
     val error: AppError? = null,
-    /** The stages came from the device because the network failed. */
-    val fromCache: Boolean = false,
+    /** The server could not answer: [stages] are the copy saved on this device. */
+    val stagesStaleError: AppError? = null,
     val selectedStageId: String? = null,
     val stageSets: Map<String, StageSetsState> = emptyMap(),
     /** Signed-in learners only: progress per set id, for every stage opened so far. */
@@ -50,8 +52,8 @@ data class VocabularyHomeUiState(
 
     val selectedSets: StageSetsState? get() = selectedStageId?.let(stageSets::get)
 
-    /** Something on screen is the offline copy, so the page says it may be out of date. */
-    val isOffline: Boolean get() = fromCache || selectedSets?.fromCache == true
+    /** Something on screen is the saved copy, so the page says it may be out of date. */
+    val staleError: AppError? get() = stagesStaleError ?: selectedSets?.staleError
 }
 
 @HiltViewModel
@@ -64,6 +66,7 @@ class VocabularyHomeViewModel
         private val _uiState = MutableStateFlow(VocabularyHomeUiState())
         val uiState: StateFlow<VocabularyHomeUiState> = _uiState.asStateFlow()
 
+        private var stagesJob: Job? = null
         private var setsJob: Job? = null
 
         init {
@@ -103,7 +106,13 @@ class VocabularyHomeViewModel
             if (stageId == _uiState.value.selectedStageId) return
             _uiState.update { it.copy(selectedStageId = stageId) }
             val loaded = _uiState.value.stageSets[stageId]
-            if (loaded == null || loaded.error != null) loadSets(stageId)
+            // Also when an earlier load was cut short by choosing another stage, or found no network.
+            val isUpToDate =
+                loaded != null &&
+                    !loaded.isLoading &&
+                    loaded.error == null &&
+                    loaded.staleError == null
+            if (!isUpToDate) loadSets(stageId)
             if (_uiState.value.isSignedIn) loadProgress(stageId)
         }
 
@@ -112,85 +121,102 @@ class VocabularyHomeViewModel
         }
 
         private fun loadStages(refreshing: Boolean) {
+            stagesJob?.cancel()
             _uiState.update {
                 it.copy(isLoading = !refreshing, isRefreshing = refreshing, error = null)
             }
-            viewModelScope.launch {
-                when (val result = repository.getStages()) {
-                    is AppResult.Success -> {
-                        val stages = result.data.data
-                        _uiState.update { state ->
-                            state.copy(
-                                isLoading = false,
-                                isRefreshing = false,
-                                stages = stages,
-                                fromCache = result.data.fromCache,
-                                selectedStageId =
-                                    state.selectedStageId?.takeIf { id ->
-                                        stages.any { it.id == id }
-                                    }
-                                        ?: stages.firstOrNull()?.id,
-                                // A refresh reloads the sets too, so word counts stay in step.
-                                stageSets = if (refreshing) emptyMap() else state.stageSets,
-                            )
-                        }
-                        _uiState.value.selectedStageId?.let { id ->
-                            loadSets(id)
-                            if (_uiState.value.isSignedIn) loadProgress(id)
-                        }
-                        if (refreshing && _uiState.value.isSignedIn) loadStagesProgress()
-                    }
-                    is AppResult.Failure ->
-                        _uiState.update {
-                            // A failed refresh keeps what is already on screen.
-                            if (refreshing && it.stages.isNotEmpty()) {
-                                it.copy(isRefreshing = false)
-                            } else {
-                                it.copy(
-                                    isLoading = false,
-                                    isRefreshing = false,
-                                    error = result.error,
-                                )
+            stagesJob =
+                viewModelScope.launch {
+                    var setsAskedFor: String? = null
+                    repository.getStages().collect { result ->
+                        when (result) {
+                            is AppResult.Success -> {
+                                showStages(result.data, refreshing)
+                                // The saved stages and the server's both land here; ask for the
+                                // sets once, unless the chosen stage changed in between.
+                                val stageId = _uiState.value.selectedStageId
+                                if (stageId != null && stageId != setsAskedFor) {
+                                    setsAskedFor = stageId
+                                    loadSets(stageId)
+                                    if (_uiState.value.isSignedIn) loadProgress(stageId)
+                                }
                             }
+                            is AppResult.Failure -> onStagesFailed(result.error, refreshing)
                         }
+                    }
+                    if (refreshing && _uiState.value.isSignedIn) loadStagesProgress()
                 }
+        }
+
+        private fun showStages(
+            loaded: Loaded<List<VocabularyStage>>,
+            refreshing: Boolean,
+        ) = _uiState.update { state ->
+            val stages = loaded.data
+            val selectedId =
+                state.selectedStageId?.takeIf { id -> stages.any { it.id == id } }
+                    ?: stages.firstOrNull()?.id
+            state.copy(
+                isLoading = loaded.isRefreshing && !refreshing,
+                isRefreshing = loaded.isRefreshing && refreshing,
+                stages = stages,
+                stagesStaleError = loaded.staleError,
+                selectedStageId = selectedId,
+                // A refresh reloads the other stages' sets too, when they are opened again.
+                stageSets =
+                    if (refreshing) {
+                        state.stageSets.filterKeys { it == selectedId }
+                    } else {
+                        state.stageSets
+                    },
+            )
+        }
+
+        private fun onStagesFailed(
+            error: AppError,
+            refreshing: Boolean,
+        ) = _uiState.update {
+            // A failed refresh keeps what is already on screen.
+            if (refreshing && it.stages.isNotEmpty()) {
+                it.copy(isRefreshing = false)
+            } else {
+                it.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    stages = emptyList(),
+                    error = error,
+                )
             }
         }
 
         private fun loadSets(stageId: String) {
             setsJob?.cancel()
-            _uiState.update { state ->
-                val previous = state.stageSets[stageId]
-                state.copy(
-                    stageSets =
-                        state.stageSets +
-                            (
-                                stageId to
-                                    (previous ?: StageSetsState()).copy(
-                                        isLoading = true,
-                                        error = null,
-                                    )
-                            ),
-                )
-            }
+            updateSets(stageId) { it.copy(isLoading = true, error = null) }
             setsJob =
                 viewModelScope.launch {
-                    val next =
-                        when (val result = repository.getStageSets(stageId)) {
-                            is AppResult.Success ->
-                                StageSetsState(
-                                    isLoading = false,
-                                    sets = result.data.data,
-                                    fromCache = result.data.fromCache,
-                                )
-                            is AppResult.Failure ->
-                                StageSetsState(
-                                    isLoading = false,
-                                    error = result.error,
-                                )
+                    repository.getStageSets(stageId).collect { result ->
+                        updateSets(stageId) {
+                            when (result) {
+                                is AppResult.Success ->
+                                    StageSetsState(
+                                        isLoading = result.data.isRefreshing,
+                                        sets = result.data.data,
+                                        staleError = result.data.staleError,
+                                    )
+                                is AppResult.Failure ->
+                                    StageSetsState(isLoading = false, error = result.error)
+                            }
                         }
-                    _uiState.update { it.copy(stageSets = it.stageSets + (stageId to next)) }
+                    }
                 }
+        }
+
+        private fun updateSets(
+            stageId: String,
+            change: (StageSetsState) -> StageSetsState,
+        ) = _uiState.update { state ->
+            val sets = change(state.stageSets[stageId] ?: StageSetsState())
+            state.copy(stageSets = state.stageSets + (stageId to sets))
         }
 
         /** Like set progress, extra: when it fails the stage cards simply show no bar. */

@@ -81,6 +81,7 @@ import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ReloadOnReconnect
 import com.toeicspace.android.core.ui.components.SceneHeader
 import com.toeicspace.android.core.ui.components.SceneTopBar
 import com.toeicspace.android.core.ui.components.ScreenPreviews
@@ -110,6 +111,7 @@ import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
+import com.toeicspace.android.feature.vocabulary.presentation.components.VocabOfflineNote
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
@@ -267,7 +269,15 @@ private fun StudyColumn(
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        if (state.fromCache) OfflineBanner()
+        state.staleError?.let { error ->
+            ReloadOnReconnect(error = error, onReload = actions.onRetry)
+            if (state.isSignedIn) {
+                // Marks made now wait on this device; say so instead of letting them look sent.
+                VocabOfflineNote(messageRes = R.string.vocab_msg_review_offline)
+            } else {
+                OfflineBanner(error = error)
+            }
+        }
         ProgressHeader(state = state, onPrevious = actions.onPrevious)
         if (state.isFinished) {
             RoundSummary(state = state, actions = actions, modifier = Modifier.weight(1f))

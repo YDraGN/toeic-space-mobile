@@ -184,8 +184,10 @@ private fun SingleColumnRoadmap(
     ) {
         fullWidthItem("header") { header(windowWidth) }
         fullWidthItem("title") { RoadmapTitle() }
-        if (state.isOffline) {
-            fullWidthItem("offline") { OfflineBanner(onRetry = actions.onRefresh) }
+        state.staleError?.let { error ->
+            fullWidthItem("offline") {
+                OfflineBanner(error = error, onRetry = actions.onRefresh)
+            }
         }
         itemsIndexed(
             items = state.stages,
@@ -244,8 +246,10 @@ private fun TwoPaneRoadmap(
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
             modifier = Modifier.weight(1f).fillMaxHeight(),
         ) {
-            if (state.isOffline) {
-                fullWidthItem("offline") { OfflineBanner(onRetry = actions.onRefresh) }
+            state.staleError?.let { error ->
+                fullWidthItem("offline") {
+                    OfflineBanner(error = error, onRetry = actions.onRefresh)
+                }
             }
             setsBody(state = state, actions = actions)
         }
@@ -695,7 +699,12 @@ private fun VocabularyHomeTabletPreview() {
 private fun VocabularyHomeGuestOfflinePreview() {
     PreviewTheme {
         VocabularyHomeContent(
-            state = PreviewState.copy(isSignedIn = false, progress = emptyMap(), fromCache = true),
+            state =
+                PreviewState.copy(
+                    isSignedIn = false,
+                    progress = emptyMap(),
+                    stagesStaleError = AppError.Network,
+                ),
             actions = PreviewActions,
             windowWidth = WindowWidth.COMPACT,
         )

@@ -1,19 +1,21 @@
 package com.toeicspace.android.feature.vocabulary.domain
 
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.Loaded
+import kotlinx.coroutines.flow.Flow
 
 /**
- * The public roadmap: anyone can browse and study it. Every successful read is saved on the
- * device, and a read that fails for lack of network returns that copy instead
- * ([Fetched.fromCache]).
+ * The public roadmap: anyone can browse and study it. The flows emit the copy saved on this device
+ * at once, when there is one, then the server's answer, and end. When the server cannot answer they
+ * emit the copy again as stale ([Loaded.staleError]), or fail when there is none.
  */
 interface VocabularyRepository {
-    suspend fun getStages(): AppResult<Fetched<List<VocabularyStage>>>
+    fun getStages(): Flow<AppResult<Loaded<List<VocabularyStage>>>>
 
-    suspend fun getStageSets(stageId: String): AppResult<Fetched<List<VocabularySet>>>
+    fun getStageSets(stageId: String): Flow<AppResult<Loaded<List<VocabularySet>>>>
 
     /** A set that is hidden or does not exist fails with a 404 server error. */
-    suspend fun getSet(setId: String): AppResult<Fetched<VocabularySetDetail>>
+    fun getSet(setId: String): Flow<AppResult<Loaded<VocabularySetDetail>>>
 
     /**
      * Signed-in only: the learner's progress in the sets of one stage, keyed by set id. Sets

@@ -37,6 +37,7 @@ import com.toeicspace.android.core.ui.components.HeroButton
 import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.HeroOutlineButton
 import com.toeicspace.android.core.ui.components.PreviewTheme
+import com.toeicspace.android.core.ui.components.ReloadOnReconnect
 import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
@@ -193,7 +194,8 @@ private fun MemberSummary(
             ) {
                 CircularProgressIndicator(color = OnHero)
             }
-        else ->
+        else -> {
+            ReloadOnReconnect(error = error, onReload = actions.onRetry)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -212,6 +214,7 @@ private fun MemberSummary(
                     )
                 }
             }
+        }
     }
 }
 
