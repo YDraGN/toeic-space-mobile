@@ -45,6 +45,37 @@ class ExamPlayerViewModelTest {
         )
 
     @Test
+    fun `leaving the app pauses the track and the learner can resume it while the timer ran on`() {
+        val vm = viewModel()
+        vm.onGroupSelect(0)
+        val loads = audio.loads.size
+
+        vm.onScreenPaused()
+        assertEquals(1, audio.paused)
+        now = 60_000
+        vm.onScreenResumed()
+        mainDispatcherRule.testDispatcher.scheduler.advanceTimeBy(1_001)
+
+        assertEquals(7_140L, vm.uiState.value.remainingSeconds)
+        // The same track is still loaded, so play carries on from where it stopped.
+        assertEquals(loads, audio.loads.size)
+    }
+
+    @Test
+    fun `a track opened in the background waits for the learner`() {
+        val vm = viewModel()
+
+        vm.onScreenPaused()
+        vm.onGroupSelect(0)
+        assertEquals("audio-q1" to false, audio.loads.last())
+
+        vm.onScreenResumed()
+        vm.onGroupSelect(1)
+        vm.onGroupSelect(0)
+        assertEquals("audio-q1" to true, audio.loads.last())
+    }
+
+    @Test
     fun `an in-progress attempt is resumed on the first group with an unanswered question`() {
         val state = viewModel().uiState.value
 

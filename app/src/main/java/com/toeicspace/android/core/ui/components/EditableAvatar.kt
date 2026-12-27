@@ -23,12 +23,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
 private const val UPLOADING_SCRIM_ALPHA = 0.4f
 private val BadgeSize = 36.dp
@@ -74,7 +75,7 @@ fun EditableAvatar(
             ) {
                 val uploadingDescription = stringResource(id = R.string.common_cd_avatar_uploading)
                 CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = OnHero,
                     modifier =
                         Modifier
                             .size(size / 3)
@@ -87,7 +88,7 @@ fun EditableAvatar(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            border = BorderStroke(3.dp, MaterialTheme.colorScheme.surface),
+            border = BorderStroke(Dimens.strokeThin, CardBorder),
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
@@ -105,10 +106,10 @@ fun EditableAvatar(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFFE7FAFF)
+@ThemePreviews
 @Composable
 private fun EditableAvatarPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         EditableAvatar(onPhotoPicked = {}, modifier = Modifier.padding(Spacing.md))
     }
 }

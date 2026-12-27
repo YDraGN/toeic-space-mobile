@@ -1,34 +1,33 @@
 package com.toeicspace.android.feature.vocabulary.presentation.home
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -36,6 +35,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,8 +47,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,26 +61,34 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PreviewTheme
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.stageMascot
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.stageTone
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.QuietFill
+import com.toeicspace.android.core.ui.theme.MapStageColors
+import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.OnHero
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.SetProgress
 import com.toeicspace.android.feature.vocabulary.domain.StageProgress
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySet
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyStage
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
 
-private val StageCardWidth = 220.dp
-private val StageMascotSize = 56.dp
+private val StageSignWidth = 84.dp
+private val StageCardMinHeight = 78.dp
+private val StripeStep = 24.dp
+
+/** The road of stages moves this far to the side at each card. */
+private val RoadStep = 7.dp
+private const val ROAD_PERIOD = 4
 private val StagePaneWidth = 320.dp
 private val MinSetCardWidth = 320.dp
 private val SetNumberSize = 48.dp
@@ -172,24 +187,19 @@ private fun SingleColumnRoadmap(
         if (state.isOffline) {
             fullWidthItem("offline") { OfflineBanner(onRetry = actions.onRefresh) }
         }
-        fullWidthItem("stages") {
-            val rowState = rememberLazyListState()
-            ScrollToSelectedStage(state = state, listState = rowState, itemsBefore = 0)
-            LazyRow(
-                state = rowState,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-                contentPadding = PaddingValues(vertical = Spacing.xs),
-            ) {
-                items(items = state.stages, key = { it.id }) { stage ->
-                    StageCard(
-                        stage = stage,
-                        selected = stage.id == state.selectedStageId,
-                        progress = state.stageProgress[stage.id]?.takeIf { state.isSignedIn },
-                        onClick = { actions.onStageSelect(stage.id) },
-                        modifier = Modifier.width(StageCardWidth),
-                    )
-                }
-            }
+        itemsIndexed(
+            items = state.stages,
+            key = { _, stage -> "road-${stage.id}" },
+            span = { _, _ -> GridItemSpan(maxLineSpan) },
+        ) { index, stage ->
+            StageCard(
+                stage = stage,
+                selected = stage.id == state.selectedStageId,
+                progress = state.stageProgress[stage.id]?.takeIf { state.isSignedIn },
+                onClick = { actions.onStageSelect(stage.id) },
+                // The cards wind a little to one side and back, like a road.
+                modifier = Modifier.padding(start = roadBend(index)),
+            )
         }
         setsBody(state = state, actions = actions)
     }
@@ -281,7 +291,6 @@ private fun LazyGridScope.setsBody(
     actions: VocabularyHomeActions,
 ) {
     val stage = state.selectedStage ?: return
-    val tone = stageTone(stage.order)
     fullWidthItem("stage-${stage.id}") { StageIntro(stage = stage) }
     val sets = state.selectedSets ?: StageSetsState()
     val error = sets.error
@@ -306,7 +315,7 @@ private fun LazyGridScope.setsBody(
             items(items = sets.sets, key = { it.id }) { set ->
                 SetCard(
                     set = set,
-                    tone = tone,
+                    tone = stageTone(stage.order),
                     progress = state.progress[set.id],
                     showProgress = state.isSignedIn,
                     onClick = { actions.onSetClick(set.id) },
@@ -317,23 +326,23 @@ private fun LazyGridScope.setsBody(
 
 @Composable
 private fun RoadmapTitle() {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
-        Text(
-            text = stringResource(R.string.vocab_title_roadmap),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = stringResource(R.string.vocab_body_roadmap),
-            style = AppTextStyles.Caption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    ToeicSectionHeader(
+        title = stringResource(R.string.vocab_title_roadmap),
+        iconRes = R.drawable.ic_map,
+        tone = MintTone,
+        modifier = Modifier.padding(top = Spacing.xs),
+    )
+}
+
+/** How far the card at [index] stands from the left edge: out over four cards and back. */
+private fun roadBend(index: Int): Dp {
+    val step = index % ROAD_PERIOD
+    return RoadStep * if (step <= ROAD_PERIOD / 2) step else ROAD_PERIOD - step
 }
 
 /**
- * One roadmap stage: number, name, TOEIC target and size, with its own mascot. A signed-in learner
- * also sees how many of its lessons they have finished.
+ * One roadmap stage: a striped sign in the stage's color with its number and TOEIC target, then
+ * its name and size. A signed-in learner also sees how far they are.
  */
 @Composable
 private fun StageCard(
@@ -343,76 +352,98 @@ private fun StageCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tone = stageTone(stage.order)
-    Surface(
+    val color = MapStageColors[Math.floorMod(stage.order - 1, MapStageColors.size)]
+    ToeicCard(
+        modifier = modifier.fillMaxWidth().semantics { this.selected = selected },
+        containerColor =
+            if (selected) SkyTone.container else MaterialTheme.colorScheme.surface,
+        contentPadding = PaddingValues(),
         onClick = onClick,
-        modifier = modifier.semantics { this.selected = selected },
-        shape = MaterialTheme.shapes.small,
-        color = if (selected) tone.container else MaterialTheme.colorScheme.surface,
-        border =
-            BorderStroke(
-                if (selected) Dimens.strokeThin else Dimens.borderHairline,
-                if (selected) tone.content else CardBorder,
-            ),
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.smd),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.Top,
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            Column(
+                modifier =
+                    Modifier
+                        .width(StageSignWidth)
+                        .fillMaxHeight()
+                        .background(color)
+                        .stripes()
+                        .padding(horizontal = Spacing.xs, vertical = Spacing.smd),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                ) {
-                    Text(
-                        text = stringResource(R.string.vocab_label_stage_number, stage.order),
-                        style = AppTextStyles.KickerLabel,
-                        color = tone.content,
-                    )
-                    Text(
-                        text = stage.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    stage.toeicTarget?.let {
-                        Text(
-                            text = stringResource(R.string.vocab_label_toeic_target, it),
-                            style = AppTextStyles.Caption,
-                            color = tone.content,
-                        )
-                    }
-                }
-                Image(
-                    painter = painterResource(stageMascot(stage.order)),
-                    contentDescription = null,
-                    modifier = Modifier.size(StageMascotSize),
+                Text(
+                    text = stringResource(R.string.vocab_label_stage_number, stage.order),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = OnHero,
+                    textAlign = TextAlign.Center,
                 )
+                stage.toeicTarget?.let {
+                    Text(
+                        text = stringResource(R.string.vocab_label_stage_score, it),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = OnHero,
+                    )
+                }
             }
-            Text(
-                text =
-                    stringResource(
-                        R.string.vocab_label_stage_counts,
-                        stage.setCount,
-                        stage.wordCount,
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = StageCardMinHeight)
+                        .padding(horizontal = Spacing.smd, vertical = Spacing.sm),
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        Spacing.space2,
+                        Alignment.CenterVertically,
                     ),
-                style = AppTextStyles.Caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            progress?.let { StageProgressRow(progress = it, tone = tone) }
+            ) {
+                Text(
+                    text = stage.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text =
+                        stringResource(
+                            R.string.vocab_label_stage_counts,
+                            stage.setCount,
+                            stage.wordCount,
+                        ),
+                    style = AppTextStyles.Caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                progress?.let { StageProgressRow(progress = it, color = color) }
+            }
         }
     }
 }
 
-/** "3/18 bài" under a stage: lessons where every word has been studied at least once. */
+/** Soft diagonal stripes, as on a painted wooden sign. */
+private fun Modifier.stripes(): Modifier =
+    drawBehind {
+        val step = StripeStep.toPx()
+        val width = step / 2
+        var x = -size.height
+        clipRect {
+            while (x < size.width + size.height) {
+                drawLine(
+                    color = OnHero.copy(alpha = 0.1f),
+                    start = Offset(x, size.height + width),
+                    end = Offset(x + size.height + width * 2, -width),
+                    strokeWidth = width,
+                )
+                x += step
+            }
+        }
+    }
+
+/** The share of a stage's lessons where every word has been studied at least once. */
 @Composable
 private fun StageProgressRow(
     progress: StageProgress,
-    tone: TagTone,
+    color: Color,
 ) {
     val label =
         stringResource(
@@ -422,17 +453,20 @@ private fun StageProgressRow(
         )
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LinearProgressIndicator(
-            progress = { progress.fraction },
-            color = tone.content,
-            trackColor = QuietFill,
+        ToeicProgressBar(
+            progress = progress.fraction,
+            brush = SolidColor(color),
             modifier = Modifier.weight(1f),
-            drawStopIndicator = {},
         )
-        Text(text = label, style = AppTextStyles.HelperText, color = tone.content)
+        Text(
+            text = stringResource(R.string.common_label_percent, (progress.fraction * 100).toInt()),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
@@ -506,7 +540,7 @@ private fun SetCard(
                     text = set.title,
                     style = AppTextStyles.ListItemTitle,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(
@@ -530,7 +564,7 @@ private fun SetCard(
                         text = it,
                         style = AppTextStyles.HelperText,
                         color = HintText,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -557,12 +591,10 @@ private fun SetProgressRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LinearProgressIndicator(
-            progress = { if (total == 0) 0f else learned.toFloat() / total },
-            color = tone.content,
-            trackColor = QuietFill,
+        ToeicProgressBar(
+            progress = if (total == 0) 0f else learned.toFloat() / total,
+            brush = SolidColor(tone.content),
             modifier = Modifier.weight(1f),
-            drawStopIndicator = {},
         )
         Text(
             text =
@@ -634,10 +666,10 @@ private val PreviewState =
         isSignedIn = true,
     )
 
-@Preview(widthDp = 390, heightDp = 900, showBackground = true)
+@ScreenPreviews
 @Composable
 private fun VocabularyHomePhonePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularyHomeContent(
             state = PreviewState,
             actions = PreviewActions,
@@ -649,7 +681,7 @@ private fun VocabularyHomePhonePreview() {
 @Preview(widthDp = 1280, heightDp = 800, showBackground = true)
 @Composable
 private fun VocabularyHomeTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularyHomeContent(
             state = PreviewState,
             actions = PreviewActions,
@@ -661,7 +693,7 @@ private fun VocabularyHomeTabletPreview() {
 @Preview(widthDp = 390, heightDp = 700, showBackground = true)
 @Composable
 private fun VocabularyHomeGuestOfflinePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularyHomeContent(
             state = PreviewState.copy(isSignedIn = false, progress = emptyMap(), fromCache = true),
             actions = PreviewActions,
@@ -673,7 +705,7 @@ private fun VocabularyHomeGuestOfflinePreview() {
 @Preview(widthDp = 390, heightDp = 700, showBackground = true)
 @Composable
 private fun VocabularyHomeLoadingPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularyHomeContent(
             state = VocabularyHomeUiState(),
             actions = PreviewActions,
@@ -685,7 +717,7 @@ private fun VocabularyHomeLoadingPreview() {
 @Preview(widthDp = 390, heightDp = 700, showBackground = true)
 @Composable
 private fun VocabularyHomeErrorPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularyHomeContent(
             state = VocabularyHomeUiState(isLoading = false, error = AppError.Network),
             actions = PreviewActions,
@@ -697,7 +729,7 @@ private fun VocabularyHomeErrorPreview() {
 @Preview(widthDp = 900, heightDp = 700, showBackground = true)
 @Composable
 private fun VocabularyHomeEmptyTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         VocabularyHomeContent(
             state = VocabularyHomeUiState(isLoading = false),
             actions = PreviewActions,

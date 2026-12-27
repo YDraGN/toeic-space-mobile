@@ -6,67 +6,51 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.BrandLogoTile
+import com.toeicspace.android.core.ui.components.DeepSeaPage
+import com.toeicspace.android.core.ui.components.HaloText
 import com.toeicspace.android.core.ui.components.MascotView
-import com.toeicspace.android.core.ui.theme.CoralBadge
-import com.toeicspace.android.core.ui.theme.DancingScript
-import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PrimaryGradientCenter
-import com.toeicspace.android.core.ui.theme.PrimaryGradientStart
-import com.toeicspace.android.core.ui.theme.SeaTurquoise
+import com.toeicspace.android.core.ui.components.OnSea
+import com.toeicspace.android.core.ui.components.OnSeaHalo
+import com.toeicspace.android.core.ui.components.PreviewTheme
+import com.toeicspace.android.core.ui.components.ScreenPreviews
+import com.toeicspace.android.core.ui.components.SpeechBubble
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
-private val MascotGlowBrush =
-    Brush.radialGradient(
-        colors =
-            listOf(
-                CoralBadge.copy(alpha = 0.45f),
-                SeaTurquoise.copy(alpha = 0.65f),
-                Color.Transparent,
-            ),
-    )
-
-private val ProgressBarBrush =
-    Brush.horizontalGradient(colors = listOf(PrimaryGradientCenter, PrimaryGradientStart))
+private val LogoHeight = 84.dp
+private val MascotSize = 180.dp
+private val BarWidth = 250.dp
+private const val BAR_START = 0.1f
+private const val BAR_END = 0.9f
 
 @Composable
 internal fun SplashRoute(
@@ -92,148 +76,69 @@ internal fun SplashRoute(
 
 @Composable
 internal fun SplashScreen(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(id = R.drawable.img_splash_background),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
-
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .systemBarsPadding()
-                    .padding(horizontal = Spacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            BrandHeader()
-            Spacer(modifier = Modifier.height(Spacing.space22))
-            MascotView(
-                mascotResId = R.drawable.oy2_base,
-                size = 180.dp,
-                backgroundBrush = MascotGlowBrush,
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            PearlLoadingIndicator()
-            Spacer(modifier = Modifier.weight(1.35f))
+    DeepSeaPage(modifier = modifier) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(Spacing.lg),
+                verticalArrangement =
+                    Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BrandLogoTile(height = LogoHeight)
+                SeaText(
+                    text = stringResource(id = R.string.splash_subtitle_tagline),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                SpeechBubble(
+                    text = stringResource(id = R.string.splash_msg_mascot),
+                    modifier = Modifier.padding(top = Spacing.lg),
+                )
+                MascotView(mascotResId = R.drawable.oy2_waiting, size = MascotSize)
+                LoadingBar(modifier = Modifier.widthIn(max = BarWidth))
+                SeaText(
+                    text = stringResource(id = R.string.splash_msg_loading),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun BrandHeader(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_brand_header),
-            contentDescription = stringResource(id = R.string.common_cd_logo),
-            modifier =
-                Modifier
-                    .fillMaxWidth(0.9f)
-                    .widthIn(min = 200.dp, max = 300.dp),
-            contentScale = ContentScale.Fit,
-        )
-        Text(
-            text = stringResource(id = R.string.splash_subtitle_tagline),
-            fontFamily = DancingScript,
-            fontStyle = FontStyle.Italic,
-            fontWeight = FontWeight.Medium,
-            fontSize = 22.sp,
-            color = OceanicInk,
-        )
-    }
-}
+private fun SeaText(
+    text: String,
+    style: TextStyle,
+) = HaloText(
+    text = text,
+    style = style.copy(textAlign = TextAlign.Center),
+    color = OnSea,
+    haloColor = OnSeaHalo,
+)
 
+/** How long loading takes is not known, so the pearl only rolls to and fro. */
 @Composable
-private fun PearlLoadingIndicator(modifier: Modifier = Modifier) {
-    val infiniteTransition = rememberInfiniteTransition(label = "PearlWave")
-    val pearlScale by infiniteTransition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "PearlPulse",
-    )
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_glowing_pearl),
-            contentDescription = null,
-            modifier =
-                Modifier
-                    .size(Spacing.xxl)
-                    .graphicsLayer {
-                        scaleX = pearlScale
-                        scaleY = pearlScale
-                    },
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SmoothLinearProgressBar()
-        Spacer(modifier = Modifier.height(Spacing.smd))
-        Text(
-            text = stringResource(id = R.string.splash_msg_loading),
-            style = MaterialTheme.typography.bodySmall,
-            color = OceanicInk,
-        )
-    }
-}
-
-@Composable
-private fun SmoothLinearProgressBar(modifier: Modifier = Modifier) {
-    val infiniteTransition = rememberInfiniteTransition(label = "SmoothLoading")
-    val progress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
+private fun LoadingBar(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "Loading")
+    val progress by transition.animateFloat(
+        initialValue = BAR_START,
+        targetValue = BAR_END,
         animationSpec =
             infiniteRepeatable(
                 animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Restart,
+                repeatMode = RepeatMode.Reverse,
             ),
-        label = "ProgressOffset",
+        label = "Pearl",
     )
-
-    BoxWithConstraints(
-        modifier =
-            modifier
-                .fillMaxWidth(0.55f)
-                .widthIn(min = 140.dp, max = 220.dp)
-                .height(5.dp)
-                .clip(CircleShape)
-                .background(PrimaryGradientStart.copy(alpha = 0.18f)),
-    ) {
-        val trackWidth = maxWidth
-        val barWidth = trackWidth * 0.45f
-        Box(
-            modifier =
-                Modifier
-                    .width(barWidth)
-                    .fillMaxHeight()
-                    .graphicsLayer {
-                        // Slide from fully hidden on the left to fully hidden on the right.
-                        val travel = (trackWidth + barWidth).toPx()
-                        translationX = -barWidth.toPx() + travel * progress
-                    }.clip(CircleShape)
-                    .background(ProgressBarBrush),
-        )
-    }
+    ToeicProgressBar(progress = progress, modifier = modifier.clearAndSetSemantics {})
 }
 
-@Preview(name = "Splash - Loading", showBackground = true)
-@PreviewScreenSizes
+@ScreenPreviews
 @Composable
-private fun SplashScreenLoadingPreview() {
-    ToeicSpaceTheme {
-        SplashScreen()
-    }
+private fun SplashScreenPreview() {
+    PreviewTheme { SplashScreen() }
 }

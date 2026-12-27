@@ -38,6 +38,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.ToeicSpace"
             android:windowSoftInputMode="adjustResize">
@@ -58,6 +59,9 @@
         </provider>
 
         <!-- Firebase (PBL-110) -->
+        <receiver
+            android:name=".core.notifications.SnoozeReceiver"
+            android:exported="false" />
         <service
             android:name=".core.notifications.ToeicMessagingService"
             android:exported="false">

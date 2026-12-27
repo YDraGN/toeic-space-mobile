@@ -12,6 +12,7 @@ import com.toeicspace.android.feature.vocabulary.domain.LibraryLimits
 import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyLibrary
+import com.toeicspace.android.feature.vocabulary.domain.WordField
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -37,6 +38,10 @@ sealed interface LibraryDialog {
         val nameTaken: Boolean = false,
     ) : LibraryDialog
 
+    data class FolderMenu(
+        val folder: LibraryFolder,
+    ) : LibraryDialog
+
     data class DeleteFolder(
         val folder: LibraryFolder,
     ) : LibraryDialog
@@ -51,6 +56,26 @@ enum class LibraryMessage {
     WORD_REMOVED,
     WORD_SAVED,
     NOTE_SAVED,
+}
+
+/** The AI fill of one word, shown in its sheet. */
+data class AiFillState(
+    val savedWordId: String,
+    val status: AiFillStatus = AiFillStatus.Running,
+) {
+    val isRunning: Boolean get() = status == AiFillStatus.Running
+}
+
+sealed interface AiFillStatus {
+    data object Running : AiFillStatus
+
+    data class Done(
+        val filled: List<WordField>,
+    ) : AiFillStatus
+
+    data class Failed(
+        val error: AppError,
+    ) : AiFillStatus
 }
 
 data class LibraryUiState(
@@ -72,6 +97,7 @@ data class LibraryUiState(
     /** A change is being saved; its buttons wait. */
     val isSaving: Boolean = false,
     val message: LibraryMessage? = null,
+    val aiFill: AiFillState? = null,
 ) {
     val folders: List<LibraryFolder> get() = library?.folders.orEmpty()
 
@@ -169,9 +195,10 @@ class LibraryViewModel
                 }
         }
 
-        fun onWordClick(word: LibraryWord) = _uiState.update { it.copy(selected = word) }
+        fun onWordClick(word: LibraryWord) =
+            _uiState.update { it.withoutFinishedFill().copy(selected = word) }
 
-        fun onWordDismiss() = _uiState.update { it.copy(selected = null) }
+        fun onWordDismiss() = _uiState.update { it.withoutFinishedFill().copy(selected = null) }
 
         fun onMessageShown() = _uiState.update { it.copy(message = null) }
 
@@ -179,6 +206,11 @@ class LibraryViewModel
 
         fun onCreateFolderClick() =
             _uiState.update { it.copy(dialog = LibraryDialog.EditFolder(folder = null)) }
+
+        fun onFolderMenuClick() {
+            val folder = _uiState.value.selectedFolder ?: return
+            _uiState.update { it.copy(dialog = LibraryDialog.FolderMenu(folder)) }
+        }
 
         fun onRenameFolderClick() {
             val folder = _uiState.value.selectedFolder ?: return
@@ -269,6 +301,38 @@ class LibraryViewModel
             }
         }
 
+        /** Runs next to other changes: it can take 12 seconds and only adds to blank fields. */
+        fun onAiFill() {
+            val state = _uiState.value
+            val savedWordId = state.selected?.takeIf { it.canAiFill }?.savedWordId ?: return
+            if (state.aiFill?.isRunning == true) return
+            _uiState.update { it.copy(aiFill = AiFillState(savedWordId)) }
+            viewModelScope.launch {
+                val result = repository.aiFill(savedWordId)
+                _uiState.update { current ->
+                    // Signed out meanwhile: the answer belongs to nobody on screen.
+                    if (current.aiFill?.savedWordId != savedWordId) return@update current
+                    val open = current.selected?.takeIf { it.savedWordId == savedWordId }
+                    val status =
+                        when (result) {
+                            is AppResult.Success -> AiFillStatus.Done(result.data.filled)
+                            is AppResult.Failure -> AiFillStatus.Failed(result.error)
+                        }
+                    current.copy(
+                        aiFill = AiFillState(savedWordId, status).takeIf { open != null },
+                        // Only the word itself: the note or folder may have changed since.
+                        selected =
+                            if (open != null && result is AppResult.Success) {
+                                open.copy(word = result.data.word)
+                            } else {
+                                current.selected
+                            },
+                    )
+                }
+                if (result is AppResult.Success && _uiState.value.isSignedIn == true) reload()
+            }
+        }
+
         /** Puts a mistake that is not in the library yet into it. */
         fun onSaveMistake() {
             val selected = _uiState.value.selected?.takeIf { it.savedWordId == null } ?: return
@@ -335,6 +399,9 @@ class LibraryViewModel
                     }
                 }
         }
+
+        private fun LibraryUiState.withoutFinishedFill() =
+            copy(aiFill = aiFill?.takeIf { it.isRunning })
 
         private val LibraryUiState.search: String get() = if (canSearch) query.trim() else ""
 

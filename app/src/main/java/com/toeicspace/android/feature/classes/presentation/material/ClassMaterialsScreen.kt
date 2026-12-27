@@ -21,14 +21,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -45,13 +48,21 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.LilacTone
+import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.PeachTone
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentFile
 import com.toeicspace.android.feature.classes.domain.ClassMaterial
@@ -127,7 +138,7 @@ internal fun ClassMaterialsScreen(
     ClassesPageBackground(modifier = modifier) {
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 ClassesTopBar(
                     title = stringResource(R.string.material_title_list),
@@ -279,11 +290,7 @@ private fun MaterialCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(material.kind.iconRes),
-                contentDescription = null,
-                tint = colors.primary,
-            )
+            IconTile(iconRes = material.kind.iconRes, tone = material.kind.tone)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = material.title,
@@ -359,6 +366,17 @@ private val MaterialKind.iconRes: Int
             MaterialKind.IMAGE -> R.drawable.ic_eye
             MaterialKind.AUDIO -> R.drawable.ic_headphones
             MaterialKind.VIDEO -> R.drawable.ic_video
+        }
+
+private val MaterialKind.tone: TagTone
+    @Composable @ReadOnlyComposable
+    get() =
+        when (this) {
+            MaterialKind.LINK -> MintTone
+            MaterialKind.DOCUMENT -> PeachTone
+            MaterialKind.IMAGE -> BlushTone
+            MaterialKind.AUDIO -> SkyTone
+            MaterialKind.VIDEO -> LilacTone
         }
 
 @StringRes

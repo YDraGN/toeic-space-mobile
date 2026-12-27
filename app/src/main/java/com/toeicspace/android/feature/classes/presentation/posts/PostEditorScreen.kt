@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -18,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,15 +34,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentFile
@@ -119,7 +119,7 @@ internal fun PostEditorScreen(
     ClassesPageBackground(modifier = modifier) {
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 ClassesTopBar(
                     title =
@@ -131,6 +131,7 @@ internal fun PostEditorScreen(
                             },
                         ),
                     onBackClick = actions.onCloseClick,
+                    compact = true,
                 )
             },
             bottomBar = { SaveBar(state = state, onSave = actions.onSave) },
@@ -159,7 +160,8 @@ internal fun PostEditorScreen(
         }
     }
     if (state.isConfirmingDiscard) {
-        ConfirmDialog(
+        AskSheet(
+            isDestructive = true,
             title = stringResource(R.string.post_dialog_discard_title),
             body = stringResource(R.string.post_dialog_discard_body),
             confirmText = stringResource(R.string.post_action_discard),
@@ -176,15 +178,7 @@ private fun SaveBar(
     onSave: () -> Unit,
 ) {
     if (state.isLoading || state.error != null) return
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = Spacing.md, vertical = Spacing.smd),
-        contentAlignment = Alignment.Center,
-    ) {
+    BottomActionBar(modifier = Modifier.imePadding()) {
         PrimaryButton(
             text =
                 stringResource(
@@ -197,8 +191,7 @@ private fun SaveBar(
             onClick = onSave,
             enabled = state.canSave,
             isLoading = state.isSaving,
-            shape = PillShape,
-            modifier = Modifier.widthIn(max = AssignmentMaxWidth).fillMaxWidth(),
+            modifier = Modifier.weight(1f),
         )
     }
 }

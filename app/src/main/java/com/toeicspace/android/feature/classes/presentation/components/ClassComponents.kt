@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,9 +27,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.components.AppTopBar
+import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -48,27 +48,13 @@ private val CardMascotSize = 76.dp
 internal fun ClassesTopBar(
     title: String,
     onBackClick: () -> Unit,
+    compact: Boolean = false,
 ) {
-    AppTopBar(
-        leadingContent = {
-            ToeicIconButton(
-                onClick = onBackClick,
-                contentDescription = stringResource(id = R.string.common_action_back),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_chevron_left),
-                    contentDescription = null,
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = Spacing.smd),
-            )
-        },
+    SceneAppBar(
+        title = title,
+        onBackClick = onBackClick,
+        scene = ToeicScene.VILLAGE,
+        compact = compact,
     )
 }
 
@@ -84,7 +70,7 @@ internal fun ClassStatusTag(
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         color = tone.content,
-        maxLines = 1,
+        maxLines = 2,
         modifier =
             modifier
                 .clip(PillShape)
@@ -132,7 +118,7 @@ internal fun ClassCodeText(
         style = AppTextStyles.Caption,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
@@ -160,7 +146,7 @@ internal fun ClassInfoLine(
             text = text,
             style = AppTextStyles.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -195,13 +181,7 @@ internal fun ClassesPageBackground(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.img_splash_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+    Box(modifier = modifier.fillMaxSize().pageBackground()) {
         content()
     }
 }

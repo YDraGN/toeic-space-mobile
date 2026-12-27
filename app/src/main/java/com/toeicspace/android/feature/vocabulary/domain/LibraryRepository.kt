@@ -46,6 +46,9 @@ interface LibraryRepository {
 
     suspend fun removeWord(savedWordId: String): AppResult<Unit>
 
+    /** Lets AI fill the blank fields of a private word; what the learner typed never changes. */
+    suspend fun aiFill(savedWordId: String): AppResult<AiFillResult>
+
     suspend fun lookup(text: String): AppResult<LibraryLookup>
 
     /** The words of one lesson that are in the library: word id to saved word id. */

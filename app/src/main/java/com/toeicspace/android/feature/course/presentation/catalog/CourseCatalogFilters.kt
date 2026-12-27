@@ -38,8 +38,8 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.course.domain.CourseExamType
@@ -79,9 +79,14 @@ internal fun CourseSearchField(
         modifier = modifier.testTag(TestTags.COURSE_SEARCH),
         decorationBox = { innerTextField ->
             Surface(
-                shape = PillShape,
+                shape = MaterialTheme.shapes.small,
                 color = colors.surface,
-                modifier = Modifier.border(1.dp, CardBorder, PillShape),
+                modifier =
+                    Modifier.border(
+                        Dimens.strokeThin,
+                        CardBorder,
+                        MaterialTheme.shapes.small,
+                    ),
             ) {
                 Row(
                     modifier =
@@ -128,7 +133,7 @@ internal fun CourseSearchField(
     )
 }
 
-/** Opens the level and score sheet; the badge counts the filters chosen there. */
+/** Opens the level and exam type sheet; the badge counts the filters chosen there. */
 @Composable
 internal fun CourseFilterButton(
     activeCount: Int,
@@ -146,43 +151,43 @@ internal fun CourseFilterButton(
     }
 }
 
-/** "All" and one chip per exam type, scrolling sideways on narrow screens. */
+/** "All" and one chip per target score, scrolling sideways on narrow screens. */
 @Composable
-internal fun ExamTypeChipRow(
-    selected: CourseExamType?,
-    onSelect: (CourseExamType?) -> Unit,
+internal fun TargetScoreChipRow(
+    selected: Int?,
+    onSelect: (Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        ExamTypeChips(selected = selected, onSelect = onSelect)
+        TargetScoreChips(selected = selected, onSelect = onSelect)
     }
 }
 
 @Composable
-private fun ExamTypeChips(
-    selected: CourseExamType?,
-    onSelect: (CourseExamType?) -> Unit,
+private fun TargetScoreChips(
+    selected: Int?,
+    onSelect: (Int?) -> Unit,
 ) {
     ToeicFilterChip(
         text = stringResource(R.string.course_label_all),
         selected = selected == null,
         onClick = { onSelect(null) },
     )
-    CourseExamType.entries.forEach { type ->
+    TargetScoreOptions.forEach { score ->
         ToeicFilterChip(
-            text = stringResource(type.labelRes),
-            selected = selected == type,
-            onClick = { onSelect(type) },
+            text = stringResource(R.string.course_label_target_option, score),
+            selected = selected == score,
+            onClick = { onSelect(score) },
         )
     }
 }
 
 /**
- * Filter groups as wrapping chip rows: level and target score, plus exam type where the exam row is
- * not already on screen (the tablet side panel).
+ * Filter groups as wrapping chip rows: level and exam type, plus target score where its row is not
+ * already on screen (the tablet side panel).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -192,14 +197,9 @@ internal fun CourseFilterOptions(
     onLevelSelect: (CourseLevel?) -> Unit,
     onTargetScoreSelect: (Int?) -> Unit,
     modifier: Modifier = Modifier,
-    showExamType: Boolean = false,
+    showTargetScore: Boolean = false,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        if (showExamType) {
-            FilterGroup(title = stringResource(R.string.course_label_exam_type)) {
-                ExamTypeChips(selected = filter.examType, onSelect = onExamTypeSelect)
-            }
-        }
         FilterGroup(title = stringResource(R.string.course_label_level)) {
             ToeicFilterChip(
                 text = stringResource(R.string.course_label_all),
@@ -214,18 +214,23 @@ internal fun CourseFilterOptions(
                 )
             }
         }
-        FilterGroup(title = stringResource(R.string.course_label_target_score)) {
+        FilterGroup(title = stringResource(R.string.course_label_exam_type)) {
             ToeicFilterChip(
                 text = stringResource(R.string.course_label_all),
-                selected = filter.targetScore == null,
-                onClick = { onTargetScoreSelect(null) },
+                selected = filter.examType == null,
+                onClick = { onExamTypeSelect(null) },
             )
-            TargetScoreOptions.forEach { score ->
+            CourseExamType.entries.forEach { type ->
                 ToeicFilterChip(
-                    text = stringResource(R.string.course_label_target_option, score),
-                    selected = filter.targetScore == score,
-                    onClick = { onTargetScoreSelect(score) },
+                    text = stringResource(type.labelRes),
+                    selected = filter.examType == type,
+                    onClick = { onExamTypeSelect(type) },
                 )
+            }
+        }
+        if (showTargetScore) {
+            FilterGroup(title = stringResource(R.string.course_label_target_score)) {
+                TargetScoreChips(selected = filter.targetScore, onSelect = onTargetScoreSelect)
             }
         }
     }
@@ -241,7 +246,7 @@ private fun FilterGroup(
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -252,7 +257,7 @@ private fun FilterGroup(
     }
 }
 
-/** Title row of the sheet and the side panel: "Bộ lọc" and, when something is set, "Xoá bộ lọc". */
+/** Title row of the side panel: "Bộ lọc" and, when something is set, "Xoá bộ lọc". */
 @Composable
 internal fun FilterHeader(
     showClear: Boolean,
@@ -287,14 +292,14 @@ private fun CourseFiltersPreview() {
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             CourseSearchField(query = "", onQueryChange = {}, onSearch = {})
-            ExamTypeChipRow(selected = null, onSelect = {})
+            TargetScoreChipRow(selected = null, onSelect = {})
             FilterHeader(showClear = true, onClear = {})
             CourseFilterOptions(
                 filter = CourseFilter(level = CourseLevel.INTERMEDIATE),
                 onExamTypeSelect = {},
                 onLevelSelect = {},
                 onTargetScoreSelect = {},
-                showExamType = true,
+                showTargetScore = true,
             )
         }
     }

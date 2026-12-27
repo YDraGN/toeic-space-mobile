@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +51,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -59,6 +59,7 @@ import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.SkyTone
@@ -66,7 +67,6 @@ import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.presentation.components.RowSpinner
 import com.toeicspace.android.feature.classes.presentation.components.staleBannerError
-import com.toeicspace.android.feature.classes.presentation.posts.ConfirmDialog
 import com.toeicspace.android.feature.classes.presentation.posts.HeartButton
 import com.toeicspace.android.feature.grammar.domain.GrammarComment
 import com.toeicspace.android.feature.grammar.domain.GrammarCommentRules
@@ -192,7 +192,7 @@ internal fun GrammarCommentsScreen(
     GrammarBackground(modifier = modifier) {
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 GrammarTopBar(
                     title =
@@ -204,6 +204,7 @@ internal fun GrammarCommentsScreen(
                     subtitle =
                         stringResource(R.string.grammar_label_topic_code, topicKey(state.topic)),
                     onBackClick = actions.onBackClick,
+                    compact = true,
                 )
             },
             bottomBar = {
@@ -226,7 +227,8 @@ internal fun GrammarCommentsScreen(
         }
     }
     state.removal?.let { comment ->
-        ConfirmDialog(
+        AskSheet(
+            isDestructive = true,
             title = stringResource(R.string.grammar_title_comment_delete),
             body =
                 stringResource(
@@ -240,7 +242,7 @@ internal fun GrammarCommentsScreen(
             dismissText = stringResource(R.string.grammar_action_comment_keep),
             onConfirm = actions.onRemoveConfirm,
             onDismiss = actions.onRemoveDismiss,
-            enabled = !state.isRemoving,
+            isBusy = state.isRemoving,
         )
     }
 }
@@ -310,7 +312,7 @@ private fun CommentList(
         }
         when {
             state.isLoadingMore ->
-                item(key = "more-loading") { LoadingState(fullScreen = false) }
+                item(key = "more-loading") { LoadingState(fullScreen = false, skeletonRows = 0) }
             state.next != null ->
                 item(key = "more") {
                     TextButton(onClick = actions.onLoadMore, modifier = Modifier.fillMaxWidth()) {

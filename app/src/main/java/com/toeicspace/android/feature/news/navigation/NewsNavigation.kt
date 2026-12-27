@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import com.toeicspace.android.feature.news.presentation.article.NewsArticleRoute
+import com.toeicspace.android.feature.news.presentation.dictation.NewsDictationRoute
 import com.toeicspace.android.feature.news.presentation.list.NewsListRoute
 import kotlinx.serialization.Serializable
 
@@ -23,6 +24,16 @@ data class NewsArticleDestination(
     }
 }
 
+/** Dictation of one article, sentence by sentence (web "Hack não · Nghe chép"). */
+@Serializable
+data class NewsDictationDestination(
+    val slug: String,
+) {
+    companion object {
+        const val ARG_SLUG = "slug"
+    }
+}
+
 /** Tapping a card twice opens one copy, not a stack of them. */
 private val SingleTop = navOptions { launchSingleTop = true }
 
@@ -31,15 +42,26 @@ fun NavController.navigateToNewsList() = navigate(NewsListDestination, SingleTop
 fun NavController.navigateToNewsArticle(slug: String) =
     navigate(NewsArticleDestination(slug), SingleTop)
 
+fun NavController.navigateToNewsDictation(slug: String) =
+    navigate(NewsDictationDestination(slug), SingleTop)
+
 fun NavGraphBuilder.newsScreens(
     onBack: () -> Unit,
     onArticleClick: (slug: String) -> Unit,
+    onDictationClick: (slug: String) -> Unit,
     onSignInClick: () -> Unit,
 ) {
     composable<NewsListDestination> {
         NewsListRoute(onBackClick = onBack, onArticleClick = onArticleClick)
     }
     composable<NewsArticleDestination> {
-        NewsArticleRoute(onBackClick = onBack, onSignInClick = onSignInClick)
+        NewsArticleRoute(
+            onBackClick = onBack,
+            onSignInClick = onSignInClick,
+            onDictationClick = onDictationClick,
+        )
+    }
+    composable<NewsDictationDestination> {
+        NewsDictationRoute(onBackClick = onBack, onSignInClick = onSignInClick)
     }
 }

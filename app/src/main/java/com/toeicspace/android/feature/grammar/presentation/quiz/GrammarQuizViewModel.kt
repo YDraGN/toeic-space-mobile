@@ -84,6 +84,13 @@ data class GrammarQuizUiState(
     val passMark: Int? = null,
     /** Stage tests: the status from the server; locked tests stay on the intro. */
     val stageStatus: StageProgress? = null,
+    /** Stage tests: the TOEIC score the stage aims at, "450+". */
+    val stageScore: String? = null,
+    /** Mini tests: the topic they close, and the one after it on the roadmap. */
+    val topicNumber: Int? = null,
+    val nextTopic: Int? = null,
+    /** Tests: time from the start to the submit. */
+    val tookSeconds: Int? = null,
     val isSignedIn: Boolean = false,
     /** The score could not be saved (practice) or was saved on the device only (guest). */
     val saveFailed: Boolean = false,
@@ -357,6 +364,10 @@ class GrammarQuizViewModel
             val state = _uiState.value
             if (state.phase != QuizPhase.ANSWERING || state.mode != QuizMode.TEST) return
             timerJob?.cancel()
+            val took =
+                state.remainingSeconds?.let { left ->
+                    (state.timeMinutes ?: 0) * SECONDS_PER_MINUTE - left
+                }
             _uiState.update { it.copy(phase = QuizPhase.SUBMITTING) }
             val answers =
                 state.questions.fold(emptyMap<String, JsonElement>()) { acc, q ->
@@ -379,6 +390,7 @@ class GrammarQuizViewModel
                                 results = result.data.results,
                                 passMark = result.data.passMark ?: it.passMark,
                                 remainingSeconds = null,
+                                tookSeconds = took,
                             )
                         }
                     is AppResult.Failure -> {
@@ -435,6 +447,7 @@ class GrammarQuizViewModel
                     reveals = emptyMap(),
                     attempt = null,
                     remainingSeconds = null,
+                    tookSeconds = null,
                     saveFailed = false,
                 )
             }
@@ -506,6 +519,9 @@ class GrammarQuizViewModel
                             questions = block?.questions.orEmpty(),
                             timeMinutes = block?.timeMinutes,
                             passMark = block?.passMark,
+                            topicNumber = topic,
+                            nextTopic =
+                                (topic + 1).takeIf { n -> GrammarCurriculum.topic(n) != null },
                             phase =
                                 if (mode ==
                                     QuizMode.TEST
@@ -547,6 +563,7 @@ class GrammarQuizViewModel
                             timeMinutes = test.timeMinutes.takeIf { m -> m > 0 },
                             passMark = test.passMark,
                             stageStatus = test.status,
+                            stageScore = GrammarCurriculum.stage(stage)?.score,
                             phase = QuizPhase.INTRO,
                         )
                     }

@@ -1,10 +1,12 @@
 package com.toeicspace.android.core.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -21,14 +23,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+
+private val BannerMinHeight = 48.dp
 
 /** The app could not reach the server at all: no connection, or the server did not answer. */
 val AppError.isConnectivityError: Boolean
@@ -44,7 +52,6 @@ fun OfflineBanner(
     error: AppError = AppError.Network,
     onRetry: (() -> Unit)? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
     val text =
         stringResource(
             id =
@@ -59,7 +66,9 @@ fun OfflineBanner(
             modifier
                 .fillMaxWidth()
                 .clip(ToeicSpaceShapes.small)
-                .background(colors.secondaryContainer)
+                .background(PeachTone.container)
+                .border(Dimens.strokeThin, CardBorder, ToeicSpaceShapes.small)
+                .heightIn(min = BannerMinHeight)
                 .padding(start = Spacing.smd, end = Spacing.xs)
                 .padding(vertical = Spacing.xs)
                 .testTag(TestTags.STATE_OFFLINE_BANNER)
@@ -70,13 +79,14 @@ fun OfflineBanner(
         Icon(
             painter = painterResource(id = R.drawable.ic_wifi_off),
             contentDescription = null,
-            tint = colors.onSecondaryContainer,
+            tint = PeachTone.content,
             modifier = Modifier.size(Dimens.iconSm),
         )
         Text(
             text = text,
             style = AppTextStyles.Caption,
-            color = colors.onSecondaryContainer,
+            fontWeight = FontWeight.SemiBold,
+            color = PeachTone.content,
             modifier = Modifier.weight(1f).padding(vertical = Spacing.xs),
         )
         if (onRetry != null) {
@@ -87,7 +97,7 @@ fun OfflineBanner(
                 Text(
                     text = stringResource(id = R.string.common_action_retry),
                     style = MaterialTheme.typography.labelLarge,
-                    color = colors.primary,
+                    color = AccentBlue,
                 )
             }
         }
@@ -126,10 +136,10 @@ fun <T : Any> CachedContent(
     }
 }
 
-@InlineStatePreviews
+@ThemePreviews
 @Composable
 private fun OfflineBannerPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         Column(
             modifier = Modifier.padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -140,10 +150,10 @@ private fun OfflineBannerPreview() {
     }
 }
 
-@StatePreviews
+@ScreenPreviews
 @Composable
 private fun CachedContentOfflineNoDataPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         CachedContent<String>(
             data = null,
             isLoading = false,

@@ -114,6 +114,22 @@ data class ClassResultsDestination(
 /** Tapping twice opens one copy, not a stack of them. */
 private val SingleTop = navOptions { launchSingleTop = true }
 
+/** Where the parts of the "Lớp học" tab lead, as one value for the shell to pass on. */
+data class ClassesTabEntry(
+    val onClassClick: (classId: String) -> Unit = {},
+    val onAssignmentClick: (classId: String, assignmentId: String) -> Unit = { _, _ -> },
+    val onAllClassesClick: () -> Unit = {},
+    val onOverviewClick: () -> Unit = {},
+)
+
+fun NavController.classesTabEntry(): ClassesTabEntry =
+    ClassesTabEntry(
+        onClassClick = ::navigateToMyClassDetail,
+        onAssignmentClick = ::navigateToAssignment,
+        onAllClassesClick = ::navigateToMyClasses,
+        onOverviewClick = ::navigateToStudyOverview,
+    )
+
 fun NavController.navigateToMyClasses() = navigate(MyClassesDestination, SingleTop)
 
 fun NavController.navigateToStudyOverview() = navigate(StudyOverviewDestination, SingleTop)

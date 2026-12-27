@@ -51,5 +51,14 @@ class FakeCrashReporter : CrashReporter {
 class FakePushTokenProvider(
     var token: String? = "fcm-token",
 ) : PushTokenProvider {
+    var canDelete = true
+    var deleteCount = 0
+        private set
+
     override suspend fun token(): String? = token
+
+    override suspend fun deleteToken(): Boolean {
+        deleteCount++
+        return canDelete
+    }
 }

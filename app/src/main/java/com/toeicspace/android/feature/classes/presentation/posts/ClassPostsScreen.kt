@@ -1,5 +1,8 @@
 package com.toeicspace.android.feature.classes.presentation.posts
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,11 +16,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,14 +29,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
@@ -44,10 +51,14 @@ import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.markdown.markdownExcerpt
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
+import com.toeicspace.android.core.ui.theme.OceanicInk
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.ClassPost
@@ -59,6 +70,7 @@ import com.toeicspace.android.feature.classes.presentation.components.classMessa
 import com.toeicspace.android.feature.classes.presentation.components.staleBannerError
 
 private const val EXCERPT_LINES = 6
+private val WriteAvatarSize = 40.dp
 
 data class ClassPostsActions(
     val onBackClick: () -> Unit = {},
@@ -114,7 +126,7 @@ internal fun ClassPostsScreen(
     ClassesPageBackground(modifier = modifier) {
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 ClassesTopBar(
                     title = stringResource(R.string.post_title_feed),
@@ -228,7 +240,7 @@ private fun LazyListScope.postItems(
             LaunchedEffect(state.isLoadingMore) {
                 if (!state.isLoadingMore) actions.onLoadMore()
             }
-            LoadingState(fullScreen = false)
+            LoadingState(fullScreen = false, skeletonRows = 0)
         }
     }
 }
@@ -243,15 +255,27 @@ private fun WriteCard(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_pencil),
+            Image(
+                painter = painterResource(R.drawable.oy2_hello),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier
+                        .size(WriteAvatarSize)
+                        .clip(CircleShape)
+                        .background(PeachTone.container)
+                        .border(Dimens.strokeThin, CardBorder, CircleShape),
             )
             Text(
                 text = stringResource(R.string.post_action_write),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_pencil),
+                contentDescription = null,
+                tint = OceanicInk,
+                modifier = Modifier.size(Dimens.iconSm),
             )
         }
     }

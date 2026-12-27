@@ -8,6 +8,7 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.network.NetworkMonitor
 import com.toeicspace.android.feature.vocabulary.data.repository.isConnectivity
 import com.toeicspace.android.feature.vocabulary.domain.QuizQuestion
+import com.toeicspace.android.feature.vocabulary.domain.RecallWord
 import com.toeicspace.android.feature.vocabulary.domain.ReviewGrade
 import com.toeicspace.android.feature.vocabulary.domain.ReviewRepository
 import com.toeicspace.android.feature.vocabulary.domain.ReviewResult
@@ -32,8 +33,20 @@ data class AnswerFeedback(
     val isCorrect: Boolean get() = chosenWordId == question.wordId
 }
 
+/** The word being typed in "Tự nhớ". */
+data class RecallState(
+    val typed: String = "",
+    /** Every letter is in, but not the right ones. */
+    val isWrong: Boolean = false,
+    /** A letter was given, the word was heard or a try went wrong: it will come back soon. */
+    val hadHelp: Boolean = false,
+)
+
 data class ReviewSessionUiState(
     val source: ReviewSource = ReviewSource.DUE,
+    /** "Tự nhớ": type the word instead of picking it. */
+    val isRecall: Boolean = false,
+    val recall: RecallState = RecallState(),
     val isLoading: Boolean = true,
     val session: ReviewSession? = null,
     val error: AppError? = null,
@@ -85,8 +98,11 @@ class ReviewSessionViewModel
                 ?: ReviewSource.DUE
 
         private val folderId: String? = savedStateHandle[ReviewSessionDestination.ARG_FOLDER_ID]
+        private val isRecall: Boolean =
+            savedStateHandle[ReviewSessionDestination.ARG_IS_RECALL] ?: false
 
-        private val _uiState = MutableStateFlow(ReviewSessionUiState(source = initialSource))
+        private val _uiState =
+            MutableStateFlow(ReviewSessionUiState(source = initialSource, isRecall = isRecall))
         val uiState: StateFlow<ReviewSessionUiState> = _uiState.asStateFlow()
 
         private var wordIds: List<String> = emptyList()
@@ -113,13 +129,66 @@ class ReviewSessionViewModel
         }
 
         fun onOptionSelect(optionWordId: String) {
+            val question = _uiState.value.question ?: return
+            // Quiz grading from the web: right on the first pick is Good, anything else Forget.
+            val isRight = optionWordId == question.wordId
+            grade(optionWordId, if (isRight) ReviewGrade.GOOD else ReviewGrade.FORGET)
+        }
+
+        /** The word is checked by itself once its last letter is in. */
+        fun onRecallType(input: String) {
+            val word = recallWord() ?: return
+            val typed = word.accept(input)
+            val previous = _uiState.value.recall
+            if (typed == previous.typed) return
+            val isWrong = word.isComplete(typed) && !word.isRight(typed)
+            val recall =
+                previous.copy(
+                    typed = typed,
+                    isWrong = isWrong,
+                    hadHelp = previous.hadHelp || isWrong,
+                )
+            _uiState.update { it.copy(recall = recall) }
+            if (word.isRight(typed)) finishRecall(recall)
+        }
+
+        fun onRecallHint() {
+            val word = recallWord() ?: return
+            _uiState.update { it.copy(recall = it.recall.copy(hadHelp = true)) }
+            onRecallType(word.withNextLetter(_uiState.value.recall.typed))
+        }
+
+        /** Hearing the word gives most of it away, so it counts as help. */
+        fun onRecallListen() {
+            if (recallWord() == null) return
+            _uiState.update { it.copy(recall = it.recall.copy(hadHelp = true)) }
+        }
+
+        /** "Đáp án": the word was forgotten. */
+        fun onRecallReveal() {
+            if (recallWord() != null) grade(chosenWordId = "", grade = ReviewGrade.FORGET)
+        }
+
+        private fun recallWord(): RecallWord? {
+            val state = _uiState.value
+            if (state.feedback != null || state.isCompleting) return null
+            return state.questionWord?.let { RecallWord(it.headword) }
+        }
+
+        private fun finishRecall(recall: RecallState) {
+            val wordId = _uiState.value.question?.wordId ?: return
+            grade(wordId, if (recall.hadHelp) ReviewGrade.HARD else ReviewGrade.GOOD)
+        }
+
+        private fun grade(
+            chosenWordId: String,
+            grade: ReviewGrade,
+        ) {
             val state = _uiState.value
             val session = state.session ?: return
             if (state.feedback != null || state.isCompleting) return
             val question = state.question ?: return
-            val feedback = AnswerFeedback(question = question, chosenWordId = optionWordId)
-            // Quiz grading from the web: right on the first pick is Good, anything else Forget.
-            val grade = if (feedback.isCorrect) ReviewGrade.GOOD else ReviewGrade.FORGET
+            val feedback = AnswerFeedback(question = question, chosenWordId = chosenWordId)
             // Right or wrong shows at once; recording and sending happen behind it.
             _uiState.update {
                 it.copy(
@@ -148,7 +217,7 @@ class ReviewSessionViewModel
         fun onContinue() {
             val state = _uiState.value
             if (state.feedback == null) return
-            _uiState.update { it.copy(feedback = null) }
+            _uiState.update { it.copy(feedback = null, recall = RecallState()) }
             if (state.session?.isFinished == true) complete()
         }
 
@@ -163,6 +232,7 @@ class ReviewSessionViewModel
             _uiState.update {
                 ReviewSessionUiState(
                     source = ReviewSource.WORDS,
+                    isRecall = it.isRecall,
                     isOnline = it.isOnline,
                     pendingAnswers = it.pendingAnswers,
                 )

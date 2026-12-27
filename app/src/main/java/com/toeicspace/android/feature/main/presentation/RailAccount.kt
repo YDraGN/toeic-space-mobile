@@ -1,19 +1,25 @@
 package com.toeicspace.android.feature.main.presentation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -21,6 +27,10 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.UserAvatar
 import com.toeicspace.android.core.ui.components.selectedDroplet
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
@@ -44,14 +54,22 @@ internal fun RailAccount(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val nameColor = if (isSelected) colors.onPrimary else colors.onSurface
-    val detailColor = if (isSelected) colors.onPrimary else colors.onSurfaceVariant
+    val nameColor = if (isSelected) OnHero else colors.onSurface
+    val detailColor = if (isSelected) OnHero else colors.onSurfaceVariant
     Row(
         modifier =
             modifier
                 .then(if (expanded) Modifier.fillMaxWidth() else Modifier)
                 // Same gradient as the selected tabs, so Profile reads as one of them.
-                .selectedDroplet(
+                .then(
+                    if (expanded && !isSelected) {
+                        Modifier
+                            .background(CardSurface, AccountShape)
+                            .border(Dimens.strokeThin, CardBorder, AccountShape)
+                    } else {
+                        Modifier
+                    },
+                ).selectedDroplet(
                     isSelected,
                     AccountShape,
                 ).selectable(

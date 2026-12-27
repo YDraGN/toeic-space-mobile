@@ -69,6 +69,12 @@ fun NavController.navigateToGrammarTopic(
     part: String = "theory",
 ) = navigate(GrammarTopicDestination(topic, part), SingleTop)
 
+/** From the test of a topic to the next one: Back then leads to the roadmap, not to the test. */
+fun NavController.navigateToNextGrammarTopic(topic: Int) {
+    if (!popBackStack<GrammarTopicDestination>(inclusive = true)) popBackStack()
+    navigateToGrammarTopic(topic)
+}
+
 fun NavController.navigateToGrammarQuiz(destination: GrammarQuizDestination) =
     navigate(destination, SingleTop)
 
@@ -80,6 +86,7 @@ fun NavController.navigateToGrammarMistakes() = navigate(GrammarMistakesDestinat
 fun NavGraphBuilder.grammarScreens(
     onBack: () -> Unit,
     onOpenTopic: (topic: Int, part: String) -> Unit,
+    onOpenNextTopic: (topic: Int) -> Unit,
     onOpenQuiz: (GrammarQuizDestination) -> Unit,
     onOpenComments: (topic: Int) -> Unit,
     onOpenMistakes: () -> Unit,
@@ -111,7 +118,12 @@ fun NavGraphBuilder.grammarScreens(
         GrammarCommentsRoute(onBackClick = onBack, onSignInClick = onSignInClick)
     }
     composable<GrammarQuizDestination> {
-        GrammarQuizRoute(onBackClick = onBack, onSignInClick = onSignInClick)
+        GrammarQuizRoute(
+            onBackClick = onBack,
+            onSignInClick = onSignInClick,
+            onNextTopic = onOpenNextTopic,
+            onMistakesClick = onOpenMistakes,
+        )
     }
     composable<GrammarMistakesDestination> {
         GrammarMistakesRoute(

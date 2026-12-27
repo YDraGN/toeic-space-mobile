@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,18 +26,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.theme.ExamFourSkillsContainer
-import com.toeicspace.android.core.ui.theme.ExamFourSkillsContent
-import com.toeicspace.android.core.ui.theme.ExamListeningReadingContainer
-import com.toeicspace.android.core.ui.theme.ExamListeningReadingContent
-import com.toeicspace.android.core.ui.theme.ExamSpeakingWritingContainer
-import com.toeicspace.android.core.ui.theme.ExamSpeakingWritingContent
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.LevelAdvanced
 import com.toeicspace.android.core.ui.theme.LevelBeginner
-import com.toeicspace.android.core.ui.theme.LevelDotOff
 import com.toeicspace.android.core.ui.theme.LevelIntermediate
+import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PillShape
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.TagTones
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -62,19 +60,21 @@ val CourseLevel.labelRes: Int
         }
 
 private val CourseExamType.container: Color
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
-            CourseExamType.LISTENING_READING -> ExamListeningReadingContainer
-            CourseExamType.SPEAKING_WRITING -> ExamSpeakingWritingContainer
-            CourseExamType.FOUR_SKILLS -> ExamFourSkillsContainer
+            CourseExamType.LISTENING_READING -> SkyTone.container
+            CourseExamType.SPEAKING_WRITING -> BlushTone.container
+            CourseExamType.FOUR_SKILLS -> MintTone.container
         }
 
 private val CourseExamType.content: Color
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
-            CourseExamType.LISTENING_READING -> ExamListeningReadingContent
-            CourseExamType.SPEAKING_WRITING -> ExamSpeakingWritingContent
-            CourseExamType.FOUR_SKILLS -> ExamFourSkillsContent
+            CourseExamType.LISTENING_READING -> SkyTone.content
+            CourseExamType.SPEAKING_WRITING -> BlushTone.content
+            CourseExamType.FOUR_SKILLS -> MintTone.content
         }
 
 /** The exam a course prepares for, in that exam's own color. */
@@ -88,7 +88,7 @@ fun ExamTypeBadge(
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         color = examType.content,
-        maxLines = 1,
+        maxLines = 2,
         modifier =
             modifier
                 .clip(PillShape)
@@ -102,6 +102,7 @@ private val LevelDotSize = 6.dp
 
 /** Green for Beginner, violet for Intermediate, coral for Advanced: none of them is an exam hue. */
 val CourseLevel.color: Color
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
             CourseLevel.BEGINNER -> LevelBeginner
@@ -136,7 +137,7 @@ fun CourseLevelBadge(
                         Modifier
                             .size(LevelDotSize)
                             .clip(CircleShape)
-                            .background(if (lit) levelColor else LevelDotOff),
+                            .background(if (lit) levelColor else SubtleBorder),
                 )
             }
         }
@@ -145,7 +146,7 @@ fun CourseLevelBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = levelColor,
-            maxLines = 1,
+            maxLines = 2,
         )
     }
 }
@@ -187,7 +188,7 @@ fun ToneBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = tone.content,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

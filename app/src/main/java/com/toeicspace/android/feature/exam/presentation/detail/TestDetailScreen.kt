@@ -1,6 +1,8 @@
 package com.toeicspace.android.feature.exam.presentation.detail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -23,26 +25,33 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.DetailScaffold
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
+import com.toeicspace.android.core.ui.theme.InkSoft
+import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.exam.domain.ActiveTestAttempt
 import com.toeicspace.android.feature.exam.domain.AttemptMode
 import com.toeicspace.android.feature.exam.domain.ToeicParts
 import com.toeicspace.android.feature.exam.domain.ToeicTestDetail
 import com.toeicspace.android.feature.exam.domain.testLabel
-import com.toeicspace.android.feature.exam.presentation.components.PartLabel
-import com.toeicspace.android.feature.exam.presentation.components.PixelBadge
+import com.toeicspace.android.feature.exam.presentation.components.ExamBadge
+import com.toeicspace.android.feature.exam.presentation.components.partNameRes
 import com.toeicspace.android.feature.exam.presentation.home.previewTests
 
 data class TestDetailActions(
@@ -99,9 +108,15 @@ internal fun TestDetailScreen(
 ) {
     val detail = state.detail
     DetailScaffold(
+        scene = ToeicScene.WINDMILL,
         title = detail?.let { testLabel(it.test) } ?: stringResource(R.string.exam_title_test),
         onBackClick = actions.onBackClick,
         snackbarHostState = snackbarHostState,
+        bottomBar = {
+            if (detail != null && state.isSignedIn) {
+                MockBar(state = state, onStartMock = actions.onStartMock)
+            }
+        },
     ) {
         when {
             state.isLoading && detail == null -> LoadingState(fullScreen = false)
@@ -124,37 +139,44 @@ private fun TestDetailBody(
     actions: TestDetailActions,
 ) {
     val test = detail.test
-    DetailSheet(title = test.title, body = test.description, ruled = true) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PixelBadge(
-                text = stringResource(R.string.exam_label_questions_short, test.totalQuestions),
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MascotView(
+            mascotResId = R.drawable.oy2_determined,
+            size = Dimens.mascotSm,
+            isFloating = false,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(
+                text = stringResource(R.string.exam_title_ready),
+                style = MaterialTheme.typography.headlineSmall,
+                color = OceanicInk,
             )
-            PixelBadge(
-                text = stringResource(R.string.exam_label_minutes_short, test.durationMinutes),
-            )
-            test.category?.let { Text(text = it, style = AppTextStyles.Caption, color = HintText) }
-        }
-        ToeicParts.ALL.forEach { part ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                PartLabel(part = part, modifier = Modifier.weight(1f, fill = false))
-                Text(
-                    text =
-                        stringResource(
-                            R.string.exam_label_questions_count,
-                            detail.partCounts[part] ?: ToeicParts.FULL_TEST_COUNTS.getValue(part),
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OceanicInk,
+                ExamBadge(
+                    text = stringResource(R.string.exam_label_questions_short, test.totalQuestions),
                 )
+                ExamBadge(
+                    text = stringResource(R.string.exam_label_minutes_short, test.durationMinutes),
+                    tone = PeachTone,
+                )
+                test.category?.let { ExamBadge(text = it, tone = LilacTone) }
             }
         }
     }
+    test.description?.takeIf { it.isNotBlank() }?.let {
+        Text(text = it, style = MaterialTheme.typography.bodyMedium, color = OceanicInk)
+    }
+    if (state.isSignedIn) {
+        state.active?.let { active -> ActiveCard(active, actions.onContinue) }
+    }
+    PartsCard(R.string.exam_label_listening, ToeicParts.LISTENING, detail)
+    PartsCard(R.string.exam_label_reading, ToeicParts.READING, detail)
 
     if (!state.isSignedIn) {
         SignInRequiredState(
@@ -165,34 +187,6 @@ private fun TestDetailBody(
             fullScreen = false,
         )
         return
-    }
-
-    state.active?.let { active -> ActiveCard(active, actions.onContinue) }
-
-    DetailSheet(
-        title = stringResource(R.string.exam_title_mock),
-        body = stringResource(R.string.exam_body_mock, test.durationMinutes),
-    ) {
-        PrimaryButton(
-            text = stringResource(R.string.exam_action_start_mock),
-            onClick = actions.onStartMock,
-            isLoading = state.startingMode == AttemptMode.FULL_TEST,
-            loadingText = stringResource(R.string.exam_label_preparing),
-            enabled = state.startingMode == null,
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = {
-                Icon(
-                    painterResource(R.drawable.ic_clock),
-                    null,
-                    Modifier.size(Dimens.iconSm),
-                )
-            },
-        )
-        Text(
-            text = stringResource(R.string.exam_hint_preparing),
-            style = AppTextStyles.Caption,
-            color = HintText,
-        )
     }
 
     DetailSheet(
@@ -241,6 +235,66 @@ private fun TestDetailBody(
     }
 }
 
+/** The whole test against the clock. The first opening of a test can take a while. */
+@Composable
+private fun MockBar(
+    state: TestDetailUiState,
+    onStartMock: () -> Unit,
+) {
+    BottomActionBar {
+        PrimaryButton(
+            text = stringResource(R.string.exam_action_start_mock),
+            onClick = onStartMock,
+            isLoading = state.startingMode == AttemptMode.FULL_TEST,
+            loadingText = stringResource(R.string.exam_label_preparing),
+            enabled = state.startingMode == null,
+            modifier = Modifier.weight(1f),
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_clock),
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.iconSm),
+                )
+            },
+        )
+    }
+}
+
+/** One section of the test: its parts by name, with their number of questions. */
+@Composable
+private fun PartsCard(
+    @StringRes titleRes: Int,
+    parts: List<Int>,
+    detail: ToeicTestDetail,
+) {
+    DetailSheet(title = stringResource(titleRes)) {
+        parts.forEach { part ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+                Text(
+                    text = stringResource(R.string.exam_label_part, part),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = OceanicInk,
+                )
+                Text(
+                    text = stringResource(partNameRes(part)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSoft,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text =
+                        stringResource(
+                            R.string.exam_label_questions_count,
+                            detail.partCounts[part] ?: ToeicParts.FULL_TEST_COUNTS.getValue(part),
+                        ),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = OceanicInk,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 internal fun ActiveCard(
     active: ActiveTestAttempt,
@@ -278,10 +332,10 @@ internal fun ActiveCard(
 
 private val previewDetail = ToeicTestDetail(previewTests().first(), ToeicParts.FULL_TEST_COUNTS)
 
-@Preview(name = "Test · member", widthDp = 390, heightDp = 1400)
+@ScreenPreviews
 @Composable
 private fun TestDetailPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         TestDetailScreen(
             state =
                 TestDetailUiState(
@@ -306,7 +360,7 @@ private fun TestDetailPreview() {
 @Preview(name = "Test · guest · tablet", widthDp = 1024, heightDp = 900)
 @Composable
 private fun TestDetailGuestPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         TestDetailScreen(
             state = TestDetailUiState(isLoading = false, detail = previewDetail),
             actions = TestDetailActions(),
@@ -317,7 +371,7 @@ private fun TestDetailGuestPreview() {
 @Preview(name = "Test · error", widthDp = 390, heightDp = 700)
 @Composable
 private fun TestDetailErrorPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         TestDetailScreen(
             state = TestDetailUiState(isLoading = false, error = AppError.Server("NOT_FOUND", 404)),
             actions = TestDetailActions(),

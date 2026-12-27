@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,13 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,9 +38,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -49,31 +52,38 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
-import com.toeicspace.android.core.ui.components.AppTopBar
+import com.toeicspace.android.core.ui.components.AskSheet
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.SceneBarTitle
+import com.toeicspace.android.core.ui.components.SceneHeader
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.JournalPaper
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PearlPaper
-import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.exam.domain.AnswerOption
 import com.toeicspace.android.feature.exam.domain.AttemptMode
 import com.toeicspace.android.feature.exam.domain.buildAttemptGroups
 import com.toeicspace.android.feature.exam.domain.counts
 import com.toeicspace.android.feature.exam.domain.formatClock
-import com.toeicspace.android.feature.exam.presentation.components.PixelBadge
 import com.toeicspace.android.feature.exam.presentation.examSnackbarRes
 
 data class ExamPlayerActions(
@@ -107,7 +117,8 @@ fun ExamPlayerRoute(
         !state.isReview && state.groups.isNotEmpty() && state.finishedAttemptId == null
 
     LifecycleResumeEffect(viewModel) {
-        onPauseOrDispose { viewModel.audio.pause() }
+        viewModel.onScreenResumed()
+        onPauseOrDispose { viewModel.onScreenPaused() }
     }
     LaunchedEffect(state.finishedAttemptId) {
         state.finishedAttemptId?.let { id ->
@@ -148,32 +159,26 @@ fun ExamPlayerRoute(
     )
 
     if (confirmExit) {
-        AlertDialog(
-            onDismissRequest = { confirmExit = false },
-            title = { Text(stringResource(R.string.exam_title_leave)) },
-            text = {
-                Text(
-                    stringResource(
-                        if (state.isMock) {
-                            R.string.exam_body_leave_mock
-                        } else {
-                            R.string.exam_body_leave_practice
-                        },
-                    ),
-                )
+        AskSheet(
+            title = stringResource(R.string.exam_title_leave),
+            body =
+                stringResource(
+                    if (state.isMock) {
+                        R.string.exam_body_leave_mock
+                    } else {
+                        R.string.exam_body_leave_practice
+                    },
+                ),
+            confirmText = stringResource(R.string.exam_action_leave),
+            dismissText = stringResource(R.string.exam_action_stay),
+            onConfirm = {
+                confirmExit = false
+                viewModel.audio.pause()
+                onBackClick()
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmExit = false
-                    viewModel.audio.pause()
-                    onBackClick()
-                }) { Text(stringResource(R.string.exam_action_leave)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmExit = false },
-                ) { Text(stringResource(R.string.exam_action_stay)) }
-            },
+            onDismiss = { confirmExit = false },
+            mascotResId = R.drawable.oy2_waiting,
+            isDestructive = true,
         )
     }
 }
@@ -191,17 +196,16 @@ internal fun ExamPlayerScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
+    KeepScreenOn()
     val twoPane = windowWidth.isAtLeastMedium
     var showNavigator by rememberSaveable { mutableStateOf(false) }
     Scaffold(
-        modifier = Modifier.background(JournalPaper),
-        containerColor = JournalPaper,
+        modifier = Modifier.pageBackground(),
+        containerColor = Color.Transparent,
         topBar = {
             PlayerTopBar(
                 state = state,
-                showGridButton = !twoPane && state.groups.isNotEmpty(),
                 onClose = actions.onClose,
-                onGridClick = { showNavigator = true },
                 onRetrySaves = actions.onRetrySaves,
             )
         },
@@ -210,11 +214,11 @@ internal fun ExamPlayerScreen(
                 PlayerBottomBar(
                     state = state,
                     actions = actions,
-                    showSubmit = !twoPane,
+                    onNavigatorClick = { showNavigator = true }.takeIf { !twoPane },
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
@@ -245,7 +249,7 @@ internal fun ExamPlayerScreen(
                 Box(
                     modifier =
                         Modifier.fillMaxSize().background(
-                            JournalPaper.copy(alpha = OVERLAY_ALPHA),
+                            CardSurface.copy(alpha = OVERLAY_ALPHA),
                         ),
                     contentAlignment = Alignment.Center,
                 ) { LoadingState(message = stringResource(R.string.exam_label_submitting)) }
@@ -256,7 +260,7 @@ internal fun ExamPlayerScreen(
     if (showNavigator && !twoPane) {
         ModalBottomSheet(
             onDismissRequest = { showNavigator = false },
-            containerColor = PearlPaper,
+            containerColor = CardSurface,
         ) {
             Column(
                 modifier =
@@ -293,65 +297,72 @@ internal fun ExamPlayerScreen(
     if (state.showSubmitDialog) SubmitDialog(state, actions)
 }
 
+private val ClockMinHeight = 44.dp
 private const val OVERLAY_ALPHA = 0.85f
 
 @Composable
 private fun PlayerTopBar(
     state: ExamPlayerUiState,
-    showGridButton: Boolean,
     onClose: () -> Unit,
-    onGridClick: () -> Unit,
     onRetrySaves: () -> Unit,
 ) {
-    AppTopBar(
-        leadingContent = {
+    SceneHeader(scene = ToeicScene.WINDMILL, compact = true) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             ToeicIconButton(
                 onClick = onClose,
                 contentDescription = stringResource(R.string.exam_cd_close),
             ) {
                 Icon(painterResource(R.drawable.ic_x), contentDescription = null)
             }
-            Column(modifier = Modifier.weight(1f).padding(start = Spacing.smd)) {
-                Text(
-                    text = state.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = OceanicInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            when {
-                                state.isReview -> R.string.exam_label_mode_review
-                                state.mode == AttemptMode.FULL_TEST -> R.string.exam_label_mode_mock
-                                else -> R.string.exam_label_mode_practice
-                            },
-                        ),
-                    style = AppTextStyles.Caption,
-                    color = HintText,
-                )
-            }
-        },
-        trailingContent = {
-            SaveIndicator(state.saveStatus, onRetrySaves)
-            state.remainingSeconds?.let { seconds ->
-                PixelBadge(
-                    text = formatClock(seconds),
-                    tone = if (state.isTimeLow) BlushTone else SkyTone,
-                    modifier = Modifier.padding(horizontal = Spacing.xs),
-                )
-            }
-            if (showGridButton) {
-                ToeicIconButton(
-                    onClick = onGridClick,
-                    contentDescription = stringResource(R.string.exam_cd_open_navigator),
-                ) {
-                    Icon(painterResource(R.drawable.ic_layout_grid), contentDescription = null)
-                }
-            }
-        },
-    )
+            SceneBarTitle(
+                title = state.title,
+                subtitle =
+                    stringResource(
+                        when {
+                            state.isReview -> R.string.exam_label_mode_review
+                            state.mode == AttemptMode.FULL_TEST -> R.string.exam_label_mode_mock
+                            else -> R.string.exam_label_mode_practice
+                        },
+                    ),
+                modifier = Modifier.weight(1f),
+            )
+            state.remainingSeconds?.let { seconds -> ClockPill(seconds, state.isTimeLow) }
+        }
+        SaveIndicator(state.saveStatus, onRetrySaves)
+    }
+}
+
+/** The time left, in red once it runs low. */
+@Composable
+private fun ClockPill(
+    seconds: Long,
+    isLow: Boolean,
+) {
+    val colors = LocalToeicColors.current
+    val ink = if (isLow) BlushTone.content else colors.ink
+    Row(
+        modifier =
+            Modifier
+                .background(
+                    if (isLow) BlushTone.container else colors.card,
+                    MaterialTheme.shapes.small,
+                ).border(Dimens.strokeThin, colors.line, MaterialTheme.shapes.small)
+                .heightIn(min = ClockMinHeight)
+                .padding(horizontal = Spacing.smd),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_clock),
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(Dimens.iconSm),
+        )
+        Text(text = formatClock(seconds), style = MaterialTheme.typography.labelLarge, color = ink)
+    }
 }
 
 @Composable
@@ -396,21 +407,37 @@ private fun PaperColumn(
     // A new scroll position per group, so every group starts at its top.
     val scroll = rememberSaveable(group.id, saver = ScrollState.Saver) { ScrollState(0) }
     Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        GroupSheet(
-            group = group,
-            audio = audio,
-            canAnswer = state.canAnswer,
-            isReview = state.isReview,
-            onAnswer = actions.onAnswer,
-            onFlag = actions.onFlag,
-            audioControls = audioControls,
+        Column(
             modifier =
                 Modifier
                     .widthIn(max = PaperMaxWidth)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-        )
+                    .padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+        ) {
+            val position =
+                stringResource(
+                    R.string.exam_label_group_position,
+                    state.currentIndex + 1,
+                    state.groups.size,
+                )
+            ToeicProgressBar(
+                progress = (state.currentIndex + 1f) / state.groups.size,
+                modifier = Modifier.semantics { contentDescription = position },
+            )
+            GroupSheet(
+                group = group,
+                audio = audio,
+                canAnswer = state.canAnswer,
+                isReview = state.isReview,
+                onAnswer = actions.onAnswer,
+                onFlag = actions.onFlag,
+                audioControls = audioControls,
+                modifier =
+                    Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -422,8 +449,8 @@ private fun NavigatorPanel(
 ) {
     Surface(
         modifier = modifier,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(Spacing.md),
@@ -468,61 +495,66 @@ private fun CountsLine(state: ExamPlayerUiState) {
     )
 }
 
+/** Back, all questions, forward; the last page hands in the paper instead. */
 @Composable
 private fun PlayerBottomBar(
     state: ExamPlayerUiState,
     actions: ExamPlayerActions,
-    showSubmit: Boolean,
+    onNavigatorClick: (() -> Unit)?,
 ) {
     val isLast = state.currentIndex >= state.groups.lastIndex
-    Surface(color = PearlPaper, border = BorderStroke(Dimens.borderHairline, CardBorder)) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ToeicIconButton(
-                onClick = actions.onPrevious,
-                enabled = state.currentIndex > 0,
-                contentDescription = stringResource(R.string.exam_cd_previous),
-            ) { Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null) }
-            Text(
-                text =
-                    stringResource(
-                        R.string.exam_label_group_position,
-                        state.currentIndex + 1,
-                        state.groups.size,
-                    ),
-                style = AppTextStyles.Caption,
-                color = HintText,
+    BottomActionBar {
+        SecondaryButton(
+            text = stringResource(R.string.exam_action_previous),
+            onClick = actions.onPrevious,
+            enabled = state.currentIndex > 0,
+            modifier = Modifier.weight(1f),
+        )
+        if (onNavigatorClick != null) {
+            SecondaryButton(
+                text = stringResource(R.string.exam_action_all_questions),
+                onClick = onNavigatorClick,
+                modifier = Modifier.weight(1f),
             )
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                when {
-                    state.canCheckCurrent ->
-                        SecondaryButton(
-                            text = stringResource(R.string.exam_action_check),
-                            onClick = actions.onCheck,
-                            isLoading = state.isChecking,
-                        )
-                    isLast && showSubmit && !state.isReview ->
-                        PrimaryButton(
-                            text = stringResource(R.string.exam_action_submit),
-                            onClick = actions.onSubmitClick,
-                        )
-                    else -> Unit
-                }
-            }
-            ToeicIconButton(
-                onClick = actions.onNext,
-                enabled = !isLast,
-                contentDescription = stringResource(R.string.exam_cd_next),
-            ) { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) }
+        }
+        when {
+            state.canCheckCurrent ->
+                PrimaryButton(
+                    text = stringResource(R.string.exam_action_check),
+                    onClick = actions.onCheck,
+                    isLoading = state.isChecking,
+                    modifier = Modifier.weight(1f),
+                )
+            isLast && !state.isReview ->
+                PrimaryButton(
+                    text = stringResource(R.string.exam_action_submit),
+                    onClick = actions.onSubmitClick,
+                    enabled = !state.isSubmitting,
+                    modifier = Modifier.weight(1f),
+                )
+            else ->
+                PrimaryButton(
+                    text = stringResource(R.string.exam_action_next),
+                    onClick = actions.onNext,
+                    enabled = !isLast,
+                    modifier = Modifier.weight(1f),
+                )
         }
     }
+}
+
+@Composable
+private fun SubmitCount(
+    text: String,
+    color: Color,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = color,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -531,46 +563,36 @@ private fun SubmitDialog(
     actions: ExamPlayerActions,
 ) {
     val counts = state.groups.counts()
-    AlertDialog(
-        onDismissRequest = actions.onSubmitDismiss,
-        title = { Text(stringResource(R.string.exam_title_submit)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(stringResource(R.string.exam_body_submit, counts.answered, counts.total))
-                if (counts.unanswered > 0) {
-                    Text(
-                        stringResource(R.string.exam_body_submit_unanswered, counts.unanswered),
-                        color = BlushTone.content,
-                    )
-                }
-                if (counts.flagged > 0) {
-                    Text(
-                        stringResource(R.string.exam_body_submit_flagged, counts.flagged),
-                        color = HintText,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = actions.onSubmitConfirm,
-            ) { Text(stringResource(R.string.exam_action_submit)) }
-        },
-        dismissButton = {
-            TextButton(onClick = actions.onSubmitDismiss) {
-                Text(stringResource(R.string.exam_action_keep_working))
-            }
-        },
-        containerColor = PearlPaper,
-    )
+    AskSheet(
+        title = stringResource(R.string.exam_title_submit),
+        body = stringResource(R.string.exam_body_submit, counts.answered, counts.total),
+        confirmText = stringResource(R.string.exam_action_submit),
+        dismissText = stringResource(R.string.exam_action_keep_working),
+        onConfirm = actions.onSubmitConfirm,
+        onDismiss = actions.onSubmitDismiss,
+        mascotResId = R.drawable.oy2_determined,
+    ) {
+        if (counts.unanswered > 0) {
+            SubmitCount(
+                text = stringResource(R.string.exam_body_submit_unanswered, counts.unanswered),
+                color = BlushTone.content,
+            )
+        }
+        if (counts.flagged > 0) {
+            SubmitCount(
+                text = stringResource(R.string.exam_body_submit_flagged, counts.flagged),
+                color = HintText,
+            )
+        }
+    }
 }
 
 // ---- Previews ----
 
-@Preview(name = "Player · phone · reading", widthDp = 390, heightDp = 860)
+@ScreenPreviews
 @Composable
 private fun PlayerPhonePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamPlayerScreen(
             state = previewPlayerState(),
             audio = AudioState(),
@@ -583,7 +605,7 @@ private fun PlayerPhonePreview() {
 @Preview(name = "Player · phone · listening", widthDp = 390, heightDp = 860)
 @Composable
 private fun PlayerListeningPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamPlayerScreen(
             state = previewPlayerState().copy(currentIndex = 0),
             audio =
@@ -602,7 +624,7 @@ private fun PlayerListeningPreview() {
 @Preview(name = "Player · tablet · two panes", widthDp = 1280, heightDp = 800)
 @Composable
 private fun PlayerTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamPlayerScreen(
             state = previewPlayerState(),
             audio = AudioState(),
@@ -615,7 +637,7 @@ private fun PlayerTabletPreview() {
 @Preview(name = "Review · phone", widthDp = 390, heightDp = 860)
 @Composable
 private fun PlayerReviewPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamPlayerScreen(
             state = previewPlayerState(review = true),
             audio = AudioState(),
@@ -628,7 +650,7 @@ private fun PlayerReviewPreview() {
 @Preview(name = "Player · error", widthDp = 390, heightDp = 700)
 @Composable
 private fun PlayerErrorPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ExamPlayerScreen(
             state = ExamPlayerUiState(isLoading = false, error = AppError.Network),
             audio = AudioState(),

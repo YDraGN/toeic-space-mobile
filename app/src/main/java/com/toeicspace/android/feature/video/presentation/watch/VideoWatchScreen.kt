@@ -1,6 +1,9 @@
 package com.toeicspace.android.feature.video.presentation.watch
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,19 +30,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -48,25 +53,30 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
-import com.toeicspace.android.core.ui.components.AppTopBar
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.SceneAppBar
+import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.OnHero
-import com.toeicspace.android.core.ui.theme.PearlPaper
-import com.toeicspace.android.core.ui.theme.PrimaryBorder
-import com.toeicspace.android.core.ui.theme.QuietFill
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.core.ui.theme.VideoBackdrop
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.video.domain.OpenedVideo
 import com.toeicspace.android.feature.video.domain.TranscriptLine
 
@@ -87,10 +97,13 @@ data class VideoWatchActions(
     val onPlayerError: (Int) -> Unit = {},
     val onLineClick: (Int) -> Unit = {},
     val onReplayLine: () -> Unit = {},
+    val onSlowLine: () -> Unit = {},
     val onNextLine: () -> Unit = {},
     val onSeekHandled: () -> Unit = {},
-    val onWordClick: (String) -> Unit = {},
+    val onWordClick: (lineIndex: Int, position: Int) -> Unit = { _, _ -> },
+    val onCardWordClick: (position: Int) -> Unit = {},
     val onRetryWord: () -> Unit = {},
+    val onSaveWord: () -> Unit = {},
     val onWordCardDismiss: () -> Unit = {},
     val exercise: ExerciseActions = ExerciseActions(),
 )
@@ -118,10 +131,13 @@ internal fun VideoWatchRoute(
                 onPlayerError = viewModel::onPlayerError,
                 onLineClick = viewModel::onLineClick,
                 onReplayLine = viewModel::onReplayLine,
+                onSlowLine = viewModel::onSlowLine,
                 onNextLine = viewModel::onNextLine,
                 onSeekHandled = viewModel::onSeekHandled,
                 onWordClick = viewModel::onWordClick,
+                onCardWordClick = viewModel::onCardWordClick,
                 onRetryWord = viewModel::onRetryWord,
+                onSaveWord = viewModel::onSaveWord,
                 onWordCardDismiss = viewModel::onWordCardDismiss,
                 exercise =
                     ExerciseActions(
@@ -167,29 +183,14 @@ internal fun VideoWatchScreen(
     },
 ) {
     Scaffold(
-        modifier = modifier.oceanBackground(),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
-            AppTopBar(
-                leadingContent = {
-                    ToeicIconButton(
-                        onClick = actions.onBackClick,
-                        contentDescription = stringResource(R.string.common_action_back),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_left),
-                            contentDescription = null,
-                        )
-                    }
-                    Text(
-                        text = state.title.ifBlank { stringResource(R.string.video_title_catalog) },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = Spacing.smd),
-                    )
-                },
+            SceneAppBar(
+                title = state.title.ifBlank { stringResource(R.string.video_title_catalog) },
+                onBackClick = actions.onBackClick,
+                scene = ToeicScene.LIGHTHOUSE_MORNING,
+                compact = true,
             )
         },
     ) { innerPadding ->
@@ -225,7 +226,9 @@ internal fun VideoWatchScreen(
     state.wordCard?.let { card ->
         WordCardSheet(
             state = card,
+            onWordClick = actions.onCardWordClick,
             onRetry = actions.onRetryWord,
+            onSave = actions.onSaveWord,
             onDismiss = actions.onWordCardDismiss,
         )
     }
@@ -239,6 +242,7 @@ private fun Reader(
     windowWidth: WindowWidth,
     playerContent: @Composable (OpenedVideo, Int, YouTubePlayerController) -> Unit,
 ) {
+    if (state.isPlaying) KeepScreenOn()
     val controller = remember(load.video.videoId) { YouTubePlayerController() }
     LaunchedEffect(state.pendingSeekSeconds, state.pendingCue) {
         if (state.pendingSeekSeconds == null && state.pendingCue == null) return@LaunchedEffect
@@ -410,10 +414,40 @@ private fun Transcript(
                     )
                 } else {
                     TranscriptList(state, actions, Modifier.weight(1f))
+                    if (state.lines.isNotEmpty() && state.playerErrorCode == null) {
+                        LineBar(actions)
+                    }
                 }
             }
     }
 }
+
+@Composable
+private fun LineBar(actions: VideoWatchActions) {
+    BottomActionBar {
+        SecondaryButton(
+            text = stringResource(R.string.video_action_replay),
+            onClick = actions.onReplayLine,
+            modifier = Modifier.weight(1f),
+            leadingIcon = { BarIcon(R.drawable.ic_refresh) },
+        )
+        SecondaryButton(
+            text = stringResource(R.string.video_action_slow),
+            onClick = actions.onSlowLine,
+            modifier = Modifier.weight(1f),
+            leadingIcon = { BarIcon(R.drawable.ic_snail) },
+        )
+    }
+}
+
+@Composable
+private fun BarIcon(
+    @DrawableRes iconRes: Int,
+) = Icon(
+    painter = painterResource(iconRes),
+    contentDescription = null,
+    modifier = Modifier.size(Dimens.iconSm),
+)
 
 @Composable
 private fun TranscriptNotice(
@@ -452,20 +486,21 @@ private fun TranscriptList(
         }
     }
     val linkStyles = TextLinkStyles(style = SpanStyle(color = OceanicInk))
+    val shape = MaterialTheme.shapes.medium
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxWidth().testTag(TestTags.VIDEO_TRANSCRIPT),
-        contentPadding = PaddingValues(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.md, vertical = Spacing.smd)
+                .hardShadow(shape)
+                .clip(shape)
+                .background(CardSurface)
+                .border(Dimens.strokeThin, CardBorder, shape)
+                .testTag(TestTags.VIDEO_TRANSCRIPT),
+        contentPadding = PaddingValues(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        item(key = "label") {
-            Text(
-                text = stringResource(R.string.video_label_transcript),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         itemsIndexed(state.lines, key = { _, line -> line.index }) { index, line ->
             TranscriptRow(
                 line = line,
@@ -486,15 +521,15 @@ private fun TranscriptRow(
     showTranslation: Boolean,
     linkStyles: TextLinkStyles,
     onClick: () -> Unit,
-    onWordClick: (String) -> Unit,
+    onWordClick: (lineIndex: Int, position: Int) -> Unit,
 ) {
-    val text = remember(line.text, linkStyles) { line.linkedText(linkStyles, onWordClick) }
+    val text = remember(line, linkStyles) { line.linkedText(linkStyles, onWordClick) }
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
-        color = if (active) PearlPaper else QuietFill,
-        border = BorderStroke(Dimens.borderHairline, if (active) PrimaryBorder else CardBorder),
+        color = if (active) SkyTone.container else Color.Transparent,
+        border = if (active) BorderStroke(Dimens.strokeThin, AccentBlue) else null,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
@@ -520,14 +555,14 @@ private fun TranscriptRow(
 /** Every word is its own link to the word card; the spaces between them stay plain. */
 private fun TranscriptLine.linkedText(
     styles: TextLinkStyles,
-    onWordClick: (String) -> Unit,
+    onWordClick: (lineIndex: Int, position: Int) -> Unit,
 ): AnnotatedString =
     buildAnnotatedString {
         words.forEachIndexed { position, word ->
             if (position > 0) append(' ')
             withLink(
                 LinkAnnotation.Clickable(tag = word, styles = styles) {
-                    onWordClick(word)
+                    onWordClick(index, position)
                 },
             ) { append(word) }
         }
@@ -543,6 +578,8 @@ private fun AppError.videoMessage(): String? =
         CODE_NO_ENGLISH -> stringResource(R.string.video_body_no_english)
         CODE_VIDEO_UNAVAILABLE -> stringResource(R.string.video_body_unavailable)
         CODE_SUBTITLES_TIMEOUT -> stringResource(R.string.video_body_subs_timeout)
+        CODE_QUOTA_EXCEEDED -> stringResource(R.string.video_body_quota)
+        CODE_UPSTREAM_UNAVAILABLE -> stringResource(R.string.video_body_upstream)
         else -> null
     }
 

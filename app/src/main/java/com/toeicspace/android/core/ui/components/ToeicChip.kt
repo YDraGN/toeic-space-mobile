@@ -1,87 +1,57 @@
 package com.toeicspace.android.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.toeicspace.android.core.ui.theme.BlushTint
-import com.toeicspace.android.core.ui.theme.BrandBorder
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.CoralBadge
-import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PastelSky
-import com.toeicspace.android.core.ui.theme.Pearl
+import com.toeicspace.android.core.ui.theme.BrandGradientBrush
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LilacTone
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
+import com.toeicspace.android.core.ui.theme.OnHero
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SecondaryButtonBackground
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.SubtleBorder
-import com.toeicspace.android.core.ui.theme.SunlitGold
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.TagTone
+import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
 
-enum class ToeicChipStyle(
-    val container: Color,
-    val border: Color,
-) {
-    /** Tags and benefits. */
-    NEUTRAL(SecondaryButtonBackground, SubtleBorder),
+private val LabelPadding = 9.dp
+private val LabelVerticalPadding = 3.dp
 
-    /** "Coming soon", "Sample data": something the user should not count on yet. */
-    NOTICE(Pearl, SunlitGold.copy(alpha = 0.5f)),
-
-    /** A category in sky blue, such as the Online study mode. */
-    SKY(PastelSky, BrandBorder.copy(alpha = 0.5f)),
-
-    /** A category in coral, such as the Offline study mode. */
-    BLUSH(BlushTint, CoralBadge.copy(alpha = 0.45f)),
-}
-
-/** Small non-interactive pill with an optional emoji. */
+/** A small tinted pill such as a part of speech, a level or "Bài 03". */
 @Composable
-fun ToeicChip(
+fun ToneLabel(
     text: String,
+    tone: TagTone,
     modifier: Modifier = Modifier,
-    emoji: String? = null,
-    style: ToeicChipStyle = ToeicChipStyle.NEUTRAL,
 ) {
-    Row(
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = tone.content,
         modifier =
             modifier
-                .clip(PillShape)
-                .background(style.container)
-                .border(1.dp, style.border, PillShape)
-                .padding(horizontal = Spacing.sm, vertical = Spacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (emoji != null) {
-            Text(text = emoji, style = MaterialTheme.typography.labelSmall)
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = OceanicInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+                .background(tone.container, PillShape)
+                .padding(horizontal = LabelPadding, vertical = LabelVerticalPadding),
+    )
 }
 
-/** Selectable pill for filter rows: filled with the primary color when selected, outlined otherwise. */
+/** Selectable chip of a filter row: the brand gradient when selected, an outlined card otherwise. */
 @Composable
 fun ToeicFilterChip(
     text: String,
@@ -89,36 +59,43 @@ fun ToeicFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        modifier = modifier,
-        shape = PillShape,
-        color = if (selected) colors.primary else colors.surface,
-        contentColor = if (selected) colors.onPrimary else colors.onSurface,
-        border = if (selected) null else BorderStroke(1.dp, CardBorder),
+    val colors = LocalToeicColors.current
+    val shape = ToeicSpaceShapes.small
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = Dimens.smallKeySize)
+                .clip(shape)
+                .background(if (selected) BrandGradientBrush else SolidColor(colors.card))
+                .border(Dimens.strokeThin, colors.line, shape)
+                .selectable(selected = selected, onClick = onClick)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) OnHero else colors.ink,
         )
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFFFAF9FF)
+@ThemePreviews
 @Composable
 private fun ToeicChipPreview() {
-    ToeicSpaceTheme {
-        Row(
+    PreviewTheme {
+        Column(
             modifier = Modifier.padding(Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
-            ToeicChip(text = "Chuỗi Streak", emoji = "🔥")
-            ToeicChip(text = "Sắp ra mắt", style = ToeicChipStyle.NOTICE)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                ToneLabel(text = "Danh từ", tone = LilacTone)
+                ToneLabel(text = "Sắp ra mắt", tone = PeachTone)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                ToeicFilterChip(text = "Tất cả", selected = true, onClick = {})
+                ToeicFilterChip(text = "650+", selected = false, onClick = {})
+            }
         }
     }
 }

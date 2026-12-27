@@ -88,6 +88,32 @@ class DictationPlayViewModelTest {
     }
 
     @Test
+    fun `leaving the app silences the sentence and coming back does not replay it`() {
+        val vm = viewModel()
+        assertTrue(vm.uiState.value.isPlaying)
+
+        vm.onScreenStopped()
+        assertFalse(vm.uiState.value.isPlaying)
+
+        vm.onScreenStarted()
+        assertEquals(1, audio.plays.size)
+    }
+
+    @Test
+    fun `a sentence loaded in the background plays once the learner is back`() {
+        exercises(testExercise(1, unlocked = true), testExercise(2, unlocked = true))
+        val vm = viewModel()
+
+        vm.onScreenStopped()
+        vm.onSentenceSelect(1)
+        assertEquals(1, audio.plays.size)
+
+        vm.onScreenStarted()
+        vm.onScreenStarted()
+        assertEquals(2, audio.plays.size)
+    }
+
+    @Test
     fun `the stage resumes at the first sentence not done and plays it`() {
         exercises(testExercise(1, passed = true), testExercise(2, unlocked = true), testExercise(3))
 

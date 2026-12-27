@@ -1,12 +1,16 @@
 package com.toeicspace.android.feature.checkout.presentation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,16 +29,16 @@ import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.ExamSpeakingWritingContent
+import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.PriceGreen
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.feature.checkout.domain.DiscountSource
 import com.toeicspace.android.feature.checkout.domain.OrderAmounts
 import com.toeicspace.android.feature.checkout.domain.PricePreview
+import com.toeicspace.android.feature.checkout.presentation.components.DashedLine
 import com.toeicspace.android.feature.checkout.presentation.components.StatusPill
 import com.toeicspace.android.feature.checkout.presentation.components.SummaryRow
 import com.toeicspace.android.feature.course.presentation.components.amountText
@@ -74,7 +78,6 @@ internal fun ReviewContent(
             isLoading = state.isCreatingOrder,
             loadingText = stringResource(R.string.checkout_label_creating_order),
             enabled = !state.isApplyingCoupon,
-            shape = PillShape,
             modifier = Modifier.fillMaxWidth().testTag(CheckoutTestTags.CREATE_ORDER),
         )
         Text(
@@ -126,7 +129,7 @@ internal fun OrderSummaryCard(
                         R.string.checkout_label_discount_amount,
                         amountText(amounts.discountAmount, amounts.currency),
                     ),
-                valueColor = ExamSpeakingWritingContent,
+                valueColor = PriceGreen,
             )
             if (amounts.discountSource == DiscountSource.PROMOTION && promotionExpiresAt != null) {
                 Text(
@@ -143,7 +146,7 @@ internal fun OrderSummaryCard(
                 )
             }
         }
-        HorizontalDivider(color = SubtleBorder)
+        DashedLine()
         Row(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -201,7 +204,7 @@ private fun CouponCard(
             Icon(
                 painter = painterResource(R.drawable.ic_ticket_percent),
                 contentDescription = null,
-                tint = ExamSpeakingWritingContent,
+                tint = BlushTone.content,
                 modifier = Modifier.size(20.dp),
             )
             Text(
@@ -213,6 +216,18 @@ private fun CouponCard(
         val applied = state.appliedCoupon
         if (applied != null) {
             val promotionWon = preview.amounts.discountSource == DiscountSource.PROMOTION
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppliedCode(code = applied, modifier = Modifier.weight(1f))
+                SecondaryButton(
+                    text = stringResource(R.string.checkout_action_remove_coupon),
+                    onClick = actions.onRemoveCoupon,
+                    isLoading = state.isApplyingCoupon,
+                    enabled = !state.isCreatingOrder,
+                )
+            }
             StatusPill(
                 text =
                     stringResource(
@@ -225,13 +240,6 @@ private fun CouponCard(
                     ),
                 iconRes = R.drawable.ic_check,
                 tone = MintTone,
-            )
-            SecondaryButton(
-                text = stringResource(R.string.checkout_action_remove_coupon),
-                onClick = actions.onRemoveCoupon,
-                isLoading = state.isApplyingCoupon,
-                enabled = !state.isCreatingOrder,
-                modifier = Modifier.fillMaxWidth(),
             )
         } else {
             ToeicTextField(
@@ -252,5 +260,29 @@ private fun CouponCard(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/** The code in use, in the place of the field it was typed in. */
+@Composable
+private fun AppliedCode(
+    code: String,
+    modifier: Modifier = Modifier,
+) {
+    val shape = MaterialTheme.shapes.small
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = Dimens.buttonHeight)
+                .background(MintTone.container, shape)
+                .border(Dimens.strokeThin, MintTone.content, shape)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = code,
+            style = MaterialTheme.typography.titleSmall,
+            color = MintTone.content,
+        )
     }
 }

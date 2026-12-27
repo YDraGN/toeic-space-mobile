@@ -6,8 +6,13 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import androidx.navigation.toRoute
+import com.toeicspace.android.feature.course.presentation.catalog.CourseListRoute
 import com.toeicspace.android.feature.course.presentation.detail.CourseDetailRoute
 import kotlinx.serialization.Serializable
+
+/** The course catalog, opened from the home page of a guest and from the "Lớp học" tab. */
+@Serializable
+data object CourseListDestination
 
 /** Full-screen course page above the shell in the root graph, so the tabs are hidden. */
 @Serializable
@@ -22,6 +27,15 @@ data class CourseDetailDestination(
 
 /** Tapping a card twice opens one copy, not a stack of them. */
 private val SingleTop = navOptions { launchSingleTop = true }
+
+fun NavController.navigateToCourseList() = navigate(CourseListDestination, SingleTop)
+
+/** From a course page to the list: the one it was opened from if there is one. */
+fun NavController.navigateBackToCourseList() {
+    if (popBackStack<CourseListDestination>(inclusive = false)) return
+    popBackStack()
+    navigateToCourseList()
+}
 
 fun NavController.navigateToCourseDetail(courseId: String) =
     navigate(CourseDetailDestination(courseId), SingleTop)
@@ -59,14 +73,25 @@ fun NavGraphBuilder.courseDetailScreen(
     onOpenLesson: (courseId: String, lessonId: String, preview: Boolean) -> Unit,
     onOpenCheckout: (courseId: String) -> Unit,
     onCourseClick: (courseId: String) -> Unit = {},
+    onBrowseCourses: () -> Unit = {},
 ) {
     composable<CourseDetailDestination> {
         CourseDetailRoute(
             onCourseClick = onCourseClick,
+            onBrowseCourses = onBrowseCourses,
             onBackClick = onBack,
             onSignInRequired = onSignInRequired,
             onOpenCheckout = onOpenCheckout,
             onOpenLesson = onOpenLesson,
         )
+    }
+}
+
+fun NavGraphBuilder.courseListScreen(
+    onBack: () -> Unit,
+    onCourseClick: (courseId: String) -> Unit,
+) {
+    composable<CourseListDestination> {
+        CourseListRoute(onBackClick = onBack, onCourseClick = onCourseClick)
     }
 }

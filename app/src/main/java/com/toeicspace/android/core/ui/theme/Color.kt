@@ -1,176 +1,199 @@
 package com.toeicspace.android.core.ui.theme
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
-// Brand palette from the landing page (oyster-pearls-journey), converted from its OKLCH tokens.
-val OceanicInk = Color(0xFF0A2045)
-val InkSoft = Color(0xFF304568)
-val SunlitGold = Color(0xFFE3C23B)
-val CoralBadge = Color(0xFFFF9092)
-val Blush = Color(0xFFFF99A3)
-val SkySoft = Color(0xFF7ED6FF)
-val SeaTurquoise = Color(0xFF22B5E1)
-val SeaDeep = Color(0xFF0E5CAF)
-val PastelSky = Color(0xFFBBE2FF)
-val BrandBackground = Color(0xFFE7FAFF)
-val BrandBorder = Color(0xFF8CB6DB)
-val BrandDestructive = Color(0xFFD01C29)
-val JournalPaper = Color(0xFFFDFCF5)
-val Pearl = Color(0xFFF8EAC6)
+/*
+ * Colors that follow the theme. They read [LocalToeicColors], so they only work in composables;
+ * drawing code captures them in a local first.
+ */
 
-/** Cream page behind journal-style cards: lighter than [Pearl] so ink text keeps its contrast. */
-val PearlPaper = Color(0xFFFFF8E8)
+private val colors: ToeicColors
+    @Composable @ReadOnlyComposable
+    get() = LocalToeicColors.current
 
-/** Deep navy with a violet cast: the dark corner of hero cards, where white text sits. */
-val NightSea = Color(0xFF15307A)
+/** Main text and icons. */
+val OceanicInk: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.ink
 
-/** Text, lines and dots on the dark hero gradient. */
-val OnHero = Color.White
+/** Secondary text. */
+val InkSoft: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.inkSoft
 
-/** Brighter than [SunlitGold], so the streak count and today's ring stay readable on the hero. */
-val SunlitOnHero = Color(0xFFF5D85A)
+/** Hints, timestamps and helper text. */
+val HintText: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.inkSoft
 
-/** Navy film behind the streak week: keeps its labels readable where the hero turns light. */
-val HeroWeekTint = NightSea.copy(alpha = 0.45f)
+/** Links, selected labels and icons that act. */
+val AccentBlue: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.accent
 
-/** The script tagline on the hero: the brand script is too thin to read in plain white. */
-val TaglineCream = Color(0xFFFFF1C2)
+/** Deep blue text and icons on a pale fill. */
+val SeaDeep: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.sky.content
 
-/** Light coral behind icons; the pink sibling of [PastelSky] and [Pearl]. */
-val BlushTint = Color(0xFFFFD3D6)
+/** Outline of cards, bars, buttons and fields. */
+val CardBorder: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.line
 
-/** Hint under a form field: cooler than [InkSoft] so it never reads as the placeholder. */
-val HintText = Color(0xFF4F6E96)
+/** Hairline between rows, unselected outlines and the unlit part of meters. */
+val SubtleBorder: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.divider
 
-/** Floating bars: almost opaque, so content scrolling underneath shows only faintly. */
-val BarSurface = Color.White.copy(alpha = 0.96f)
+/** Fill of cards, sheets, bars and fields. */
+val CardSurface: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.card
 
-/** Rows on a [PearlPaper] card: white, softened so the paper still shows at the edges. */
-val PaperRow = Color.White.copy(alpha = 0.9f)
+/** Quiet blue fill for rows, notes and stat strips inside a card. */
+val QuietFill: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.tint
 
-/** Wave bands drawn over the shell gradient. */
-val WaveFoam = Color.White
+val BrandDestructive: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.error
 
-val PrimaryGradientStart = Color(0xFF1467C2)
-val PrimaryGradientCenter = Color(0xFF2087E6)
-val PrimaryGradientEnd = Color(0xFFFF9092)
+/** Course prices: green like the web catalog, the loudest text on a card. */
+val PriceGreen: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.price
 
-val SubtleBorder = Color(0xFFD6E3FF)
-val PrimaryBorder = PrimaryGradientStart
-val HighlightBorder = SunlitGold
+val SkyTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = colors.sky
 
-/** Border and label of a field whose value passed its live check. */
-val ValidBorder = Color(0xFF1E9E63)
+val BlushTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = colors.blush
 
-val SecondaryButtonBackground = Color(0xFFF1F3FF)
-val SecondaryButtonContent = PrimaryBorder
-val SecondaryButtonBorder = PrimaryBorder.copy(alpha = 0.25f)
+val MintTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = colors.mint
 
-val PillButtonBackground = Color.White.copy(alpha = 0.85f)
-val PillButtonBorder = SubtleBorder
+val LilacTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = colors.lilac
 
-val IconButtonBackground = Color.White.copy(alpha = 0.85f)
-val IconButtonBorder = SubtleBorder
-val IconButtonSelectedBackground = Color(0xFFE9EDFF)
-val IconButtonSelectedContent = PrimaryBorder
-val IconButtonSelectedBorder = PrimaryBorder.copy(alpha = 0.3f)
+val PeachTone: TagTone
+    @Composable @ReadOnlyComposable
+    get() = colors.peach
 
-val AvatarGuestBorder = SubtleBorder
-val AvatarUserBorder = PrimaryBorder
-val AvatarStreakBorder = HighlightBorder
-
-/** Course prices: green like the web catalog, deep enough for large text on white (WCAG AA). */
-val PriceGreen = Color(0xFF12804A)
-
-/** Exam type badges: each exam has its own hue so a long list can be scanned by type. */
-val ExamListeningReadingContainer = PastelSky
-val ExamListeningReadingContent = SeaDeep
-val ExamSpeakingWritingContainer = BlushTint
-val ExamSpeakingWritingContent = Color(0xFFA8323D)
-val ExamFourSkillsContainer = Color(0xFFD3F4E8)
-val ExamFourSkillsContent = Color(0xFF0E6E52)
-
-/** Unlit dot of the level meter. */
-val LevelDotOff = SubtleBorder
+/** Tones cycled through by lists of tags such as a course's skills. */
+val TagTones: List<TagTone>
+    @Composable @ReadOnlyComposable
+    get() = with(colors) { listOf(sky, lilac, mint, peach, blush) }
 
 /** Level meter colors: they climb from calm green to warm coral, apart from the exam hues. */
-val LevelBeginner = Color(0xFF1E9E63)
-val LevelIntermediate = Color(0xFF7457D6)
-val LevelAdvanced = Color(0xFFE0524F)
+val LevelBeginner: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.mint.content
 
-/** Stops of the course cover gradients used when a course has no thumbnail. */
-val CoverCoralStart = Color(0xFFFF8A80)
-val CoverCoralEnd = Color(0xFFFFC7A8)
-val CoverLagoonStart = Color(0xFF0F8F86)
-val CoverLagoonEnd = Color(0xFF7FE0C4)
-val CoverDuskStart = Color(0xFF5B4BC4)
-val CoverDuskEnd = Color(0xFFE79AD6)
-val CoverPeachStart = Color(0xFFF2716B)
-val CoverPeachEnd = Color(0xFFFFB86B)
-val CoverIndigoStart = Color(0xFF233A8F)
-val CoverIndigoEnd = Color(0xFF6FA8FF)
+val LevelIntermediate: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.lilac.content
 
-/**
- * Stops of the soft page gradient behind reading-heavy pages (course detail): pale sky drifting to
- * lilac and blush, the pastel sister of the auth backdrop, light enough that colored badges and
- * the green price stay the only loud things on the page.
+val LevelAdvanced: Color
+    @Composable @ReadOnlyComposable
+    get() = colors.blush.content
+
+/*
+ * Fixed colors: artwork, gradients and the text on them look the same in both themes.
  */
-val SoftPageSky = Color(0xFFEAF5FF)
-val SoftPageLilac = Color(0xFFF1ECFF)
-val SoftPageBlush = Color(0xFFFFEEF3)
 
-/** Quiet fill for stat strips and the open curriculum chapter on white cards. */
-val QuietFill = Color(0xFFF4F6FD)
+val CoralBadge = Color(0xFFFF9092)
+
+/** Count on the bell and other alerts, with white text. */
+val AlertBadge = Color(0xFFC5303F)
+
+/** Text, lines and dots on hero gradients, and the label of primary buttons. */
+val OnHero = Color.White
+
+/** The big number on a hero card. */
+val SunlitOnHero = Color(0xFFFFE27A)
+
+/** Navy film on a hero card: keeps the content on it readable where the gradient turns light. */
+val HeroWeekTint = Color(0xFF0A2045).copy(alpha = 0.38f)
+
+/** Script tagline on the hero: the brand script is too thin to read in plain white. */
+val TaglineCream = Color(0xFFFFF1C2)
+
+/** The learner's mascot sits on this disc in the streak week. */
+val MascotDisc = Color(0xFFFFF4DC)
+
+/** The three colors of the brand gradient. */
+val BrandBlue = Color(0xFF1467C2)
+val BrandViolet = Color(0xFF8475CC)
+val BrandPink = Color(0xFFF08FA6)
+
+/** The pearl that rides on progress bars. */
+val PearlLight = Color(0xFFFFFFFF)
+val PearlMid = Color(0xFFF4ECFF)
+val PearlEdge = Color(0xFFC9D8F6)
 
 /** Behind a video, letterboxing included, and the whole screen in fullscreen playback. */
 val VideoBackdrop = Color(0xFF000000)
 
-/**
- * Tinted tones for tags, badges and section icons: a pale fill with a deep text color of the same
- * hue (WCAG AA on the fill). Badges always carry one of these, never plain grey.
- */
-data class TagTone(
-    val container: Color,
-    val content: Color,
-)
+/** Material roles filled from [ToeicColors], so Material components match the custom ones. */
+internal fun ToeicColors.toColorScheme(): ColorScheme {
+    val base = if (isDark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = accent,
+        onPrimary = if (isDark) page else OnHero,
+        primaryContainer = sky.container,
+        onPrimaryContainer = sky.content,
+        secondary = sky.content,
+        onSecondary = if (isDark) page else OnHero,
+        secondaryContainer = sky.container,
+        onSecondaryContainer = sky.content,
+        tertiary = lilac.content,
+        onTertiary = if (isDark) page else OnHero,
+        tertiaryContainer = lilac.container,
+        onTertiaryContainer = lilac.content,
+        background = page,
+        onBackground = ink,
+        surface = card,
+        onSurface = ink,
+        surfaceVariant = tint,
+        onSurfaceVariant = inkSoft,
+        surfaceContainerLowest = card,
+        surfaceContainerLow = card,
+        surfaceContainer = card,
+        surfaceContainerHigh = card,
+        surfaceContainerHighest = tint,
+        inverseSurface = ink,
+        inverseOnSurface = page,
+        inversePrimary = sky.container,
+        outline = line,
+        outlineVariant = divider,
+        error = error,
+        onError = if (isDark) page else OnHero,
+        errorContainer = blush.container,
+        onErrorContainer = blush.content,
+    )
+}
 
-val SkyTone = TagTone(container = PastelSky, content = SeaDeep)
-val BlushTone = TagTone(container = BlushTint, content = Color(0xFFA8323D))
-val MintTone = TagTone(container = Color(0xFFD3F4E8), content = Color(0xFF0E6E52))
-val LilacTone = TagTone(container = Color(0xFFEAE4FF), content = Color(0xFF5B3FC4))
-val PeachTone = TagTone(container = Color(0xFFFFE6D3), content = Color(0xFF9A4A0C))
+/** Blocks of a finished answer in a row of answers: right and wrong, in both themes. */
+val MarkGreen = Color(0xFF2E9A6B)
+val MarkRed = Color(0xFFD0485A)
 
-/** Tones cycled through by lists of tags such as a course's skills. */
-val TagTones = listOf(SkyTone, LilacTone, MintTone, PeachTone, BlushTone)
-
-/** Tick beside each learning objective. */
-val ObjectiveCheckContainer = MintTone.container
-val ObjectiveCheckContent = MintTone.content
-
-/** Outline of cards and bars: the brand border, softened so it reads as a hairline. */
-val CardBorder = BrandBorder.copy(alpha = 0.45f)
-
-val ToeicSpaceLightColorScheme =
-    lightColorScheme(
-        primary = PrimaryGradientStart,
-        onPrimary = Color(0xFFF9FCFF),
-        primaryContainer = PastelSky,
-        onPrimaryContainer = OceanicInk,
-        secondary = SeaDeep,
-        onSecondary = Color.White,
-        secondaryContainer = PastelSky,
-        onSecondaryContainer = OceanicInk,
-        tertiary = CoralBadge,
-        onTertiary = OceanicInk,
-        background = BrandBackground,
-        onBackground = OceanicInk,
-        surface = Color.White,
-        onSurface = OceanicInk,
-        surfaceVariant = Color(0xFFE3F1FB),
-        onSurfaceVariant = InkSoft,
-        outline = BrandBorder,
-        outlineVariant = Color(0xFFC6DCEE),
-        error = BrandDestructive,
-        onError = Color.White,
+/** One color per TOEIC stage of the dictation map, taken from its painting. */
+val MapStageColors =
+    listOf(
+        Color(0xFF2E7A57),
+        Color(0xFF37548F),
+        Color(0xFF7A6440),
+        Color(0xFF9D4B70),
+        Color(0xFF2F4680),
     )

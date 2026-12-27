@@ -10,23 +10,29 @@ import kotlinx.serialization.Serializable
 
 /**
  * Full-screen review session above the shell. [source] is a [ReviewSource] name; [folderId] goes with
- * FOLDER.
+ * FOLDER. With [isRecall] the learner types each word instead of picking it.
  */
 @Serializable
 data class ReviewSessionDestination(
     val source: String,
     val folderId: String? = null,
+    val isRecall: Boolean = false,
 ) {
     companion object {
         const val ARG_SOURCE = "source"
         const val ARG_FOLDER_ID = "folderId"
+        const val ARG_IS_RECALL = "isRecall"
     }
 }
 
 fun NavController.navigateToReviewSession(
     source: ReviewSource,
     folderId: String? = null,
-) = navigate(ReviewSessionDestination(source.name, folderId), navOptions { launchSingleTop = true })
+    isRecall: Boolean = false,
+) = navigate(
+    ReviewSessionDestination(source.name, folderId, isRecall),
+    navOptions { launchSingleTop = true },
+)
 
 fun NavGraphBuilder.reviewSessionScreen(
     onBack: () -> Unit,

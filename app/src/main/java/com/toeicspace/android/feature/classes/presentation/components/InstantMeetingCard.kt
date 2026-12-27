@@ -18,13 +18,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
-import com.toeicspace.android.core.ui.components.PrimaryButton
-import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.HeroButton
+import com.toeicspace.android.core.ui.components.HeroCard
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.HeroInks
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -44,8 +48,8 @@ internal fun InstantMeetingCard(
 ) {
     val meeting = state.meeting
     if (meeting == null && state.error == null) return
-    ToeicCard(modifier = modifier.fillMaxWidth()) {
-        if (meeting != null) MeetingContent(meeting = meeting, onJoin = onJoin)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        if (meeting != null) MeetingHero(meeting = meeting, onJoin = onJoin)
         if (state.cannotOpenLink) {
             Text(
                 text = stringResource(R.string.sessions_meet_error_no_app),
@@ -60,60 +64,73 @@ internal fun InstantMeetingCard(
 }
 
 @Composable
-private fun MeetingContent(
+private fun MeetingHero(
     meeting: InstantMeeting,
     onJoin: () -> Unit,
 ) {
-    Row(
+    HeroCard(
+        brush = HeroBrushes.Green,
         // The card can appear while the student is reading the page.
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_video),
-            contentDescription = null,
-            tint = MintTone.content,
-            modifier = Modifier.size(Dimens.iconSm),
-        )
-        Text(
-            text = stringResource(R.string.sessions_instant_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        TonePill(text = stringResource(R.string.sessions_label_running), tone = MintTone)
-    }
-    meeting.startedAt?.let {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                TonePill(text = stringResource(R.string.sessions_label_running), tone = MintTone)
+                Text(
+                    text = stringResource(R.string.sessions_instant_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                meeting.startedAt?.let {
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.sessions_instant_started,
+                                it.sessionTimeText(),
+                                it.sessionShortDayText(),
+                            ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            MascotView(
+                mascotResId = R.drawable.oy2_teamwork,
+                size = Dimens.mascotMd,
+                isFloating = false,
+            )
+        }
+        if (meeting.joinUrl != null) {
+            HeroButton(
+                text = stringResource(R.string.sessions_instant_action_join),
+                onClick = onJoin,
+                contentColor = HeroInks.Green,
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_video),
+                        contentDescription = null,
+                        modifier = Modifier.size(Dimens.iconSm),
+                    )
+                },
+            )
+        }
         Text(
             text =
                 stringResource(
-                    R.string.sessions_instant_started,
-                    it.sessionTimeText(),
-                    it.sessionShortDayText(),
+                    if (meeting.joinUrl != null) {
+                        R.string.sessions_instant_hint_app
+                    } else {
+                        R.string.sessions_instant_no_link
+                    },
                 ),
-            style = AppTextStyles.Caption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    if (meeting.joinUrl == null) {
-        Text(
-            text = stringResource(R.string.sessions_instant_no_link),
-            style = AppTextStyles.Caption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    } else {
-        PrimaryButton(
-            text = stringResource(R.string.sessions_instant_action_join),
-            onClick = onJoin,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_video),
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm),
-                )
-            },
         )
     }
 }

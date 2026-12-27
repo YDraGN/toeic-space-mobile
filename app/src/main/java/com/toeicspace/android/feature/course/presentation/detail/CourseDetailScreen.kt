@@ -1,6 +1,5 @@
 package com.toeicspace.android.feature.course.presentation.detail
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,23 +10,18 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,11 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -52,25 +44,23 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
-import com.toeicspace.android.core.ui.components.AppTopBar
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BlushTint
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.ExamSpeakingWritingContent
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.PriceGreen
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
 import com.toeicspace.android.feature.course.domain.CourseDetail
 import com.toeicspace.android.feature.course.domain.CourseLesson
@@ -92,7 +82,6 @@ private val SinglePaneMaxWidth = 760.dp
 /** The enroll button beside the price on a wide price card (tablets in portrait). */
 private val WideEnrollWidth = 280.dp
 private val SidePaneWidth = 360.dp
-private val EnrollBarShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 private val PromotionDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 private const val PERCENT = 100
 
@@ -105,6 +94,7 @@ data class CourseDetailActions(
     val onConfirmEnroll: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onRelatedCourseClick: (courseId: String) -> Unit = {},
+    val onBrowseCoursesClick: () -> Unit = {},
 )
 
 /**
@@ -119,6 +109,7 @@ internal fun CourseDetailRoute(
     onOpenLesson: (courseId: String, lessonId: String, preview: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onCourseClick: (courseId: String) -> Unit = {},
+    onBrowseCourses: () -> Unit = {},
     viewModel: CourseDetailViewModel = hiltViewModel(),
     relatedViewModel: RelatedCoursesViewModel = hiltViewModel(),
 ) {
@@ -162,6 +153,7 @@ internal fun CourseDetailRoute(
                 onConfirmEnroll = viewModel::onConfirmEnroll,
                 onDialogDismiss = viewModel::onDialogDismiss,
                 onRelatedCourseClick = onCourseClick,
+                onBrowseCoursesClick = onBrowseCourses,
             ),
         relatedCourses = relatedCourses,
         snackbarHostState = snackbarHostState,
@@ -204,7 +196,7 @@ internal fun CourseDetailScreen(
     val course = state.course
 
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = { DetailTopBar(onBackClick = actions.onBackClick) },
         bottomBar = {
@@ -212,7 +204,7 @@ internal fun CourseDetailScreen(
                 EnrollBar(price = course.summary.price, enroll = enroll)
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         Box(
             modifier =
@@ -265,7 +257,14 @@ internal fun CourseDetailScreen(
                     onDismiss = actions.onDialogDismiss,
                 )
             CourseDetailDialog.SoldOut ->
-                SoldOutDialog(course = course, onDismiss = actions.onDialogDismiss)
+                SoldOutDialog(
+                    course = course,
+                    onBrowseClick = {
+                        actions.onDialogDismiss()
+                        actions.onBrowseCoursesClick()
+                    },
+                    onDismiss = actions.onDialogDismiss,
+                )
             null -> Unit
         }
     }
@@ -280,26 +279,10 @@ private data class EnrollUi(
 
 @Composable
 private fun DetailTopBar(onBackClick: () -> Unit) {
-    AppTopBar(
-        leadingContent = {
-            ToeicIconButton(
-                onClick = onBackClick,
-                contentDescription = stringResource(id = R.string.common_action_back),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_chevron_left),
-                    contentDescription = null,
-                )
-            }
-            Text(
-                text = stringResource(R.string.course_title_detail),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = Spacing.smd),
-            )
-        },
+    SceneAppBar(
+        title = stringResource(R.string.course_title_detail),
+        onBackClick = onBackClick,
+        scene = ToeicScene.WATCHTOWER,
     )
 }
 
@@ -419,23 +402,9 @@ private fun EnrollBar(
     price: CoursePrice,
     enroll: EnrollUi,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().softShadow(EnrollBarShape),
-        shape = EnrollBarShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, CardBorder),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.smd),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PriceBlock(price = price, large = false, modifier = Modifier.weight(1f))
-            EnrollButton(enroll = enroll)
-        }
+    BottomActionBar {
+        PriceBlock(price = price, large = false, modifier = Modifier.weight(1f))
+        EnrollButton(enroll = enroll, modifier = Modifier.weight(1f))
     }
 }
 
@@ -502,7 +471,6 @@ private fun EnrollButton(
         SecondaryButton(
             text = stringResource(R.string.course_label_sold_out),
             onClick = enroll.onClick,
-            shape = PillShape,
             modifier = modifier.testTag(TestTags.COURSE_ENROLL),
         )
         return
@@ -526,14 +494,13 @@ private fun EnrollButton(
             } else {
                 stringResource(R.string.course_label_checking_enrollment)
             },
-        shape = PillShape,
         modifier = modifier.testTag(TestTags.COURSE_ENROLL),
     )
 }
 
 /**
- * "Học phí", the price the learner pays in large green, then, with a promotion, the struck-through
- * original price, the discount and the promotion's name and end date.
+ * The price the learner pays in large green, under "Học phí" or, with a promotion, under the
+ * struck-through original price and the discount; [large] adds the promotion's name and end date.
  */
 @Composable
 private fun PriceBlock(
@@ -541,12 +508,28 @@ private fun PriceBlock(
     large: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
-        Text(
-            text = stringResource(R.string.course_label_price),
-            style = AppTextStyles.HelperText,
-            color = HintText,
-        )
+    val promotion = price.promotion?.takeIf { it.originalPrice > price.payable }
+    Column(modifier = modifier) {
+        if (promotion == null) {
+            Text(
+                text = stringResource(R.string.course_label_price),
+                style = AppTextStyles.HelperText,
+                color = HintText,
+            )
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = amountText(promotion.originalPrice, price.currency),
+                    style = AppTextStyles.HelperText,
+                    color = HintText,
+                    textDecoration = TextDecoration.LineThrough,
+                )
+                DiscountTag(promotion = promotion)
+            }
+        }
         Text(
             text =
                 if (price.isFree) {
@@ -556,33 +539,13 @@ private fun PriceBlock(
                 },
             style = if (large) AppTextStyles.PriceLarge else AppTextStyles.PriceBar,
             color = PriceGreen,
-            maxLines = 1,
         )
-        val promotion = price.promotion
-        if (promotion != null && promotion.originalPrice > price.payable) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val original = amountText(promotion.originalPrice, price.currency)
-                Text(
-                    text = original,
-                    style = AppTextStyles.HelperText,
-                    color = HintText,
-                    textDecoration = TextDecoration.LineThrough,
-                    maxLines = 1,
-                )
-                DiscountTag(promotion = promotion)
-            }
-            if (large) {
-                Text(
-                    text = promotion.label(),
-                    style = AppTextStyles.HelperText,
-                    color = ExamSpeakingWritingContent,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        if (promotion != null && large) {
+            Text(
+                text = promotion.label(),
+                style = AppTextStyles.HelperText,
+                color = BlushTone.content,
+            )
         }
     }
 }
@@ -598,10 +561,10 @@ private fun DiscountTag(promotion: CoursePromotion) {
     Text(
         text = stringResource(R.string.course_label_discount, percent),
         style = MaterialTheme.typography.labelSmall,
-        color = ExamSpeakingWritingContent,
+        color = BlushTone.content,
         modifier =
             Modifier
-                .background(BlushTint, MaterialTheme.shapes.extraSmall)
+                .background(BlushTone.container, MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = Spacing.xs + Spacing.space2, vertical = Spacing.space1),
     )
 }

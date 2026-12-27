@@ -1,13 +1,16 @@
 package com.toeicspace.android.feature.classes.presentation.assignment
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.feature.classes.domain.AssignmentAvailability
@@ -27,14 +30,23 @@ private const val SCORE_DECIMALS = 2
 /** What the student has to know first about an assignment, as one pill. */
 internal enum class AssignmentState(
     @param:StringRes val labelRes: Int,
-    val tone: TagTone,
 ) {
-    TODO(R.string.assignment_state_todo, SkyTone),
-    OVERDUE(R.string.assignment_state_overdue, BlushTone),
-    NOT_YET_OPEN(R.string.assignment_state_not_yet_open, LilacTone),
-    CLOSED(R.string.assignment_state_closed, BlushTone),
-    SUBMITTED(R.string.assignment_state_submitted, MintTone),
+    TODO(R.string.assignment_state_todo),
+    OVERDUE(R.string.assignment_state_overdue),
+    NOT_YET_OPEN(R.string.assignment_state_not_yet_open),
+    CLOSED(R.string.assignment_state_closed),
+    SUBMITTED(R.string.assignment_state_submitted),
 }
+
+internal val AssignmentState.tone: TagTone
+    @Composable @ReadOnlyComposable
+    get() =
+        when (this) {
+            AssignmentState.TODO -> PeachTone
+            AssignmentState.OVERDUE, AssignmentState.CLOSED -> BlushTone
+            AssignmentState.NOT_YET_OPEN -> SkyTone
+            AssignmentState.SUBMITTED -> MintTone
+        }
 
 internal fun ClassAssignment.stateAt(now: Instant): AssignmentState =
     when {
@@ -52,6 +64,24 @@ internal val AssignmentKind.labelRes: Int
             AssignmentKind.TEST -> R.string.assignment_kind_test
             AssignmentKind.PRACTICE_SET -> R.string.assignment_kind_practice
             AssignmentKind.FILE -> R.string.assignment_kind_file
+        }
+
+@get:DrawableRes
+internal val AssignmentKind.iconRes: Int
+    get() =
+        when (this) {
+            AssignmentKind.TEST -> R.drawable.ic_file_text
+            AssignmentKind.PRACTICE_SET -> R.drawable.ic_target
+            AssignmentKind.FILE -> R.drawable.ic_pencil
+        }
+
+internal val AssignmentKind.tone: TagTone
+    @Composable @ReadOnlyComposable
+    get() =
+        when (this) {
+            AssignmentKind.TEST -> SkyTone
+            AssignmentKind.PRACTICE_SET -> MintTone
+            AssignmentKind.FILE -> LilacTone
         }
 
 /** "Đề thi · 200 câu · 120 phút", or just "Nộp tệp". */

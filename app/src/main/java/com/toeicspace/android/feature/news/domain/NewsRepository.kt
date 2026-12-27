@@ -28,11 +28,12 @@ interface NewsRepository {
     /** Signed in: marks the article read (the first completion time is kept). */
     suspend fun completeArticle(slug: String): AppResult<NewsReadingState>
 
-    /** Signed in: the reading clock only grows; [settings] replace the stored ones when set. */
+    /** Signed in: the reading clock only grows; [settings] and [knownWords] replace theirs. */
     suspend fun updateReadingState(
         slug: String,
         readingSeconds: Int?,
         settings: NewsReaderSettings?,
+        knownWords: Set<String>? = null,
     ): AppResult<NewsReadingState>
 
     /**
@@ -48,6 +49,36 @@ interface NewsRepository {
         completed: Boolean,
     )
 
+    /** Grades one sentence on the server; a signed-in learner's attempt is recorded there. */
+    suspend fun checkDictation(
+        slug: String,
+        sentenceId: String,
+        text: String,
+        revealed: Boolean,
+    ): AppResult<NewsDictationGrade>
+
+    /**
+     * Signed in: merges [records] (by sentence id) into the stored dictation progress, whose flags
+     * only move forward; [reset] forgets the stored progress of the article first.
+     */
+    suspend fun saveDictation(
+        slug: String,
+        records: Map<String, NewsDictationRecord>,
+        reset: Boolean = false,
+    ): AppResult<NewsReadingState>
+
+    /** Guest: the dictation progress of [slug] on this device, by sentence id. */
+    suspend fun guestDictation(slug: String): Map<String, NewsDictationRecord>
+
+    /** Guest: replaces the dictation progress of [slug] on this device. */
+    suspend fun saveGuestDictation(
+        slug: String,
+        records: Map<String, NewsDictationRecord>,
+    )
+
+    /** The server's neural speech of [text], or null when it is longer than the server reads. */
+    fun speechUrl(text: String): String?
+
     /**
      * Signed in: sends the guest progress of this device to `me/merge` and forgets it locally on
      * success. Nothing to merge is a success with null.
@@ -57,6 +88,8 @@ interface NewsRepository {
     suspend fun localReaderMode(): LocalReaderMode?
 
     suspend fun setLocalReaderMode(mode: NewsReadingMode)
+
+    suspend fun setLocalReaderLook(look: ReaderLook)
 
     companion object {
         const val DEFAULT_PAGE_SIZE = 20

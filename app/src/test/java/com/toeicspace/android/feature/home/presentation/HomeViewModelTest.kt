@@ -5,6 +5,7 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.model.AuthUser
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
+import com.toeicspace.android.feature.dictation.domain.DictationContinue
 import com.toeicspace.android.feature.dictation.domain.StageState
 import com.toeicspace.android.feature.vocabulary.domain.ActiveReview
 import com.toeicspace.android.feature.vocabulary.domain.Fetched
@@ -79,8 +80,12 @@ class HomeViewModelTest {
         assertTrue(state.showReview)
         // Archived classes are not "in progress".
         assertEquals(listOf("k1", "k3"), state.classes.map { it.id })
-        assertEquals(HomeDictation(1, 2, 102, "Stage 2", passed = 4, total = 10), state.dictation)
-        assertEquals(4, state.openTasks)
+        assertEquals(
+            DictationContinue(1, 2, 102, "Stage 2", passed = 4, total = 10),
+            state.dictation,
+        )
+        // Dictation has its own card, so it is not one of the rows.
+        assertEquals(3, state.openTasks)
         assertFalse(state.isEmpty)
     }
 

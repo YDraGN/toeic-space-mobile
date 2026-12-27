@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,29 +31,34 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToneLabel
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
-import com.toeicspace.android.core.ui.theme.ObjectiveCheckContainer
-import com.toeicspace.android.core.ui.theme.ObjectiveCheckContent
+import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.QuietFill
-import com.toeicspace.android.core.ui.theme.SecondaryButtonBackground
-import com.toeicspace.android.core.ui.theme.SecondaryButtonContent
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
+import com.toeicspace.android.core.ui.theme.SunlitOnHero
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.TagTones
 import com.toeicspace.android.feature.course.domain.CourseDetail
@@ -64,14 +71,12 @@ import com.toeicspace.android.feature.course.presentation.components.ExamTypeBad
 private val CoverSize = 96.dp
 private val CoverSizeLarge = 132.dp
 private val StatIconSize = 18.dp
-private val CheckSize = 22.dp
-private val CheckIconSize = 13.dp
 private val BulletSize = 6.dp
 
 /** Puts a bullet's center on the first line of [AppTextStyles.ReadingBody] (22sp line height). */
 private val BulletTopInset = 8.dp
-private val LessonIndexSize = 28.dp
-private val LessonIconSize = 13.dp
+private val LessonIndexSize = 32.dp
+private val LessonIconSize = 14.dp
 private val LockIconSize = 18.dp
 private val PillIconSize = 12.dp
 private val ChevronSize = 20.dp
@@ -106,14 +111,14 @@ internal fun DetailSection(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             trailing?.let {
-                Text(text = it, style = AppTextStyles.HelperText, color = HintText, maxLines = 1)
+                Text(text = it, style = AppTextStyles.HelperText, color = HintText, maxLines = 2)
             }
         }
         content()
     }
 }
 
-/** Cover, badges and name, then a strip of the numbers a learner weighs first. */
+/** Name, badges and what the course is about on the open page, then the numbers a learner weighs first. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CourseHeroCard(
@@ -122,48 +127,56 @@ internal fun CourseHeroCard(
     modifier: Modifier = Modifier,
 ) {
     val summary = course.summary
-    val titleStyle = if (large) AppTextStyles.CourseTitleLarge else AppTextStyles.CourseTitle
-    ToeicCard(modifier = modifier.fillMaxWidth(), itemSpacing = Spacing.smd) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CourseCover(
-                imageUrl = summary.thumbnailUrl,
-                courseTitle = summary.title,
-                seed = summary.id,
-                modifier = Modifier.size(if (large) CoverSizeLarge else CoverSize),
-                shape = if (large) MaterialTheme.shapes.medium else MaterialTheme.shapes.small,
-            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                if (summary.examType != null || summary.level != null) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        summary.examType?.let { ExamTypeBadge(examType = it) }
-                        summary.level?.let { CourseLevelBadge(level = it) }
-                    }
-                }
                 Text(
                     text = summary.title,
-                    style = titleStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style =
+                        if (large) {
+                            MaterialTheme.typography.headlineLarge
+                        } else {
+                            MaterialTheme.typography.headlineMedium
+                        },
+                    color = OceanicInk,
                     modifier = Modifier.semantics { heading() },
                 )
-                summary.shortDescription?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        text = it,
-                        style = AppTextStyles.HelperText,
-                        color = HintText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    summary.examType?.let { ExamTypeBadge(examType = it) }
+                    summary.level?.let { CourseLevelBadge(level = it) }
+                    summary.remainingSeats?.takeIf { it > 0 }?.let {
+                        ToneLabel(
+                            text = stringResource(R.string.course_label_seats_left, it),
+                            tone = PeachTone,
+                        )
+                    }
                 }
             }
+            CourseCover(
+                imageUrl = summary.thumbnailUrl,
+                courseTitle = summary.title,
+                seed = summary.id,
+                modifier =
+                    Modifier
+                        .size(if (large) CoverSizeLarge else CoverSize)
+                        .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.medium),
+                shape = MaterialTheme.shapes.medium,
+            )
+        }
+        summary.shortDescription?.takeIf { it.isNotBlank() }?.let {
+            Text(text = it, style = AppTextStyles.ReadingBody, color = InkSoft)
         }
         CourseStatStrip(course = course)
     }
@@ -178,8 +191,9 @@ private fun CourseStatStrip(course: CourseDetail) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.small)
-                .background(QuietFill)
+                .clip(MaterialTheme.shapes.medium)
+                .background(CardSurface)
+                .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.medium)
                 .padding(horizontal = Spacing.xs, vertical = Spacing.smd),
     ) {
         StatItem(
@@ -265,13 +279,13 @@ private fun RowScope.StatItem(
             text = value,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = 2,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = HintText,
-            maxLines = 1,
+            maxLines = 2,
         )
     }
 }
@@ -307,38 +321,29 @@ internal fun IntroSection(
     }
 }
 
+/** "Bạn sẽ đạt được": the reason to enroll, on the one bright card of the page. */
 @Composable
 internal fun ObjectivesSection(
     objectives: List<String>,
     modifier: Modifier = Modifier,
 ) {
-    DetailSection(
-        title = stringResource(R.string.course_section_objectives),
-        iconRes = R.drawable.ic_target,
-        tone = PeachTone,
-        modifier = modifier,
-    ) {
+    HeroCard(brush = HeroBrushes.Blue, modifier = modifier) {
+        Text(
+            text = stringResource(R.string.course_section_objectives),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
         objectives.forEach { objective ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(CheckSize)
-                            .clip(CircleShape)
-                            .background(ObjectiveCheckContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = null,
-                        tint = ObjectiveCheckContent,
-                        modifier = Modifier.size(CheckIconSize),
-                    )
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = SunlitOnHero,
+                    modifier = Modifier.size(Dimens.iconSm),
+                )
                 Text(
                     text = objective,
                     style = AppTextStyles.ReadingBody,
-                    color = InkSoft,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -594,21 +599,30 @@ private fun LessonRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val isLocked = !unlocked && !lesson.isFreePreview
         Box(
             modifier =
                 Modifier
                     .size(LessonIndexSize)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, SubtleBorder, CircleShape),
+                    .background(SkyTone.container)
+                    .border(Dimens.strokeThin, CardBorder, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "$number",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = HintText,
-            )
+            if (isLocked) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_lock),
+                    contentDescription = stringResource(R.string.course_cd_locked_lesson),
+                    tint = AccentBlue,
+                    modifier = Modifier.size(LessonIconSize),
+                )
+            } else {
+                Text(
+                    text = "$number",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = AccentBlue,
+                )
+            }
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -642,18 +656,11 @@ private fun LessonRow(
             Icon(
                 painter = painterResource(R.drawable.ic_play),
                 contentDescription = null,
-                tint = SecondaryButtonContent,
+                tint = AccentBlue,
                 modifier = Modifier.size(LockIconSize),
             )
         } else if (lesson.isFreePreview) {
             PreviewPill(lessonTitle = lesson.title, onClick = onClick)
-        } else {
-            Icon(
-                painter = painterResource(R.drawable.ic_lock),
-                contentDescription = stringResource(R.string.course_cd_locked_lesson),
-                tint = HintText,
-                modifier = Modifier.size(LockIconSize),
-            )
         }
     }
 }
@@ -668,7 +675,7 @@ private fun PreviewPill(
         modifier =
             Modifier
                 .clip(PillShape)
-                .background(SecondaryButtonBackground)
+                .background(QuietFill)
                 .clickable(
                     onClickLabel = stringResource(R.string.course_cd_free_preview, lessonTitle),
                     role = Role.Button,
@@ -680,14 +687,14 @@ private fun PreviewPill(
         Icon(
             painter = painterResource(R.drawable.ic_play),
             contentDescription = null,
-            tint = SecondaryButtonContent,
+            tint = AccentBlue,
             modifier = Modifier.size(PillIconSize),
         )
         Text(
             text = stringResource(R.string.course_label_free_preview),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = SecondaryButtonContent,
+            color = AccentBlue,
         )
     }
 }

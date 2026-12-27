@@ -4,13 +4,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,12 +31,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,11 +47,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -73,35 +74,42 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.ButtonFrame
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
-import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.SceneHeader
+import com.toeicspace.android.core.ui.components.SceneTopBar
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SegmentMark
+import com.toeicspace.android.core.ui.components.SegmentStrip
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToneLabel
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.LilacTone
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.PlayfairDisplay
-import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
-import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
@@ -124,9 +132,6 @@ private const val STAMP_TILT_DEGREES = 12f
 private const val NEXT_CARD_SCALE = 0.94f
 private val NextCardDrop = 14.dp
 
-private val WashiWidth = 104.dp
-private val WashiHeight = 28.dp
-private const val WASHI_TILT_DEGREES = -4f
 private val MarkDotSize = 8.dp
 
 data class FlashcardActions(
@@ -166,7 +171,7 @@ internal fun FlashcardRoute(
 }
 
 /**
- * One notebook card at a time on the sign-in background: the word, its phonetics and an audio
+ * One big card at a time under the lakeside scene: the word, its phonetics and an audio
  * button on the front; tap to flip to the meaning and an example. Swipe right when you know the
  * word, left when you are still learning it (or use the buttons); the next card waits underneath.
  * After the last card the round's summary offers the cards still being learned. Tablets in
@@ -180,25 +185,30 @@ internal fun FlashcardScreen(
     modifier: Modifier = Modifier,
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.img_splash_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+    val isDark = LocalToeicColors.current.isDark
+    Box(modifier = modifier.fillMaxSize().pageBackground()) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                VocabularyTopBar(
-                    title =
-                        state.setTitle.ifBlank {
+                SceneHeader(
+                    scene =
+                        if (isDark) ToeicScene.WATCHTOWER.atNight else ToeicScene.WATCHTOWER,
+                    compact = true,
+                ) {
+                    SceneTopBar(
+                        title =
+                            state.setTitle.ifBlank {
+                                stringResource(R.string.vocab_title_flashcards)
+                            },
+                        subtitle =
                             stringResource(
-                                R.string.vocab_title_flashcards,
-                            )
-                        },
-                    onBackClick = actions.onBackClick,
-                )
+                                R.string.vocab_label_card_position,
+                                state.position,
+                                state.words.size,
+                            ).takeIf { state.words.isNotEmpty() && !state.isFinished },
+                        onBackClick = actions.onBackClick,
+                    )
+                }
             },
         ) { innerPadding ->
             Box(
@@ -315,20 +325,24 @@ private fun ProgressHeader(
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LinearProgressIndicator(
-                progress = { state.progress },
+            SegmentStrip(
+                marks = state.segments(),
+                contentDescription = label,
                 modifier = Modifier.weight(1f),
-                trackColor = QuietFill,
-                drawStopIndicator = {},
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
             )
         }
     }
 }
+
+private fun FlashcardUiState.segments(): List<SegmentMark> =
+    words.mapIndexed { index, word ->
+        when {
+            index == this.index && !isFinished -> SegmentMark.CURRENT
+            marks[word.id] == FlashcardMark.KNOWN -> SegmentMark.RIGHT
+            marks[word.id] == FlashcardMark.LEARNING -> SegmentMark.WRONG
+            else -> SegmentMark.TODO
+        }
+    }
 
 /** The top card, swipeable, with the next card peeking out underneath. */
 @Composable
@@ -343,7 +357,7 @@ private fun CardStack(
     val word = state.current ?: return
     Box(modifier = modifier.fillMaxWidth()) {
         state.upcoming?.let { next ->
-            NotebookPage(
+            CardSheet(
                 modifier =
                     Modifier
                         .fillMaxSize()
@@ -458,16 +472,6 @@ private fun SwipeCard(
             onSpeak = onSpeak,
             modifier = Modifier.fillMaxSize().padding(top = Spacing.smd),
         )
-        Image(
-            painter = painterResource(R.drawable.img_washi_tape),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .size(width = WashiWidth, height = WashiHeight)
-                    .rotate(WASHI_TILT_DEGREES),
-        )
         val drag = if (threshold == 0f) 0f else (offsetX.value / threshold).coerceIn(-1f, 1f)
         if (drag > 0f) {
             SwipeStamp(
@@ -534,7 +538,7 @@ private fun FlipCard(
         stringResource(
             if (flipped) R.string.vocab_state_card_back else R.string.vocab_state_card_front,
         )
-    NotebookPage(
+    CardSheet(
         modifier =
             modifier
                 .graphicsLayer {
@@ -557,12 +561,26 @@ private fun FlipCard(
     }
 }
 
+/** A white card with the outline and soft shadow of the app's cards. */
 @Composable
-private fun headwordStyle() =
-    MaterialTheme.typography.displaySmall.copy(
-        fontFamily = PlayfairDisplay,
-        fontWeight = FontWeight.SemiBold,
+private fun CardSheet(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val shape = MaterialTheme.shapes.large
+    Box(
+        modifier =
+            modifier
+                .hardShadow(shape)
+                .clip(shape)
+                .background(CardSurface)
+                .border(Dimens.strokeThin, CardBorder, shape),
+        content = content,
     )
+}
+
+@Composable
+private fun headwordStyle() = MaterialTheme.typography.displayMedium
 
 @Composable
 private fun CardFront(
@@ -576,7 +594,7 @@ private fun CardFront(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = Spacing.xl + Spacing.sm,
+                    start = Spacing.lg,
                     end = Spacing.lg,
                     top = Spacing.xl,
                     bottom = Spacing.lg,
@@ -584,11 +602,6 @@ private fun CardFront(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
-        Text(
-            text = stringResource(R.string.vocab_label_new_word),
-            style = AppTextStyles.HeroTagline,
-            color = LilacTone.content,
-        )
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -608,7 +621,6 @@ private fun CardFront(
         SecondaryButton(
             text = stringResource(R.string.vocab_action_listen),
             onClick = onSpeak,
-            shape = PillShape,
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_volume),
@@ -642,6 +654,7 @@ private fun MarkLabel(mark: FlashcardMark) {
 }
 
 private val FlashcardMark.tone: TagTone
+    @Composable @ReadOnlyComposable
     get() = if (this == FlashcardMark.KNOWN) MintTone else BlushTone
 
 @Composable
@@ -652,7 +665,7 @@ private fun CardBack(word: VocabularyWord) {
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = Spacing.xl + Spacing.sm,
+                    start = Spacing.lg,
                     end = Spacing.lg,
                     top = Spacing.xl,
                     bottom = Spacing.lg,
@@ -661,18 +674,13 @@ private fun CardBack(word: VocabularyWord) {
         verticalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
         Text(
-            text = stringResource(R.string.vocab_label_meaning_script),
-            style = AppTextStyles.HeroTagline,
-            color = LilacTone.content,
-        )
-        Text(
             text = word.headword,
             style = MaterialTheme.typography.titleMedium,
             color = LilacTone.content,
         )
         Text(
             text = word.meaningVi,
-            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = PlayfairDisplay),
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
@@ -725,18 +733,11 @@ private fun MarkControls(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SecondaryButton(
+        MarkButton(
+            mark = FlashcardMark.LEARNING,
             text = stringResource(R.string.vocab_action_mark_learning),
-            onClick = { onMark(FlashcardMark.LEARNING) },
             enabled = enabled,
-            shape = PillShape,
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_x),
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm),
-                )
-            },
+            onClick = { onMark(FlashcardMark.LEARNING) },
             modifier = Modifier.weight(1f),
         )
         ToeicIconButton(
@@ -748,21 +749,49 @@ private fun MarkControls(
         ) {
             Icon(painter = painterResource(R.drawable.ic_rotate_cw), contentDescription = null)
         }
-        PrimaryButton(
+        MarkButton(
+            mark = FlashcardMark.KNOWN,
             text = stringResource(R.string.vocab_action_mark_known),
-            onClick = { onMark(FlashcardMark.KNOWN) },
             enabled = enabled,
-            shape = PillShape,
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm),
-                )
-            },
+            onClick = { onMark(FlashcardMark.KNOWN) },
             modifier = Modifier.weight(1f).testTag(TestTags.VOCAB_FLASHCARD_NEXT),
         )
     }
+}
+
+/** Pink for "not yet", green for "known", with an arrow the way the card flies. */
+@Composable
+private fun MarkButton(
+    mark: FlashcardMark,
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isKnown = mark == FlashcardMark.KNOWN
+    val arrow: @Composable () -> Unit = {
+        Icon(
+            painter =
+                painterResource(
+                    if (isKnown) R.drawable.ic_chevron_right else R.drawable.ic_chevron_left,
+                ),
+            contentDescription = null,
+            modifier = Modifier.size(Dimens.iconSm),
+        )
+    }
+    ButtonFrame(
+        text = text,
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        background = SolidColor(mark.tone.container),
+        contentColor = mark.tone.content,
+        borderColor = CardBorder,
+        lipColor = LocalToeicColors.current.buttonShadow,
+        enabled = enabled,
+        leadingIcon = arrow.takeIf { !isKnown },
+        trailingIcon = arrow.takeIf { isKnown },
+        modifier = modifier,
+    )
 }
 
 /** After the last card: how the round went, and what to study next. */
@@ -773,14 +802,14 @@ private fun RoundSummary(
     modifier: Modifier = Modifier,
 ) {
     val learning = state.learningWords.size
-    NotebookPage(modifier = modifier.fillMaxWidth()) {
+    CardSheet(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(
-                        start = Spacing.xl + Spacing.sm,
+                        start = Spacing.lg,
                         end = Spacing.lg,
                         top = Spacing.lg,
                         bottom = Spacing.lg,
@@ -801,7 +830,7 @@ private fun RoundSummary(
             )
             Text(
                 text = stringResource(R.string.vocab_title_round_done),
-                style = AppTextStyles.Editorial,
+                style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -828,14 +857,12 @@ private fun RoundSummary(
                 PrimaryButton(
                     text = stringResource(R.string.vocab_action_study_learning, learning),
                     onClick = actions.onStudyLearning,
-                    shape = PillShape,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             SecondaryButton(
                 text = stringResource(R.string.vocab_action_restart_all),
                 onClick = actions.onRestart,
-                shape = PillShape,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -945,10 +972,10 @@ private val PreviewState =
 
 private val PreviewSpeaker = WordSpeaker { }
 
-@Preview(widthDp = 390, heightDp = 800)
+@ScreenPreviews
 @Composable
 private fun FlashcardFrontPhonePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         FlashcardScreen(
             PreviewState,
             PreviewActions,
@@ -961,7 +988,7 @@ private fun FlashcardFrontPhonePreview() {
 @Preview(widthDp = 390, heightDp = 800)
 @Composable
 private fun FlashcardBackPhonePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         FlashcardScreen(
             PreviewState.copy(index = 0, isFlipped = true),
             PreviewActions,
@@ -974,7 +1001,7 @@ private fun FlashcardBackPhonePreview() {
 @Preview(widthDp = 390, heightDp = 800)
 @Composable
 private fun FlashcardRoundDonePhonePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         FlashcardScreen(
             PreviewState.copy(
                 isFinished = true,
@@ -995,7 +1022,7 @@ private fun FlashcardRoundDonePhonePreview() {
 @Preview(widthDp = 1280, heightDp = 800)
 @Composable
 private fun FlashcardTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         FlashcardScreen(
             PreviewState,
             PreviewActions,
@@ -1008,7 +1035,7 @@ private fun FlashcardTabletPreview() {
 @Preview(widthDp = 390, heightDp = 700)
 @Composable
 private fun FlashcardLoadingPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         FlashcardScreen(
             FlashcardUiState(),
             PreviewActions,
@@ -1021,7 +1048,7 @@ private fun FlashcardLoadingPreview() {
 @Preview(widthDp = 900, heightDp = 700)
 @Composable
 private fun FlashcardErrorTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         FlashcardScreen(
             FlashcardUiState(isLoading = false, error = AppError.ServerUnreachable),
             PreviewActions,
@@ -1034,7 +1061,7 @@ private fun FlashcardErrorTabletPreview() {
 @Preview(widthDp = 390, heightDp = 700)
 @Composable
 private fun FlashcardEmptyPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         FlashcardScreen(
             FlashcardUiState(isLoading = false),
             PreviewActions,

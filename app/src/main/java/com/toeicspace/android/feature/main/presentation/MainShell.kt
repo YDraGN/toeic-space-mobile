@@ -7,17 +7,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -39,40 +42,40 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.toeicspace.android.R
 import com.toeicspace.android.core.analytics.TrackScreenViews
 import com.toeicspace.android.core.ui.components.BottomNavBar
 import com.toeicspace.android.core.ui.components.BottomNavTab
-import com.toeicspace.android.core.ui.components.NavigationMenuButton
 import com.toeicspace.android.core.ui.components.ToeicNavigationRail
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.rememberComingSoonAction
 import com.toeicspace.android.core.ui.currentWindowWidth
-import com.toeicspace.android.core.ui.theme.BarSurface
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.feature.classes.navigation.ClassesTabEntry
+import com.toeicspace.android.feature.classes.presentation.tab.ClassesTab
 import com.toeicspace.android.feature.exam.navigation.ExamEntry
-import com.toeicspace.android.feature.explore.presentation.ExploreTab
 import com.toeicspace.android.feature.home.presentation.HomeTab
-import com.toeicspace.android.feature.main.navigation.ExploreTabRoute
+import com.toeicspace.android.feature.main.navigation.ClassesTabRoute
 import com.toeicspace.android.feature.main.navigation.HomeTabRoute
 import com.toeicspace.android.feature.main.navigation.MainGraph
 import com.toeicspace.android.feature.main.navigation.PracticeTabRoute
 import com.toeicspace.android.feature.main.navigation.ProfileTabRoute
+import com.toeicspace.android.feature.main.navigation.StartTab
 import com.toeicspace.android.feature.main.navigation.VocabularyTabRoute
 import com.toeicspace.android.feature.main.navigation.navigateToTab
 import com.toeicspace.android.feature.main.navigation.route
-import com.toeicspace.android.feature.main.navigation.startTab
 import com.toeicspace.android.feature.main.navigation.toTab
 import com.toeicspace.android.feature.notification.presentation.NotificationBadgeViewModel
-import com.toeicspace.android.feature.practice.presentation.PracticeHub
-import com.toeicspace.android.feature.practice.presentation.practiceGames
+import com.toeicspace.android.feature.practice.presentation.GameActions
+import com.toeicspace.android.feature.practice.presentation.PracticeTab
 import com.toeicspace.android.feature.profile.presentation.ProfileTab
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.presentation.home.VocabularyTab
 import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryEntryCard
 import com.toeicspace.android.feature.vocabulary.presentation.review.ReviewDueCard
 
-/** Content stays readable on wide screens; past this it is centered with sea on both sides. */
-private val ContentMaxWidth = 840.dp
 private const val RAIL_SCRIM_ALPHA = 0.32f
 
 @Composable
@@ -86,8 +89,10 @@ internal fun MainRoute(
     modifier: Modifier = Modifier,
     onNavigateToMyCourses: () -> Unit = {},
     onNavigateToMyClasses: () -> Unit = {},
+    onNavigateToTeacherApplication: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
+    onNavigateToRecall: () -> Unit = {},
     // --- Dictation (DICTATION) ---
     onNavigateToDictation: () -> Unit = {},
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
@@ -100,6 +105,8 @@ internal fun MainRoute(
     onNavigateToVideo: () -> Unit = {},
     onNavigateToLibrary: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
+    onNavigateToCourseList: () -> Unit = {},
+    classes: ClassesTabEntry = ClassesTabEntry(),
     viewModel: MainViewModel = hiltViewModel(),
     badgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
 ) {
@@ -107,6 +114,7 @@ internal fun MainRoute(
     val unreadCount by badgeViewModel.unreadCount.collectAsStateWithLifecycle()
     LifecycleResumeEffect(badgeViewModel) {
         badgeViewModel.onResume()
+        viewModel.onResume()
         onPauseOrDispose { }
     }
 
@@ -126,8 +134,10 @@ internal fun MainRoute(
                 onCourseClick = onNavigateToCourseDetail,
                 onMyCoursesClick = onNavigateToMyCourses,
                 onMyClassesClick = onNavigateToMyClasses,
+                onTeacherApplicationClick = onNavigateToTeacherApplication,
                 onVocabularySetClick = onNavigateToVocabularySet,
                 onStartReview = onNavigateToReview,
+                onStartRecall = onNavigateToRecall,
                 onDictationClick = onNavigateToDictation,
                 onDictationStageClick = onNavigateToDictationStage,
                 requestedTab = requestedTab,
@@ -139,16 +149,18 @@ internal fun MainRoute(
                 onVideoClick = onNavigateToVideo,
                 onLibraryClick = onNavigateToLibrary,
                 onNotificationsClick = onNavigateToNotifications,
+                onCourseListClick = onNavigateToCourseList,
+                classes = classes,
                 unreadCount = unreadCount,
             )
         // The session is read from local storage, so this lasts a frame or two.
-        else -> Box(modifier = modifier.fillMaxSize().oceanBackground())
+        else -> Box(modifier = modifier.fillMaxSize().pageBackground())
     }
 }
 
 /**
- * Top bar and bottom bar stay put while the tabs swap underneath them. Each tab keeps its own state
- * through [navigateToTab].
+ * The navigation stays put while the tabs swap beside it; each tab draws its own header with
+ * [MainTabPage] and keeps its own state through [navigateToTab].
  */
 @Composable
 internal fun MainShell(
@@ -162,8 +174,10 @@ internal fun MainShell(
     modifier: Modifier = Modifier,
     onMyCoursesClick: () -> Unit = {},
     onMyClassesClick: () -> Unit = {},
+    onTeacherApplicationClick: () -> Unit = {},
     onVocabularySetClick: (setId: String) -> Unit = {},
     onStartReview: (source: ReviewSource) -> Unit = {},
+    onStartRecall: () -> Unit = {},
     // --- Dictation (DICTATION) ---
     onDictationClick: () -> Unit = {},
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
@@ -176,16 +190,16 @@ internal fun MainShell(
     onVideoClick: () -> Unit = {},
     onLibraryClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
+    onCourseListClick: () -> Unit = {},
+    classes: ClassesTabEntry = ClassesTabEntry(),
     unreadCount: Int = 0,
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
     TrackScreenViews(navController)
     val viewer = state.viewer
-    // Fixed for the life of the shell: signing in or out always rebuilds it from the root graph.
-    val startTab = remember { viewer.startTab }
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentTab = backStackEntry?.destination.toTab() ?: startTab
+    val currentTab = backStackEntry?.destination.toTab() ?: StartTab
     val onTabSelected: (BottomNavTab) -> Unit = { tab ->
         if (tab != currentTab) navController.navigateToTab(tab)
     }
@@ -207,7 +221,7 @@ internal fun MainShell(
     val showRailOverlay = useRail && railExpanded
     BackHandler(enabled = showRailOverlay) { railExpanded = false }
 
-    val rail: @Composable (expanded: Boolean, floating: Boolean) -> Unit = { expanded, floating ->
+    val rail: @Composable (expanded: Boolean) -> Unit = { expanded ->
         ToeicNavigationRail(
             selectedTab = currentTab,
             onTabSelected = { tab ->
@@ -215,8 +229,7 @@ internal fun MainShell(
                 onTabSelected(tab)
             },
             expanded = expanded,
-            // Same tone as the top bar above it, so header and open panel read as one surface.
-            containerColor = if (floating) MaterialTheme.colorScheme.background else BarSurface,
+            onMenuClick = { railExpanded = !railExpanded },
             account = { isExpanded ->
                 RailAccount(
                     viewer = viewer,
@@ -232,52 +245,30 @@ internal fun MainShell(
     }
 
     Scaffold(
-        modifier = modifier.oceanBackground(),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
-        topBar = {
-            MainTopBar(
-                viewer = viewer,
-                timeOfDay = state.timeOfDay,
-                onAvatarClick = { onTabSelected(BottomNavTab.PROFILE) },
-                onSearchClick = onComingSoon,
-                onNotificationsClick = onNotificationsClick,
-                unreadCount = unreadCount,
-                onSignInClick = onSignInClick,
-                navigationMenu =
-                    if (useRail) {
-                        {
-                            NavigationMenuButton(expanded = railExpanded, onClick = {
-                                railExpanded =
-                                    !railExpanded
-                            })
-                        }
-                    } else {
-                        null
-                    },
-            )
-        },
+        // The tabs draw their scene behind the status bar and pad their own header.
+        contentWindowInsets =
+            WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         bottomBar = {
             if (!useRail) {
                 BottomNavBar(
                     selectedTab = currentTab,
                     onTabSelected = onTabSelected,
                     modifier = Modifier.navigationBarsPadding(),
+                    isGuest = viewer is Viewer.Guest,
+                    avatarUrl = (viewer as? Viewer.Member)?.avatarUrl,
                 )
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
-        // Only the top bar pushes everything down. The rail runs on to the bottom edge, behind the
-        // gesture bar (it pads its own items), so it reads as part of the screen, not a floating card.
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding()),
-        ) {
+        // The rail runs from edge to edge, behind the system bars (it pads its own items), so it
+        // reads as part of the screen, not a floating card.
+        Box(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxSize()) {
-                if (useRail) rail(false, false)
+                if (useRail) rail(false)
                 Box(
                     modifier =
                         Modifier
@@ -299,18 +290,27 @@ internal fun MainShell(
                 ) {
                     MainTabsNavHost(
                         navController = navController,
-                        startTab = startTab,
-                        viewer = viewer,
+                        chrome =
+                            MainTabChrome(
+                                viewer = viewer,
+                                timeOfDay = state.timeOfDay,
+                                homeScene = state.homeScene,
+                                unreadCount = unreadCount,
+                                onNotificationsClick = onNotificationsClick,
+                                onSignInClick = onSignInClick,
+                                onSignUpClick = onSignUpClick,
+                                onAvatarClick = { onTabSelected(BottomNavTab.PROFILE) },
+                            ),
                         onTabSelected = onTabSelected,
-                        onSignUpClick = onSignUpClick,
-                        onSignInClick = onSignInClick,
                         onAccountInfoClick = onAccountInfoClick,
                         onChangePasswordClick = onChangePasswordClick,
                         onCourseClick = onCourseClick,
                         onMyCoursesClick = onMyCoursesClick,
                         onMyClassesClick = onMyClassesClick,
+                        onTeacherApplicationClick = onTeacherApplicationClick,
                         onVocabularySetClick = onVocabularySetClick,
                         onStartReview = onStartReview,
+                        onStartRecall = onStartRecall,
                         onDictationClick = onDictationClick,
                         onDictationStageClick = onDictationStageClick,
                         exam = exam,
@@ -322,6 +322,8 @@ internal fun MainShell(
                         onNewsClick = onNewsClick,
                         onVideoClick = onVideoClick,
                         onLibraryClick = onLibraryClick,
+                        onCourseListClick = onCourseListClick,
+                        classes = classes,
                     )
                 }
             }
@@ -339,28 +341,27 @@ internal fun MainShell(
                                 onClick = { railExpanded = false },
                             ),
                 )
-                rail(true, true)
+                rail(true)
             }
         }
     }
 }
 
-/** One destination per tab inside the nested [MainGraph]. */
+/** One destination per tab inside the nested [MainGraph]. Guests can open every tab. */
 @Composable
 private fun MainTabsNavHost(
     navController: NavHostController,
-    startTab: BottomNavTab,
-    viewer: Viewer,
+    chrome: MainTabChrome,
     onTabSelected: (BottomNavTab) -> Unit,
-    onSignUpClick: () -> Unit,
-    onSignInClick: () -> Unit,
     onAccountInfoClick: () -> Unit,
     onChangePasswordClick: () -> Unit,
     onCourseClick: (courseId: String) -> Unit,
     onMyCoursesClick: () -> Unit,
     onMyClassesClick: () -> Unit,
+    onTeacherApplicationClick: () -> Unit,
     onVocabularySetClick: (setId: String) -> Unit,
     onStartReview: (source: ReviewSource) -> Unit,
+    onStartRecall: () -> Unit,
     onDictationClick: () -> Unit,
     onDictationStageClick: (level: Int, stage: Int, courseId: Int) -> Unit,
     exam: ExamEntry,
@@ -372,70 +373,85 @@ private fun MainTabsNavHost(
     onNewsClick: () -> Unit = {},
     onVideoClick: () -> Unit = {},
     onLibraryClick: () -> Unit = {},
+    onCourseListClick: () -> Unit = {},
+    classes: ClassesTabEntry = ClassesTabEntry(),
 ) {
+    val games =
+        GameActions(
+            onDictationClick = onDictationClick,
+            onDictationStageClick = onDictationStageClick,
+            onVocabularyClick = { onTabSelected(BottomNavTab.VOCABULARY) },
+            onExamClick = exam.onHomeClick,
+            onGrammarClick = onGrammarClick,
+            onNewsClick = onNewsClick,
+            onVideoClick = onVideoClick,
+        )
     NavHost(
         navController = navController,
-        startDestination = startTab.route,
+        startDestination = StartTab.route,
         route = MainGraph::class,
         modifier = modifier,
     ) {
         composable<HomeTabRoute> {
-            ReadableWidth {
-                HomeTab(
-                    viewer = viewer,
-                    onSignUpClick = onSignUpClick,
-                    onSignInClick = onSignInClick,
-                    onExploreClick = { onTabSelected(BottomNavTab.EXPLORE) },
-                    // --- Home today (HOME) ---
-                    onCourseClick = onCourseClick,
-                    onStartReview = onStartReview,
-                    onMyClassesClick = onMyClassesClick,
-                    onDictationStageClick = onDictationStageClick,
-                    onPracticeClick = { onTabSelected(BottomNavTab.PRACTICE) },
-                )
-            }
+            HomeTab(
+                chrome = chrome,
+                games = games,
+                onCourseClick = onCourseClick,
+                onCourseListClick = onCourseListClick,
+                onStartReview = { onStartReview(ReviewSource.DUE) },
+                onClassClick = classes.onClassClick,
+            )
         }
-        composable<ExploreTabRoute> {
-            ExploreTab(onCourseClick = onCourseClick)
-        }
-        // --- Practice hub (DICTATION, EXAM, GRAMMAR) --- Guests can play too; the games save progress for members.
-        composable<PracticeTabRoute> {
-            ReadableWidth {
-                PracticeHub(
-                    games =
-                        practiceGames(
-                            onDictationClick = onDictationClick,
-                            onExamClick = exam.onHomeClick,
-                            onGrammarClick = onGrammarClick,
-                            onNewsClick = onNewsClick,
-                            onVideoClick = onVideoClick,
-                        ),
-                )
-            }
-        }
-        // Guests can study too; the tab lays itself out on wide screens, like Explore.
         composable<VocabularyTabRoute> {
-            VocabularyTab(
-                onSetClick = onVocabularySetClick,
-                header = { windowWidth ->
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-                        ReviewDueCard(
-                            windowWidth = windowWidth,
-                            onStartReview = onStartReview,
-                            onSignInClick = onSignInClick,
-                            onSignUpClick = onSignUpClick,
-                        )
-                        LibraryEntryCard(onClick = onLibraryClick)
-                    }
-                },
+            MainTabPage(
+                chrome = chrome,
+                scene = ToeicScene.WATCHTOWER,
+                title = stringResource(R.string.vocab_title_tab),
+                fillWidth = true,
+            ) {
+                VocabularyTab(
+                    onSetClick = onVocabularySetClick,
+                    header = { windowWidth ->
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+                            ReviewDueCard(
+                                windowWidth = windowWidth,
+                                onStartReview = onStartReview,
+                                onStartRecall = onStartRecall,
+                                onSignInClick = chrome.onSignInClick,
+                                onSignUpClick = chrome.onSignUpClick,
+                            )
+                            LibraryEntryCard(onClick = onLibraryClick)
+                        }
+                    },
+                )
+            }
+        }
+        composable<PracticeTabRoute> { PracticeTab(chrome = chrome, games = games) }
+        composable<ClassesTabRoute> {
+            ClassesTab(
+                chrome = chrome,
+                entry = classes,
+                onCourseClick = onCourseClick,
+                onMyCoursesClick = onMyCoursesClick,
+                onCourseListClick = onCourseListClick,
             )
         }
         composable<ProfileTabRoute> {
-            ReadableWidth {
+            MainTabPage(
+                chrome = chrome,
+                scene = ToeicScene.IGLOO,
+                title = stringResource(R.string.profile_title_tab),
+                note =
+                    if (chrome.viewer is Viewer.Guest) {
+                        stringResource(R.string.profile_note_guest)
+                    } else {
+                        null
+                    },
+            ) {
                 ProfileTab(
-                    viewer = viewer,
-                    onSignUpClick = onSignUpClick,
-                    onSignInClick = onSignInClick,
+                    viewer = chrome.viewer,
+                    onSignUpClick = chrome.onSignUpClick,
+                    onSignInClick = chrome.onSignInClick,
                     onAccountInfoClick = onAccountInfoClick,
                     onChangePasswordClick = onChangePasswordClick,
                     onComingSoon = onComingSoon,
@@ -443,16 +459,9 @@ private fun MainTabsNavHost(
                     snackbarHostState = snackbarHostState,
                     onMyCoursesClick = onMyCoursesClick,
                     onMyClassesClick = onMyClassesClick,
+                    onTeacherApplicationClick = onTeacherApplicationClick,
                 )
             }
         }
-    }
-}
-
-/** Home, practice and profile read best in a column; the course catalog and vocabulary use the full width. */
-@Composable
-private fun ReadableWidth(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Box(modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxSize()) { content() }
     }
 }

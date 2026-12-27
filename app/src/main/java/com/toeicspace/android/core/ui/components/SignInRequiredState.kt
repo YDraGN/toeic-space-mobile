@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
 /**
  * A guest opened something that needs an account: offer sign up first, then sign in.
@@ -31,6 +30,7 @@ fun SignInRequiredState(
         title = title,
         body = body,
         fullScreen = fullScreen,
+        framed = true,
         modifier = modifier.testTag(TestTags.STATE_SIGN_IN_REQUIRED),
     ) {
         PrimaryButton(
@@ -47,10 +47,10 @@ fun SignInRequiredState(
     }
 }
 
-@StatePreviews
+@ScreenPreviews
 @Composable
 private fun SignInRequiredStatePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         SignInRequiredState(
             title = "Đăng nhập để luyện tập",
             body = "Tạo tài khoản miễn phí để lưu kết quả và theo dõi tiến bộ của bạn.",
@@ -60,10 +60,10 @@ private fun SignInRequiredStatePreview() {
     }
 }
 
-@InlineStatePreviews
+@ThemePreviews
 @Composable
 private fun SignInRequiredStateInlinePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         SignInRequiredState(onSignUpClick = {}, onSignInClick = {}, fullScreen = false)
     }
 }

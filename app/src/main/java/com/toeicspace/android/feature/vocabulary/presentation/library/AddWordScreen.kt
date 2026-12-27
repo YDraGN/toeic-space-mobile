@@ -1,7 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.presentation.library
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,21 +32,22 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.BottomActionBar
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicTextField
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
@@ -63,11 +63,13 @@ data class AddWordActions(
     val onFolderSelect: (String?) -> Unit = {},
     val onLookup: () -> Unit = {},
     val onSave: () -> Unit = {},
+    val onImportClick: () -> Unit = {},
 )
 
 @Composable
 internal fun AddWordRoute(
     onBackClick: () -> Unit,
+    onImportClick: (folderId: String?) -> Unit,
     viewModel: AddWordViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,6 +87,7 @@ internal fun AddWordRoute(
                 onFolderSelect = viewModel::onFolderSelect,
                 onLookup = viewModel::onLookup,
                 onSave = viewModel::onSave,
+                onImportClick = { onImportClick(state.folderId) },
             ),
     )
 }
@@ -97,13 +100,25 @@ internal fun AddWordScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             VocabularyTopBar(
                 title = stringResource(R.string.library_action_add_word),
                 onBackClick = actions.onBackClick,
+                compact = true,
             )
+        },
+        bottomBar = {
+            BottomActionBar {
+                PrimaryButton(
+                    text = stringResource(R.string.library_action_save_word),
+                    onClick = actions.onSave,
+                    enabled = state.canSave,
+                    isLoading = state.isSaving,
+                    modifier = Modifier.weight(1f).testTag(TestTags.LIBRARY_SAVE),
+                )
+            }
         },
     ) { innerPadding ->
         Box(
@@ -124,15 +139,22 @@ internal fun AddWordScreen(
                         .padding(Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                LookupFields(state = state, actions = actions)
-                DetailFields(state = state, actions = actions)
-                PrimaryButton(
-                    text = stringResource(R.string.library_action_save_word),
-                    onClick = actions.onSave,
-                    enabled = state.canSave,
-                    isLoading = state.isSaving,
-                    shape = PillShape,
-                    modifier = Modifier.fillMaxWidth().testTag(TestTags.LIBRARY_SAVE),
+                ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.md) {
+                    LookupFields(state = state, actions = actions)
+                    DetailFields(state = state, actions = actions)
+                }
+                SecondaryButton(
+                    text = stringResource(R.string.library_action_import),
+                    onClick = actions.onImportClick,
+                    enabled = !state.isSaving,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_file_text),
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.iconSm),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -159,7 +181,6 @@ private fun LookupFields(
         onClick = actions.onLookup,
         enabled = state.canLookup,
         isLoading = state.isLookingUp,
-        shape = PillShape,
         leadingIcon = {
             Icon(
                 painter = painterResource(R.drawable.ic_search),
@@ -203,6 +224,7 @@ private fun DetailFields(
 ) {
     ToeicTextField(
         value = state.meaning,
+        isValid = state.isMeaningFound,
         onValueChange = actions.onMeaningChange,
         label = stringResource(R.string.library_label_meaning),
         isRequired = true,
@@ -244,7 +266,7 @@ private fun DetailFields(
         imeAction = ImeAction.Done,
     )
     if (state.folders.isNotEmpty()) {
-        FolderChips(
+        FolderPicker(
             folders = state.folders,
             selectedId = state.folderId,
             onSelect = actions.onFolderSelect,
@@ -252,10 +274,10 @@ private fun DetailFields(
     }
 }
 
-@Preview(widthDp = 390, heightDp = 1000)
+@ScreenPreviews
 @Composable
 private fun AddWordPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         AddWordScreen(
             state =
                 AddWordUiState(
@@ -270,10 +292,10 @@ private fun AddWordPreview() {
     }
 }
 
-@Preview(widthDp = 390, heightDp = 1000)
+@ScreenPreviews
 @Composable
 private fun AddWordNoticePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         AddWordScreen(
             state = AddWordUiState(headword = "agenda", notice = AddWordNotice.ALREADY_SAVED),
             actions = AddWordActions(),

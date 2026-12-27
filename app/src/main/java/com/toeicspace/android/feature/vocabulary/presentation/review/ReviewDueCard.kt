@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,12 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -32,30 +33,37 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
-import com.toeicspace.android.core.ui.components.PrimaryButton
-import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.HeroButton
+import com.toeicspace.android.core.ui.components.HeroCard
+import com.toeicspace.android.core.ui.components.HeroOutlineButton
+import com.toeicspace.android.core.ui.components.PreviewTheme
+import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.HeroGradientBrush
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.HeroInks
 import com.toeicspace.android.core.ui.theme.HeroWeekTint
 import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SunlitOnHero
 import com.toeicspace.android.core.ui.theme.TaglineCream
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
 import com.toeicspace.android.feature.vocabulary.domain.ActiveReview
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSummary
 
-private val MascotSize = 96.dp
+private val MascotSize = 104.dp
+
+/** A review card takes about this long, for the "khoảng 6 phút" line. */
+private const val SECONDS_PER_WORD = 20
 
 data class ReviewDueActions(
     val onStartReview: (ReviewSource) -> Unit,
     val onSignInClick: () -> Unit,
     val onSignUpClick: () -> Unit,
     val onRetry: () -> Unit,
+    val onStartRecall: () -> Unit = {},
 )
 
 /**
@@ -70,6 +78,7 @@ fun ReviewDueCard(
     onSignInClick: () -> Unit,
     onSignUpClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onStartRecall: () -> Unit = {},
     viewModel: ReviewSummaryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,7 +89,14 @@ fun ReviewDueCard(
     }
     ReviewDueContent(
         state = state,
-        actions = ReviewDueActions(onStartReview, onSignInClick, onSignUpClick, viewModel::onRetry),
+        actions =
+            ReviewDueActions(
+                onStartReview = onStartReview,
+                onSignInClick = onSignInClick,
+                onSignUpClick = onSignUpClick,
+                onRetry = viewModel::onRetry,
+                onStartRecall = onStartRecall,
+            ),
         wide = windowWidth == WindowWidth.MEDIUM,
         modifier = modifier,
     )
@@ -93,16 +109,7 @@ internal fun ReviewDueContent(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
 ) {
-    val shape = MaterialTheme.shapes.medium
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .softShadow(shape)
-                .clip(shape)
-                .background(HeroGradientBrush)
-                .padding(Spacing.md),
-    ) {
+    HeroCard(brush = HeroBrushes.Purple, modifier = modifier) {
         when (state.isSignedIn) {
             null -> Unit
             false -> GuestInvite(actions = actions, wide = wide)
@@ -148,16 +155,15 @@ private fun GuestInvite(
             )
         }
         ButtonRow(wide = wide) {
-            PrimaryButton(
+            HeroButton(
                 text = stringResource(R.string.common_action_sign_up_free),
                 onClick = actions.onSignUpClick,
-                shape = PillShape,
+                contentColor = HeroInks.Purple,
                 modifier = it,
             )
-            SecondaryButton(
+            HeroOutlineButton(
                 text = stringResource(R.string.common_action_have_account),
                 onClick = actions.onSignInClick,
-                shape = PillShape,
                 modifier = it,
             )
         }
@@ -217,51 +223,53 @@ private fun DueSummary(
     wide: Boolean,
 ) {
     val dueLabel = stringResource(R.string.vocab_cd_due_today, summary.due)
+    val minutes = (summary.due * SECONDS_PER_WORD / 60).coerceAtLeast(1)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
                 modifier =
-                    Modifier.weight(1f).semantics(mergeDescendants = true) {
-                        contentDescription =
-                            dueLabel
-                    },
-                verticalArrangement = Arrangement.spacedBy(Spacing.space2),
+                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = dueLabel },
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
                 Text(
-                    text = stringResource(R.string.vocab_label_review_kicker),
-                    style = AppTextStyles.KickerLabel,
-                    color = TaglineCream,
+                    text = stringResource(R.string.vocab_label_due_today),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = HeroInks.Purple,
+                    modifier =
+                        Modifier
+                            .background(OnHero, PillShape)
+                            .padding(horizontal = Spacing.smd, vertical = Spacing.xs),
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(
                         text = summary.due.toString(),
                         style = MaterialTheme.typography.displayLarge,
-                        color = SunlitOnHero,
+                        color = OnHero,
+                        modifier = Modifier.alignByBaseline(),
                     )
                     Text(
                         text = stringResource(R.string.vocab_label_due_words),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = OnHero,
-                        modifier = Modifier.padding(bottom = Spacing.xs),
+                        modifier = Modifier.alignByBaseline(),
                     )
                 }
+                Text(
+                    text =
+                        if (summary.due > 0) {
+                            stringResource(R.string.vocab_label_due_minutes, minutes)
+                        } else {
+                            stringResource(R.string.vocab_msg_nothing_due)
+                        },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = OnHero,
+                )
             }
             Image(
                 painter =
                     painterResource(
-                        if (summary.due >
-                            0
-                        ) {
-                            R.drawable.oy2_reading
-                        } else {
-                            R.drawable.oy2_proud
-                        },
+                        if (summary.due > 0) R.drawable.oy2_reading else R.drawable.oy2_proud,
                     ),
                 contentDescription = null,
                 modifier = Modifier.size(MascotSize),
@@ -332,44 +340,45 @@ private fun ReviewButtons(
     wide: Boolean,
 ) {
     val active: ActiveReview? = summary.activeReview?.takeIf { it.position in 1 until it.total }
+    if (active == null && summary.due == 0 && summary.mistakes == 0) return
     ButtonRow(wide = wide) { buttonModifier ->
-        when {
-            active != null ->
-                PrimaryButton(
-                    text =
+        if (active != null || summary.due > 0) {
+            HeroButton(
+                text =
+                    if (active != null) {
                         stringResource(
                             R.string.vocab_action_continue_review,
                             active.position,
                             active.total,
-                        ),
-                    onClick = { actions.onStartReview(ReviewSource.DUE) },
-                    shape = PillShape,
-                    modifier = buttonModifier.testTag(TestTags.VOCAB_REVIEW_START),
-                )
-            summary.due > 0 ->
-                PrimaryButton(
-                    text = stringResource(R.string.vocab_action_start_review),
-                    onClick = { actions.onStartReview(ReviewSource.DUE) },
-                    shape = PillShape,
-                    modifier = buttonModifier.testTag(TestTags.VOCAB_REVIEW_START),
-                )
-            else ->
-                Text(
-                    text = stringResource(R.string.vocab_msg_nothing_due),
-                    style = AppTextStyles.Caption,
-                    color = OnHero,
-                    modifier = buttonModifier.padding(vertical = Spacing.sm),
-                )
+                        )
+                    } else {
+                        stringResource(R.string.vocab_action_start_review)
+                    },
+                onClick = { actions.onStartReview(ReviewSource.DUE) },
+                contentColor = HeroInks.Purple,
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_play),
+                        contentDescription = null,
+                        modifier = Modifier.size(Dimens.iconSm),
+                    )
+                },
+                modifier = buttonModifier.testTag(TestTags.VOCAB_REVIEW_START),
+            )
+            HeroOutlineButton(
+                text = stringResource(R.string.vocab_title_recall),
+                onClick = actions.onStartRecall,
+                modifier = buttonModifier,
+            )
         }
         if (summary.mistakes > 0) {
-            SecondaryButton(
+            HeroOutlineButton(
                 text =
                     stringResource(
                         R.string.vocab_action_review_mistakes_count,
                         summary.mistakes,
                     ),
                 onClick = { actions.onStartReview(ReviewSource.MISTAKES) },
-                shape = PillShape,
                 modifier = buttonModifier,
             )
         }
@@ -406,10 +415,10 @@ internal val PreviewSummary =
         activeReview = ActiveReview(id = "r1", source = ReviewSource.DUE, position = 7, total = 20),
     )
 
-@Preview(widthDp = 390, showBackground = true)
+@ThemePreviews
 @Composable
 private fun ReviewDueMemberPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ReviewDueContent(
             state =
                 ReviewSummaryUiState(
@@ -426,7 +435,7 @@ private fun ReviewDueMemberPreview() {
 @Preview(widthDp = 760, showBackground = true)
 @Composable
 private fun ReviewDueTabletPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ReviewDueContent(
             state =
                 ReviewSummaryUiState(
@@ -441,10 +450,10 @@ private fun ReviewDueTabletPreview() {
     }
 }
 
-@Preview(widthDp = 390, showBackground = true)
+@ThemePreviews
 @Composable
 private fun ReviewDueGuestPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ReviewDueContent(
             state = ReviewSummaryUiState(isSignedIn = false),
             actions = PreviewActions,
@@ -453,10 +462,10 @@ private fun ReviewDueGuestPreview() {
     }
 }
 
-@Preview(widthDp = 390, showBackground = true)
+@ThemePreviews
 @Composable
 private fun ReviewDueErrorPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ReviewDueContent(
             state = ReviewSummaryUiState(isSignedIn = true, error = AppError.ServerUnreachable),
             actions = PreviewActions,

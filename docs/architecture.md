@@ -68,7 +68,7 @@ com.toeicspace.android/
     ├── onboarding/    navigation/ presentation/
     ├── auth/          data/ domain/ navigation/ presentation/{signin,signup,verifyemail,passwordreset}/
     ├── home/          data/ domain/ navigation/ presentation/   # biến thể Guest / Registered / Enrolled
-    ├── explore/       # tab Khám phá       → Assessment (tests, practice-sets)
+    ├── classes/       # tab Lớp học        → Classroom (lớp, buổi học, bài tập)
     ├── practice/      # tab Luyện tập      → Assessment
     ├── vocabulary/    # tab Từ vựng        → Content (chưa có API)
     └── profile/       # tab Cá nhân        → Identity (users/me, avatar, change-password)

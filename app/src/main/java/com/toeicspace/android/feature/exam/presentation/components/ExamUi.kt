@@ -1,207 +1,57 @@
 package com.toeicspace.android.feature.exam.presentation.components
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.theme.BlushTone
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.CoralBadge
-import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.JournalPaper
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PearlPaper
-import com.toeicspace.android.core.ui.theme.PlayfairDisplay
+import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.exam.domain.ToeicParts
 
-private val RuleSpacing = 28.dp
-private val RuleTop = 44.dp
-private val RuleStroke = 1.dp
-private val MarginLineX = 28.dp
-private val MarginStroke = 1.5.dp
-private const val RULE_ALPHA = 0.12f
-private const val MARGIN_ALPHA = 0.5f
-
-/**
- * An exam sheet: cream paper with faint ink rules and a coral margin, like the vocabulary
- * notebook. [ruled] = false gives the plain journal page for long passages.
- */
+/** A number or a short state on a pill of its [tone]. */
 @Composable
-internal fun ExamPaper(
-    modifier: Modifier = Modifier,
-    ruled: Boolean = true,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val shape = MaterialTheme.shapes.medium
-    val ruleColor = InkSoft.copy(alpha = RULE_ALPHA)
-    val marginColor = CoralBadge.copy(alpha = MARGIN_ALPHA)
-    Surface(
-        modifier = modifier.softShadow(shape, elevation = 6.dp),
-        shape = shape,
-        color = if (ruled) PearlPaper else JournalPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
-    ) {
-        Box(
-            modifier =
-                Modifier.drawBehind {
-                    if (!ruled) return@drawBehind
-                    val step = RuleSpacing.toPx()
-                    var y = RuleTop.toPx()
-                    while (y < size.height) {
-                        drawLine(ruleColor, Offset(0f, y), Offset(size.width, y), RuleStroke.toPx())
-                        y += step
-                    }
-                    val x = MarginLineX.toPx()
-                    drawLine(
-                        marginColor,
-                        Offset(x, 0f),
-                        Offset(x, size.height),
-                        MarginStroke.toPx(),
-                    )
-                },
-            content = content,
-        )
-    }
-}
-
-/** Inner padding of [ExamPaper] content: clears the margin line on the left. */
-internal val PaperPadding =
-    Modifier.padding(
-        start = MarginLineX + Spacing.smd,
-        end = Spacing.md,
-        top = Spacing.md,
-        bottom = Spacing.md,
-    )
-
-/** Corners cut in two steps, the pixel look of the dictation game's badges. */
-internal val PixelShape: Shape =
-    GenericShape { size, _ ->
-        val s = minOf(size.width, size.height) * PIXEL_STEP_FRACTION
-        val w = size.width
-        val h = size.height
-        moveTo(2 * s, 0f)
-        lineTo(w - 2 * s, 0f)
-        lineTo(w - 2 * s, s)
-        lineTo(w - s, s)
-        lineTo(w - s, 2 * s)
-        lineTo(w, 2 * s)
-        lineTo(w, h - 2 * s)
-        lineTo(w - s, h - 2 * s)
-        lineTo(w - s, h - s)
-        lineTo(w - 2 * s, h - s)
-        lineTo(w - 2 * s, h)
-        lineTo(2 * s, h)
-        lineTo(2 * s, h - s)
-        lineTo(s, h - s)
-        lineTo(s, h - 2 * s)
-        lineTo(0f, h - 2 * s)
-        lineTo(0f, 2 * s)
-        lineTo(s, 2 * s)
-        lineTo(s, s)
-        lineTo(2 * s, s)
-        close()
-    }
-
-/** One corner step as a share of the shorter side. */
-private const val PIXEL_STEP_FRACTION = 0.12f
-
-private val PixelFont = FontFamily.Monospace
-
-/** Score or progress badge in the pixel style: monospace digits on a cut-corner block. */
-@Composable
-internal fun PixelBadge(
+internal fun ExamBadge(
     text: String,
     modifier: Modifier = Modifier,
     tone: TagTone = SkyTone,
-    large: Boolean = false,
 ) {
-    val typography = MaterialTheme.typography
-    Box(
-        modifier =
-            modifier
-                .background(tone.container, PixelShape)
-                .padding(
-                    horizontal = if (large) Spacing.md else Spacing.sm,
-                    vertical = if (large) Spacing.sm else 2.dp,
-                ),
-    ) {
-        Text(
-            text = text,
-            style =
-                TextStyle(
-                    fontFamily = PixelFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize =
-                        (if (large) typography.headlineMedium else typography.labelMedium)
-                            .fontSize,
-                ),
-            color = tone.content,
-        )
-    }
+    ToneLabel(text = text, tone = tone, modifier = modifier)
 }
 
-/** Progress as a row of square blocks (pixel accent). */
+/** Progress from 0 to 100 on the app's bar, filled with [color]. */
 @Composable
-internal fun PixelProgress(
+internal fun ExamProgress(
     percent: Int,
     modifier: Modifier = Modifier,
     color: Color = SkyTone.content,
-    blocks: Int = 10,
 ) {
-    val filled = (percent.coerceIn(0, 100) * blocks + 50) / 100
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        repeat(blocks) { index ->
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .height(6.dp)
-                        .background(
-                            if (index <
-                                filled
-                            ) {
-                                color
-                            } else {
-                                color.copy(alpha = EMPTY_BLOCK_ALPHA)
-                            },
-                        ),
-            )
-        }
-    }
+    ToeicProgressBar(
+        progress = percent.coerceIn(0, 100) / 100f,
+        brush = SolidColor(color),
+        modifier = modifier,
+    )
 }
 
-private const val EMPTY_BLOCK_ALPHA = 0.16f
-
 /** Listening parts are sky, reading parts are blush (the web's blue / rose mapping). */
+@Composable
+@ReadOnlyComposable
 internal fun partTone(part: Int): TagTone = if (ToeicParts.isListening(part)) SkyTone else BlushTone
 
 @StringRes
@@ -236,19 +86,15 @@ internal fun PartLabel(
         color = tone.content,
         modifier =
             modifier
-                .background(tone.container, MaterialTheme.shapes.extraSmall)
-                .padding(horizontal = Spacing.sm, vertical = 2.dp),
+                .background(tone.container, PillShape)
+                .padding(horizontal = Spacing.smd, vertical = Spacing.xs),
     )
 }
 
-/** Playfair heading for exam pages. */
+/** Heading of a card on the exam pages. */
 @Composable
 internal fun examHeadingStyle(): TextStyle =
-    MaterialTheme.typography.titleLarge.copy(
-        fontFamily = PlayfairDisplay,
-        fontWeight = FontWeight.SemiBold,
-        color = OceanicInk,
-    )
+    MaterialTheme.typography.headlineSmall.copy(color = OceanicInk)
 
 private val HtmlTag = Regex("<[a-zA-Z/!][^>]*>")
 

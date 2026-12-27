@@ -2,6 +2,7 @@ package com.toeicspace.android.core.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,19 +24,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BlushTint
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.PastelSky
-import com.toeicspace.android.core.ui.theme.Pearl
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.PeachTone
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 
 private val RowMinHeight = 56.dp
-private val IconBubbleSize = 36.dp
+private val IconBubbleSize = 40.dp
 private val IconBubbleShape = RoundedCornerShape(12.dp)
 private val RowIconSize = 20.dp
 
@@ -69,7 +70,7 @@ fun ToeicListSection(
 /** Hairline between two rows of a [ToeicListSection]. */
 @Composable
 fun ToeicListDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier = modifier.padding(horizontal = Spacing.md), color = CardBorder)
+    HorizontalDivider(modifier = modifier.padding(horizontal = Spacing.md), color = SubtleBorder)
 }
 
 /**
@@ -82,7 +83,7 @@ fun ToeicListRow(
     @DrawableRes iconRes: Int,
     label: String,
     modifier: Modifier = Modifier,
-    iconBackground: Color = PastelSky,
+    iconBackground: Color = SkyTone.container,
     iconTint: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     overline: String? = null,
@@ -102,7 +103,11 @@ fun ToeicListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(IconBubbleSize).background(iconBackground, IconBubbleShape),
+            modifier =
+                Modifier
+                    .size(IconBubbleSize)
+                    .background(iconBackground, IconBubbleShape)
+                    .border(Dimens.strokeSoft, CardBorder, IconBubbleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -149,10 +154,10 @@ fun ToeicListRow(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFFE7FAFF)
+@ThemePreviews
 @Composable
 private fun ToeicListSectionPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         ToeicListSection(title = "Tài khoản", modifier = Modifier.padding(Spacing.md)) {
             ToeicListRow(
                 iconRes = R.drawable.ic_account,
@@ -164,14 +169,14 @@ private fun ToeicListSectionPreview() {
             ToeicListRow(
                 iconRes = R.drawable.ic_key,
                 label = "Đổi mật khẩu",
-                iconBackground = Pearl,
+                iconBackground = PeachTone.container,
                 onClick = {},
             )
             ToeicListDivider()
             ToeicListRow(
                 iconRes = R.drawable.ic_trash,
                 label = "Xóa tài khoản",
-                iconBackground = BlushTint,
+                iconBackground = BlushTone.container,
                 iconTint = MaterialTheme.colorScheme.error,
                 contentColor = MaterialTheme.colorScheme.error,
                 onClick = {},

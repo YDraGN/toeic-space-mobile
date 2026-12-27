@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
+import com.toeicspace.android.core.model.UserRole
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,7 +32,22 @@ sealed interface Viewer {
         val email: String,
         /** Shown in the rail and the top bar once the profile has been fetched. */
         val avatarUrl: String? = null,
-    ) : Viewer
+        val role: UserRole = UserRole.User,
+    ) : Viewer {
+        /**
+         * What to call them. Vietnamese names put the family name first, and the given name is
+         * often two words: "Nguyễn Minh Anh" is "Minh Anh". Without a name, the email's first part.
+         */
+        val givenName: String
+            get() {
+                val words = fullName.split(' ').filter { it.isNotBlank() }
+                return when (words.size) {
+                    0 -> email.substringBefore('@')
+                    1, 2 -> words.last()
+                    else -> words.takeLast(2).joinToString(" ")
+                }
+            }
+    }
 }
 
 /** Same hours as the web teacher shell: morning 5–11, afternoon 12–17, evening otherwise. */
@@ -55,6 +73,7 @@ sealed interface MainUiState {
     data class Ready(
         val viewer: Viewer,
         val timeOfDay: TimeOfDay,
+        val homeScene: ToeicScene = ToeicScene.LIGHTHOUSE_MORNING,
     ) : MainUiState
 
     /** Signed out here, or the session expired on the server: the user has to sign in again. */
@@ -69,6 +88,8 @@ class MainViewModel
         private val profileRepository: ProfileRepository,
         private val clock: Clock,
     ) : ViewModel() {
+        private val hour = MutableStateFlow(currentHour())
+
         init {
             // The session only knows name and email; the avatar comes with the full profile, fetched
             // once per signed-in account.
@@ -82,9 +103,13 @@ class MainViewModel
         }
 
         val uiState: StateFlow<MainUiState> =
-            combine(sessionRepository.session, profileRepository.profile) { session, profile ->
-                session to profile?.avatarUrl
-            }.map { (session, avatarUrl) ->
+            combine(
+                sessionRepository.session,
+                profileRepository.profile,
+                hour,
+            ) { session, profile, hour ->
+                Triple(session, profile?.avatarUrl, hour)
+            }.map { (session, avatarUrl, hour) ->
                 val viewer =
                     when {
                         session !is SessionState.Ready -> return@map MainUiState.Loading
@@ -93,11 +118,16 @@ class MainViewModel
                                 fullName = session.user.fullName,
                                 email = session.user.email,
                                 avatarUrl = avatarUrl,
+                                role = session.user.role,
                             )
                         session.isGuest -> Viewer.Guest
                         else -> return@map MainUiState.SessionEnded
                     }
-                MainUiState.Ready(viewer = viewer, timeOfDay = currentTimeOfDay())
+                MainUiState.Ready(
+                    viewer = viewer,
+                    timeOfDay = TimeOfDay.fromHour(hour),
+                    homeScene = ToeicScene.lighthouseAt(hour),
+                )
             }.stateIn(
                 scope = viewModelScope,
                 // Eagerly, not WhileSubscribed: while a page above the shell (course detail, account
@@ -108,12 +138,15 @@ class MainViewModel
                 initialValue = MainUiState.Loading,
             )
 
+        /** Back in the app, maybe in another part of the day: the greeting and the scene follow. */
+        fun onResume() {
+            hour.value = currentHour()
+        }
+
         fun onSignOutClick() {
             viewModelScope.launch { sessionRepository.signOut() }
         }
 
-        private fun currentTimeOfDay(): TimeOfDay {
-            val hour = Instant.ofEpochMilli(clock.nowMillis()).atZone(ZoneId.systemDefault()).hour
-            return TimeOfDay.fromHour(hour)
-        }
+        private fun currentHour(): Int =
+            Instant.ofEpochMilli(clock.nowMillis()).atZone(ZoneId.systemDefault()).hour
     }

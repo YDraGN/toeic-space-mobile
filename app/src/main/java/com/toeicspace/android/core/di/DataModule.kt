@@ -4,6 +4,8 @@ import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.core.common.SystemClock
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.data.repository.SessionRepositoryImpl
+import com.toeicspace.android.core.data.repository.ThemeRepository
+import com.toeicspace.android.core.data.repository.ThemeRepositoryImpl
 import com.toeicspace.android.core.datastore.EncryptedSessionTokenStore
 import com.toeicspace.android.core.datastore.KeystoreTokenCipher
 import com.toeicspace.android.core.datastore.SessionTokenStore
@@ -22,6 +24,10 @@ internal abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindSessionRepository(impl: SessionRepositoryImpl): SessionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindThemeRepository(impl: ThemeRepositoryImpl): ThemeRepository
 
     @Binds
     abstract fun bindNetworkMonitor(impl: ConnectivityManagerNetworkMonitor): NetworkMonitor

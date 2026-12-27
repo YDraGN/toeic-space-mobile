@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -119,7 +119,7 @@ fun CourseTileCard(
     modifier: Modifier = Modifier,
 ) {
     ToeicCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         contentPadding = PaddingValues(Spacing.md),
         itemSpacing = Spacing.sm,
         onClick = onClick,
@@ -169,8 +169,8 @@ private const val TILE_COVER_RATIO = 2.4f
 private const val TILE_SUMMARY_LINES = 3
 
 /**
- * Level meter and target score on one line of fixed height: a course missing one or both still takes
- * the same room, and a narrow card shortens the score instead of wrapping to a second line.
+ * Level meter and target score on one line: a course missing one or both still takes the same
+ * room, and the line grows with large text.
  */
 @Composable
 fun CourseMetaRow(
@@ -179,7 +179,7 @@ fun CourseMetaRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.height(MetaRowHeight),
+        modifier = modifier.heightIn(min = MetaRowHeight),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {

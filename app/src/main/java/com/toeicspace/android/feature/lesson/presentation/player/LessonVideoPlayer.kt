@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -22,6 +23,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.VideoBackdrop
 
 private const val VIDEO_ASPECT_RATIO = 16f / 9f
@@ -64,8 +67,13 @@ internal fun LessonVideoPlayer(
         onRelease = { view -> view.player = null },
         modifier =
             sized
-                .then(if (shape != null) Modifier.clip(shape) else Modifier)
-                .background(VideoBackdrop)
+                .then(
+                    if (shape != null) {
+                        Modifier.clip(shape).border(Dimens.strokeThin, CardBorder, shape)
+                    } else {
+                        Modifier
+                    },
+                ).background(VideoBackdrop)
                 .testTag(TestTags.LESSON_PLAYER),
     )
 }

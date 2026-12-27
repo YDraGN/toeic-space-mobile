@@ -6,7 +6,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
 /** A feature that has no backend yet: Oysteic in a hard hat and a friendly "coming soon". */
 @Composable
@@ -25,14 +24,14 @@ fun ComingSoonState(
     )
 }
 
-@StatePreviews
+@ScreenPreviews
 @Composable
 private fun ComingSoonStatePreview() {
-    ToeicSpaceTheme { ComingSoonState(title = "Luyện tập") }
+    PreviewTheme { ComingSoonState(title = "Luyện tập") }
 }
 
-@InlineStatePreviews
+@ThemePreviews
 @Composable
 private fun ComingSoonStateInlinePreview() {
-    ToeicSpaceTheme { ComingSoonState(fullScreen = false) }
+    PreviewTheme { ComingSoonState(fullScreen = false) }
 }

@@ -10,7 +10,7 @@ enum class WindowWidth {
     /** Under 600dp: phones in portrait. Bottom bar, one column. */
     COMPACT,
 
-    /** 600 to 840dp: small tablets, foldables, some phones in landscape. Rail, expanded as an overlay. */
+    /** 600 to 840dp: small tablets and foldables. Rail, expanded as an overlay. */
     MEDIUM,
 
     /** 840dp and wider: tablets in landscape. Rail that can stay expanded beside the content. */

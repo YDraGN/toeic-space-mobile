@@ -17,6 +17,9 @@ object TestTags {
     const val PROFILE_FULL_NAME = "profile_full_name"
     const val PROFILE_PHONE = "profile_phone"
     const val PROFILE_BIOGRAPHY = "profile_biography"
+    const val TEACHER_APPLICATION_ENTRY = "teacher_application_entry"
+    const val TEACHER_APPLICATION_STATEMENT = "teacher_application_statement"
+    const val TEACHER_APPLICATION_SUBMIT = "teacher_application_submit"
 
     const val COURSE_SEARCH = "course_search"
     const val COURSE_FILTER = "course_filter"
@@ -39,6 +42,8 @@ object TestTags {
     const val NEWS_ARTICLE_END = "news_article_end"
     const val NEWS_WORD_SHEET = "news_word_sheet"
     const val NEWS_SPEAK = "news_speak"
+    const val NEWS_DICTATION_OPEN = "news_dictation_open"
+    const val NEWS_DICTATION_INPUT = "news_dictation_input"
 
     // Shared UI states (core/ui/components/*State.kt)
     const val STATE_LOADING = "state_loading"
@@ -58,6 +63,7 @@ object TestTags {
     const val VOCAB_FLASHCARD_NEXT = "vocab_flashcard_next"
     const val VOCAB_REVIEW_START = "vocab_review_start"
     const val VOCAB_REVIEW_OPTION = "vocab_review_option"
+    const val VOCAB_RECALL_FIELD = "vocab_recall_field"
     const val LIBRARY_WORD = "library_word"
     const val LIBRARY_SAVE = "library_save"
     const val OVERVIEW_SESSION = "overview_session"
@@ -74,4 +80,5 @@ object TestTags {
     const val VIDEO_TRANSCRIPT = "video_transcript"
     const val VIDEO_EXERCISE = "video_exercise"
     const val VIDEO_CARD = "video_card"
+    const val VIDEO_LINK_FIELD = "video_link_field"
 }

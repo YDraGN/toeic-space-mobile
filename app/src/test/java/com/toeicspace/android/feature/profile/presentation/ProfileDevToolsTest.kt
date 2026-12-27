@@ -1,8 +1,10 @@
 package com.toeicspace.android.feature.profile.presentation
 
+import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.testing.FakeCrashReporter
 import com.toeicspace.android.testing.FakeProfileRepository
 import com.toeicspace.android.testing.FakePushTokenProvider
+import com.toeicspace.android.testing.FakeThemeRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,10 +19,12 @@ class ProfileDevToolsTest {
 
     private val crash = FakeCrashReporter()
     private val tokens = FakePushTokenProvider()
+    private val themes = FakeThemeRepository()
 
     private fun viewModel() =
         ProfileViewModel(
             profileRepository = FakeProfileRepository(initial = null),
+            themeRepository = themes,
             crashReporter = crash,
             pushTokens = tokens,
         )
@@ -44,6 +48,13 @@ class ProfileDevToolsTest {
         assertTrue(crash.recorded.single() is TestCrashException)
         assertTrue(crash.isCollectionEnabled)
         assertEquals(ProfileMessage.TestErrorRecorded, viewModel.message.value)
+    }
+
+    @Test
+    fun `picking a theme keeps it`() {
+        viewModel().onThemeChange(ThemePreference.DARK)
+
+        assertEquals(ThemePreference.DARK, themes.theme.value)
     }
 
     @Test

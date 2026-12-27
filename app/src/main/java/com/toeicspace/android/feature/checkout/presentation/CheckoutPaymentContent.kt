@@ -1,6 +1,7 @@
 package com.toeicspace.android.feature.checkout.presentation
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,29 +19,34 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PriceGreen
-import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.checkout.domain.BankTransfer
 import com.toeicspace.android.feature.checkout.domain.CheckoutOrder
 import com.toeicspace.android.feature.checkout.presentation.components.CopyableField
 import com.toeicspace.android.feature.checkout.presentation.components.InfoNote
 import com.toeicspace.android.feature.checkout.presentation.components.StatusPill
+import com.toeicspace.android.feature.checkout.presentation.components.SummaryRow
 import com.toeicspace.android.feature.course.presentation.components.amountText
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -73,7 +79,9 @@ internal fun PaymentContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        PaymentStatusHeader(order = order)
+        if (rememberRemainingSeconds(order.expiresAt) <= 0) {
+            InfoNote(text = stringResource(R.string.checkout_label_countdown_over))
+        }
         if (sideBySide) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 QrCard(
@@ -104,49 +112,29 @@ internal fun PaymentContent(
             )
             CancelOrderButton(state = state, actions = actions)
         }
+        MascotTip(
+            text = stringResource(R.string.checkout_label_waiting),
+            mascotResId = R.drawable.oy2_waiting,
+        )
     }
 }
 
-/** The order code, the countdown to `expiresAt` and a reminder that the status updates by itself. */
+/** The time left to transfer, up in the header. */
 @Composable
-private fun PaymentStatusHeader(order: CheckoutOrder) {
-    val remaining = rememberRemainingSeconds(order.expiresAt)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(
-            text = stringResource(R.string.checkout_label_order_code, order.orderCode),
-            style = AppTextStyles.HelperText,
-            color = HintText,
-        )
-        if (remaining > 0) {
-            StatusPill(
-                text =
-                    stringResource(
-                        R.string.checkout_label_countdown,
-                        formatCountdown(remaining),
-                    ),
-                iconRes = R.drawable.ic_clock,
-                tone = SkyTone,
-                modifier = Modifier.testTag(CheckoutTestTags.COUNTDOWN),
-            )
-        } else {
-            StatusPill(
-                text = stringResource(R.string.checkout_label_countdown_over),
-                iconRes = R.drawable.ic_clock,
-                tone = BlushTone,
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-            Text(
-                text = stringResource(R.string.checkout_label_waiting),
-                style = AppTextStyles.Caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+internal fun CountdownPill(expiresAt: Instant) {
+    val remaining = rememberRemainingSeconds(expiresAt)
+    val isOver = remaining <= 0
+    StatusPill(
+        text =
+            if (isOver) {
+                stringResource(R.string.checkout_label_countdown_ended)
+            } else {
+                stringResource(R.string.checkout_label_countdown, formatCountdown(remaining))
+            },
+        iconRes = R.drawable.ic_clock,
+        tone = if (isOver) BlushTone else PeachTone,
+        modifier = Modifier.testTag(CheckoutTestTags.COUNTDOWN),
+    )
 }
 
 @Composable
@@ -177,7 +165,7 @@ private fun QrCard(
                     .aspectRatio(1f),
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, CardBorder),
+            border = BorderStroke(Dimens.strokeThin, CardBorder),
         ) {
             // The image exactly as Payment built it (vietqr.app, SePay's documented format).
             SubcomposeAsyncImage(
@@ -198,6 +186,10 @@ private fun QrCard(
                 },
             )
         }
+        SummaryRow(
+            label = stringResource(R.string.checkout_label_order_code_name),
+            value = order.orderCode,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             SecondaryButton(
                 text = stringResource(R.string.checkout_action_save_qr),

@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,19 +16,14 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,19 +51,23 @@ import androidx.media3.common.Player
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.BottomActionBar
+import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
+import com.toeicspace.android.core.ui.components.pageBackground
+import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.core.ui.theme.VideoBackdrop
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.enrollment.presentation.LearningLoading
 import com.toeicspace.android.feature.enrollment.presentation.LearningRetry
 import com.toeicspace.android.feature.enrollment.presentation.LearningTopBar
@@ -83,7 +81,6 @@ import com.toeicspace.android.feature.lesson.presentation.player.LessonVideoPlay
 
 private val SinglePaneMaxWidth = 760.dp
 private val OutlinePaneWidth = 360.dp
-private val NavBarShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
 data class LessonActions(
     val onBackClick: () -> Unit = {},
@@ -105,6 +102,10 @@ internal fun LessonRoute(
     val activity = LocalActivity.current
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Video and audio keep the screen on only while they play.
+    val isPlaying by playerViewModel.isPlaying.collectAsStateWithLifecycle()
+    if (isPlaying) KeepScreenOn()
+
     val video = state.selectedVideo
     LaunchedEffect(video?.id, video?.url) { playerViewModel.setVideo(video?.id, video?.url) }
 
@@ -121,7 +122,9 @@ internal fun LessonRoute(
     val noBrowserText = stringResource(R.string.lesson_msg_no_browser)
     LaunchedEffect(event) {
         if (event is LessonEvent.OpenUrl) {
-            if (!context.openInCustomTab(event.url)) snackbarHostState.showSnackbar(noBrowserText)
+            if (!context.openInCustomTab(event.url)) {
+                snackbarHostState.showSnackbar(noBrowserText, ToeicSnackbarTone.ERROR)
+            }
             viewModel.onEventHandled()
         }
     }
@@ -204,12 +207,14 @@ internal fun LessonScreen(
 
     val twoPane = currentWindowWidth() == WindowWidth.EXPANDED
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             LearningTopBar(
                 title = state.courseTitle ?: stringResource(R.string.lesson_title_default),
                 onBackClick = actions.onBackClick,
+                scene = ToeicScene.WATCHTOWER,
+                compact = true,
             )
         },
         bottomBar = {
@@ -219,7 +224,7 @@ internal fun LessonScreen(
                 LessonNavBar(state = state, onLessonSelect = actions.onLessonSelect)
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         Box(
             modifier =
@@ -329,18 +334,10 @@ private fun LessonBody(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     content.videos.indices.forEach { index ->
-                        FilterChip(
+                        ToeicFilterChip(
+                            text = stringResource(R.string.lesson_label_video_part, index + 1),
                             selected = index == state.selectedVideoIndex,
                             onClick = { actions.onVideoSelect(index) },
-                            label = {
-                                Text(
-                                    stringResource(
-                                        R.string.lesson_label_video_part,
-                                        index + 1,
-                                    ),
-                                )
-                            },
-                            shape = PillShape,
                         )
                     }
                 }
@@ -393,7 +390,7 @@ private fun LessonHeader(
         }
         Text(
             text = content.title,
-            style = AppTextStyles.CourseTitleLarge,
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
@@ -418,20 +415,8 @@ private fun LessonNavBar(
     state: LessonUiState,
     onLessonSelect: (String) -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().softShadow(NavBarShape),
-        shape = NavBarShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, CardBorder),
-    ) {
-        LessonNavButtons(
-            state = state,
-            onLessonSelect = onLessonSelect,
-            modifier =
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.smd),
-        )
+    BottomActionBar {
+        LessonNavButtons(state = state, onLessonSelect = onLessonSelect)
     }
 }
 
@@ -449,14 +434,12 @@ private fun LessonNavButtons(
             text = stringResource(R.string.lesson_action_previous),
             onClick = { previous?.let { onLessonSelect(it.id) } },
             enabled = previous != null,
-            shape = PillShape,
             modifier = Modifier.weight(1f).testTag(TestTags.LESSON_PREVIOUS),
         )
         PrimaryButton(
             text = stringResource(R.string.lesson_action_next),
             onClick = { next?.let { onLessonSelect(it.id) } },
             enabled = next != null,
-            shape = PillShape,
             modifier = Modifier.weight(1f).testTag(TestTags.LESSON_NEXT),
         )
     }

@@ -19,15 +19,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.DetailScaffold
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.TextLink
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.auth.domain.AuthValidator
 import com.toeicspace.android.feature.auth.presentation.common.AuthMessageBanner
-import com.toeicspace.android.feature.auth.presentation.common.AuthTextButton
+import com.toeicspace.android.feature.auth.presentation.common.OtpField
+import com.toeicspace.android.feature.auth.presentation.common.OtpSubmitButton
+import com.toeicspace.android.feature.auth.presentation.common.PasswordRules
+import com.toeicspace.android.feature.auth.presentation.common.ResendOtpRow
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
-import com.toeicspace.android.feature.auth.presentation.verifyemail.OtpField
-import com.toeicspace.android.feature.auth.presentation.verifyemail.ResendOtpButton
 
 @Composable
 internal fun ChangePasswordRoute(
@@ -86,7 +90,14 @@ internal fun ChangePasswordScreen(
     BackHandler(enabled = isOtpStep, onBack = onEditPasswordsClick)
 
     DetailScaffold(
-        title = stringResource(id = R.string.profile_action_change_password),
+        title =
+            stringResource(
+                if (isOtpStep) {
+                    R.string.auth_title_change_otp
+                } else {
+                    R.string.profile_action_change_password
+                },
+            ),
         onBackClick = if (isOtpStep) onEditPasswordsClick else onBackClick,
         modifier = modifier,
     ) {
@@ -94,7 +105,7 @@ internal fun ChangePasswordScreen(
             Text(
                 text =
                     if (isOtpStep) {
-                        stringResource(id = R.string.auth_body_forgot_otp, uiState.email)
+                        stringResource(id = R.string.auth_body_change_otp, uiState.email)
                     } else {
                         stringResource(id = R.string.auth_body_change_password)
                     },
@@ -116,19 +127,19 @@ internal fun ChangePasswordScreen(
                     enabled = enabled,
                     errorText = uiState.otpError?.let { stringResource(id = it.messageRes()) },
                 )
-                PrimaryButton(
+                OtpSubmitButton(
                     text = stringResource(id = R.string.auth_action_save_password),
+                    otp = uiState.otp,
                     onClick = submit,
-                    modifier = Modifier.fillMaxWidth(),
                     isLoading = uiState.isSubmitting,
                 )
-                ResendOtpButton(
+                ResendOtpRow(
                     secondsLeft = uiState.resendInSeconds,
                     enabled = uiState.canResend,
                     onClick = onResendClick,
                 )
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    AuthTextButton(
+                    TextLink(
                         text = stringResource(id = R.string.auth_action_edit_passwords),
                         onClick = onEditPasswordsClick,
                         enabled = enabled,
@@ -137,6 +148,7 @@ internal fun ChangePasswordScreen(
             } else {
                 ToeicTextField(
                     value = uiState.currentPassword,
+                    leadingIconRes = R.drawable.ic_lock,
                     onValueChange = onCurrentPasswordChange,
                     label = stringResource(id = R.string.auth_label_current_password),
                     enabled = enabled,
@@ -146,6 +158,7 @@ internal fun ChangePasswordScreen(
                 )
                 ToeicTextField(
                     value = uiState.newPassword,
+                    leadingIconRes = R.drawable.ic_key,
                     onValueChange = onNewPasswordChange,
                     label = stringResource(id = R.string.auth_label_new_password),
                     enabled = enabled,
@@ -155,14 +168,15 @@ internal fun ChangePasswordScreen(
                                 id = it.messageRes(),
                             )
                         },
-                    supportingText =
-                        stringResource(
-                            id = R.string.auth_hint_reset_password_rules,
-                        ),
                     isPassword = true,
+                )
+                PasswordRules(
+                    password = uiState.newPassword,
+                    rules = AuthValidator.resetPasswordRules,
                 )
                 ToeicTextField(
                     value = uiState.confirmPassword,
+                    leadingIconRes = R.drawable.ic_lock,
                     onValueChange = onConfirmPasswordChange,
                     label = stringResource(id = R.string.auth_label_confirm_password),
                     enabled = enabled,
@@ -179,6 +193,12 @@ internal fun ChangePasswordScreen(
                     isLoading = uiState.isSubmitting,
                 )
             }
+        }
+        if (isOtpStep) {
+            MascotView(
+                mascotResId = R.drawable.oy2_search,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }

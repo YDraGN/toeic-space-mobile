@@ -37,4 +37,18 @@ class StreakWeekTest {
         assertEquals(StreakDay.TODAY, week.first())
         assertEquals(0, week.count { it == StreakDay.DONE })
     }
+
+    @Test
+    fun `a day already studied counts today in the streak`() {
+        val week = streakWeek(wednesday, streakDays = 2, studiedToday = true)
+
+        assertEquals(
+            listOf(
+                StreakDay.UPCOMING,
+                StreakDay.DONE,
+                StreakDay.DONE,
+            ) + List(4) { StreakDay.UPCOMING },
+            week,
+        )
+    }
 }

@@ -50,6 +50,29 @@ data class LibraryWord(
     val status: WordStatus = WordStatus.NEW,
     val isDue: Boolean = false,
     val mistakeCount: Int = 0,
+) {
+    /** AI only fills blanks, and only in the learner's private words. */
+    val canAiFill: Boolean
+        get() =
+            isCustom &&
+                savedWordId != null &&
+                listOf(word.phonetic, word.definitionEn, word.example, word.exampleVi)
+                    .any { it.isNullOrBlank() }
+}
+
+/** The fields AI can fill in a private word. */
+enum class WordField {
+    MEANING_VI,
+    PHONETIC,
+    DEFINITION_EN,
+    EXAMPLE,
+    EXAMPLE_VI,
+}
+
+data class AiFillResult(
+    val word: VocabularyWord,
+    /** Empty when AI had nothing to add, or was not available. */
+    val filled: List<WordField>,
 )
 
 data class LibraryPage(
@@ -92,6 +115,7 @@ object LibraryLimits {
     const val HEADWORD = 80
     const val MEANING = 200
     const val EXAMPLE = 300
+    const val PHONETIC = 100
     const val FOLDER_NAME = 60
     const val NOTE = 1_000
     const val SEARCH = 100

@@ -11,9 +11,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.toeicspace.android.core.ui.components.BottomNavTab
+import com.toeicspace.android.feature.classes.navigation.ClassesTabEntry
 import com.toeicspace.android.feature.exam.navigation.ExamEntry
 import com.toeicspace.android.feature.main.presentation.MainRoute
-import com.toeicspace.android.feature.main.presentation.Viewer
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import kotlinx.serialization.Serializable
 
@@ -28,7 +28,7 @@ data object MainGraph
 data object HomeTabRoute
 
 @Serializable
-data object ExploreTabRoute
+data object ClassesTabRoute
 
 @Serializable
 data object PracticeTabRoute
@@ -51,8 +51,10 @@ fun NavGraphBuilder.mainScreen(
     onSessionEnded: () -> Unit,
     onNavigateToMyCourses: () -> Unit = {},
     onNavigateToMyClasses: () -> Unit = {},
+    onNavigateToTeacherApplication: () -> Unit = {},
     onNavigateToVocabularySet: (setId: String) -> Unit = {},
     onNavigateToReview: (source: ReviewSource) -> Unit = {},
+    onNavigateToRecall: () -> Unit = {},
     // --- Dictation (DICTATION) ---
     onNavigateToDictation: () -> Unit = {},
     onNavigateToDictationStage: (level: Int, stage: Int, courseId: Int) -> Unit = { _, _, _ -> },
@@ -63,6 +65,8 @@ fun NavGraphBuilder.mainScreen(
     onNavigateToVideo: () -> Unit = {},
     onNavigateToLibrary: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
+    onNavigateToCourseList: () -> Unit = {},
+    classes: ClassesTabEntry = ClassesTabEntry(),
 ) {
     composable<MainDestination> { entry ->
         val requestedTab by entry.savedStateHandle
@@ -74,6 +78,7 @@ fun NavGraphBuilder.mainScreen(
             exam = exam,
             onNavigateToVocabularySet = onNavigateToVocabularySet,
             onNavigateToReview = onNavigateToReview,
+            onNavigateToRecall = onNavigateToRecall,
             onNavigateToDictation = onNavigateToDictation,
             onNavigateToDictationStage = onNavigateToDictationStage,
             onNavigateToGrammar = onNavigateToGrammar,
@@ -85,10 +90,13 @@ fun NavGraphBuilder.mainScreen(
             onSessionEnded = onSessionEnded,
             onNavigateToMyCourses = onNavigateToMyCourses,
             onNavigateToMyClasses = onNavigateToMyClasses,
+            onNavigateToTeacherApplication = onNavigateToTeacherApplication,
             onNavigateToNews = onNavigateToNews,
             onNavigateToVideo = onNavigateToVideo,
             onNavigateToLibrary = onNavigateToLibrary,
             onNavigateToNotifications = onNavigateToNotifications,
+            onNavigateToCourseList = onNavigateToCourseList,
+            classes = classes,
         )
     }
 }
@@ -116,19 +124,14 @@ internal val BottomNavTab.route: Any
     get() =
         when (this) {
             BottomNavTab.HOME -> HomeTabRoute
-            BottomNavTab.EXPLORE -> ExploreTabRoute
+            BottomNavTab.CLASSES -> ClassesTabRoute
             BottomNavTab.PRACTICE -> PracticeTabRoute
             BottomNavTab.VOCABULARY -> VocabularyTabRoute
             BottomNavTab.PROFILE -> ProfileTabRoute
         }
 
-/** Guests start on Explore, the only tab they can use without an account. */
-internal val Viewer.startTab: BottomNavTab
-    get() =
-        when (this) {
-            Viewer.Guest -> BottomNavTab.EXPLORE
-            is Viewer.Member -> BottomNavTab.HOME
-        }
+/** Everyone starts on Home; guests get their own version of it. */
+internal val StartTab = BottomNavTab.HOME
 
 internal fun NavDestination?.toTab(): BottomNavTab? =
     BottomNavTab.entries.firstOrNull { tab ->

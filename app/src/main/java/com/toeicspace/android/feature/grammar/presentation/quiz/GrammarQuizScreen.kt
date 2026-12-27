@@ -1,17 +1,22 @@
 package com.toeicspace.android.feature.grammar.presentation.quiz
 
-import androidx.compose.foundation.clickable
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,18 +25,17 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,14 +43,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -54,21 +61,38 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.AskSheet
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.MAX_STARS
 import com.toeicspace.android.core.ui.components.MascotView
-import com.toeicspace.android.core.ui.components.NotebookMarginInset
-import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SegmentMark
+import com.toeicspace.android.core.ui.components.SegmentStrip
+import com.toeicspace.android.core.ui.components.StarRow
+import com.toeicspace.android.core.ui.components.StatTile
+import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicListDivider
+import com.toeicspace.android.core.ui.components.ToeicListRow
+import com.toeicspace.android.core.ui.components.ToeicListSection
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PaperRow
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SunlitOnHero
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.grammar.domain.AttemptResult
@@ -80,19 +104,21 @@ import com.toeicspace.android.feature.grammar.domain.QuestionResult
 import com.toeicspace.android.feature.grammar.domain.Reveal
 import com.toeicspace.android.feature.grammar.domain.StageProgress
 import com.toeicspace.android.feature.grammar.domain.isComplete
+import com.toeicspace.android.feature.grammar.domain.topicKey
 import com.toeicspace.android.feature.grammar.presentation.components.CorrectTone
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarBackground
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarErrorState
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarTopBar
-import com.toeicspace.android.feature.grammar.presentation.components.PixelProgressBar
-import com.toeicspace.android.feature.grammar.presentation.components.PixelStars
 import com.toeicspace.android.feature.grammar.presentation.components.WrongTone
+import com.toeicspace.android.feature.grammar.presentation.components.stageLockedText
 import com.toeicspace.android.feature.grammar.presentation.components.starsFor
+import com.toeicspace.android.feature.grammar.presentation.components.unlockProgress
 
 private val ContentMaxWidth = 680.dp
 private val PalettePaneWidth = 280.dp
 private val PaletteCell = 32.dp
 private const val SECONDS_PER_MINUTE = 60
+private const val PERCENT = 100
 
 data class GrammarQuizActions(
     val onBackClick: () -> Unit,
@@ -110,6 +136,8 @@ data class GrammarQuizActions(
     val onReview: () -> Unit,
     val onBackToResult: () -> Unit,
     val onRetake: () -> Unit,
+    val onNextTopic: (Int) -> Unit,
+    val onMistakesClick: () -> Unit,
     val onMessageShown: () -> Unit,
 )
 
@@ -117,6 +145,8 @@ data class GrammarQuizActions(
 internal fun GrammarQuizRoute(
     onBackClick: () -> Unit,
     onSignInClick: () -> Unit,
+    onNextTopic: (Int) -> Unit,
+    onMistakesClick: () -> Unit,
     viewModel: GrammarQuizViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -139,14 +169,15 @@ internal fun GrammarQuizRoute(
                 onReview = viewModel::onReview,
                 onBackToResult = viewModel::onBackToResult,
                 onRetake = viewModel::onRetake,
+                onNextTopic = onNextTopic,
+                onMistakesClick = onMistakesClick,
                 onMessageShown = viewModel::onMessageShown,
             ),
     )
 }
 
 /**
- * One round of questions, one question at a time on a notebook page with a pixel progress bar
- * and a palette of questions. Practice grades each answer at once; tests are submitted, scored
+ * One round of questions, one question at a time under a strip with a mark per question. Practice grades each answer at once; tests are submitted, scored
  * with stars, then reviewed with the wrong answers fixable in place.
  */
 @Composable
@@ -180,6 +211,13 @@ internal fun GrammarQuizScreen(
                             TimerPill(seconds)
                         }
                     },
+                    compact = state.phase != QuizPhase.RESULT && state.phase != QuizPhase.INTRO,
+                    scene =
+                        when (state.phase) {
+                            QuizPhase.RESULT -> ToeicScene.VILLAGE
+                            QuizPhase.INTRO -> ToeicScene.IGLOO
+                            else -> ToeicScene.WATCHTOWER
+                        },
                 )
             },
             bottomBar = {
@@ -190,7 +228,7 @@ internal fun GrammarQuizScreen(
                     })
                 }
             },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
         ) { innerPadding ->
             Box(
                 modifier =
@@ -210,7 +248,7 @@ internal fun GrammarQuizScreen(
                             title = stringResource(R.string.grammar_title_empty_questions),
                             body = stringResource(R.string.grammar_body_empty_questions),
                         )
-                    state.phase == QuizPhase.INTRO -> TestIntro(state, actions)
+                    state.phase == QuizPhase.INTRO -> TestIntro(state)
                     state.phase == QuizPhase.SUBMITTING -> LoadingState()
                     state.phase == QuizPhase.RESULT -> ResultPage(state, actions)
                     windowWidth == WindowWidth.EXPANDED ->
@@ -237,29 +275,22 @@ internal fun GrammarQuizScreen(
     }
     if (confirmSubmit) {
         val unanswered = state.unansweredCount
-        AlertDialog(
-            onDismissRequest = { confirmSubmit = false },
-            title = { Text(stringResource(R.string.grammar_title_submit_confirm)) },
-            text = {
-                Text(
-                    if (unanswered > 0) {
-                        stringResource(R.string.grammar_body_submit_unanswered, unanswered)
-                    } else {
-                        stringResource(R.string.grammar_body_submit_ready)
-                    },
-                )
+        AskSheet(
+            title = stringResource(R.string.grammar_title_submit_confirm),
+            body =
+                if (unanswered > 0) {
+                    stringResource(R.string.grammar_body_submit_unanswered, unanswered)
+                } else {
+                    stringResource(R.string.grammar_body_submit_ready)
+                },
+            confirmText = stringResource(R.string.grammar_action_submit),
+            dismissText = stringResource(R.string.grammar_action_keep_working),
+            onConfirm = {
+                confirmSubmit = false
+                actions.onSubmit()
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSubmit = false
-                    actions.onSubmit()
-                }) { Text(stringResource(R.string.grammar_action_submit)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    confirmSubmit = false
-                }) { Text(stringResource(R.string.grammar_action_keep_working)) }
-            },
+            onDismiss = { confirmSubmit = false },
+            mascotResId = R.drawable.oy2_determined,
         )
     }
 }
@@ -295,6 +326,8 @@ private fun TimerPill(seconds: Int) {
 }
 
 /** The colour of a question's palette cell. */
+@Composable
+@ReadOnlyComposable
 private fun paletteTone(
     state: GrammarQuizUiState,
     question: GrammarQuestion,
@@ -314,26 +347,31 @@ private fun PaletteCellView(
     current: Boolean,
     onClick: () -> Unit,
 ) {
-    val fill = tone?.container ?: PaperRow
-    val ink = tone?.content ?: MaterialTheme.colorScheme.onSurfaceVariant
-    val currentColor = MaterialTheme.colorScheme.primary
-    Box(
+    Surface(
         modifier =
-            Modifier
-                .size(PaletteCell)
-                .drawBehind {
-                    drawRect(fill)
-                    if (current) {
-                        drawRect(currentColor, style = Stroke(width = Dimens.strokeThin.toPx()))
-                    }
-                }.clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            Modifier.selectable(selected = current, role = Role.Tab, onClick = onClick),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = tone?.container ?: CardSurface,
+        border =
+            BorderStroke(
+                Dimens.strokeThin,
+                if (current) MaterialTheme.colorScheme.primary else CardBorder,
+            ),
     ) {
-        Text(text = number.toString(), style = MaterialTheme.typography.labelMedium, color = ink)
+        Box(
+            modifier = Modifier.defaultMinSize(minWidth = PaletteCell, minHeight = PaletteCell),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = number.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = tone?.content ?: MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 
-/** Phone: a row of numbered pixel cells above the question. */
+/** Phone: a row of numbered cells above the question. */
 @Composable
 private fun PaletteRow(
     state: GrammarQuizUiState,
@@ -391,31 +429,31 @@ private fun PalettePane(
 
 @Composable
 private fun ProgressHeader(state: GrammarQuizUiState) {
-    val done =
-        if (state.mode == QuizMode.TEST && state.phase == QuizPhase.ANSWERING) {
-            state.questions.size - state.unansweredCount
-        } else {
-            state.questions.count { state.isGraded(it) || state.reveal(it).isNotEmpty() }
-        }
+    val label =
+        stringResource(R.string.grammar_label_question_of, state.index + 1, state.questions.size)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(
-            text =
-                stringResource(
-                    R.string.grammar_label_question_of,
-                    state.index + 1,
-                    state.questions.size,
-                ),
-            style = AppTextStyles.KickerLabel,
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        PixelProgressBar(
-            progress = if (state.questions.isEmpty()) 0f else done.toFloat() / state.questions.size,
-            cells = state.questions.size.coerceIn(1, MAX_PROGRESS_CELLS),
+        SegmentStrip(
+            marks = state.questions.mapIndexed { i, question -> state.markOf(i, question) },
+            contentDescription = label,
         )
     }
 }
 
-private const val MAX_PROGRESS_CELLS = 30
+private fun GrammarQuizUiState.markOf(
+    position: Int,
+    question: GrammarQuestion,
+): SegmentMark =
+    when {
+        isGraded(question) && isCorrect(question) -> SegmentMark.RIGHT
+        isGraded(question) || reveal(question).isNotEmpty() -> SegmentMark.WRONG
+        position == index -> SegmentMark.CURRENT
+        else -> SegmentMark.TODO
+    }
 
 @Composable
 private fun QuestionPage(
@@ -441,7 +479,7 @@ private fun QuestionPage(
         }
         val graded = if (state.isGraded(question)) state.isCorrect(question) else null
         val reveals = state.reveal(question)
-        NotebookPage(modifier = Modifier.fillMaxWidth(), ruleTop = Spacing.space36) {
+        ToeicCard(modifier = Modifier.fillMaxWidth()) {
             QuestionView(
                 state =
                     QuestionViewState(
@@ -465,13 +503,6 @@ private fun QuestionPage(
                             },
                     ),
                 onAnswer = { actions.onAnswer(question.id, it) },
-                modifier =
-                    Modifier.padding(
-                        start = NotebookMarginInset,
-                        end = Spacing.md,
-                        top = Spacing.md,
-                        bottom = Spacing.md,
-                    ),
             )
         }
         val showGrading = state.mode != QuizMode.TEST || state.phase == QuizPhase.REVIEW
@@ -496,7 +527,8 @@ private fun FeedbackCard(
     Surface(
         shape = MaterialTheme.shapes.small,
         color = tone.container,
-        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(Dimens.strokeThin, tone.content),
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Row(
             modifier = Modifier.padding(Spacing.smd),
@@ -558,7 +590,7 @@ private fun LabeledLine(
     }
 }
 
-/** The answer and the full explanation, on a pearl card. */
+/** The answer and the full explanation. */
 @Composable
 private fun RevealCard(
     question: GrammarQuestion,
@@ -567,7 +599,8 @@ private fun RevealCard(
     val main = reveals.first()
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = PaperRow,
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -576,7 +609,7 @@ private fun RevealCard(
         ) {
             Text(
                 text = stringResource(R.string.grammar_label_answer),
-                style = AppTextStyles.HeroTagline,
+                style = AppTextStyles.SectionTitle,
                 color = CorrectTone.content,
             )
             Text(
@@ -693,222 +726,418 @@ private fun QuizBottomBar(
     actions: GrammarQuizActions,
     onSubmitClick: () -> Unit,
 ) {
+    when (state.phase) {
+        QuizPhase.INTRO -> IntroBar(state = state, actions = actions)
+        QuizPhase.RESULT -> ResultBar(state = state, actions = actions)
+        else -> Unit
+    }
     val question = state.current
     val inQuestion = state.phase == QuizPhase.ANSWERING || state.phase == QuizPhase.REVIEW
     if (!inQuestion || question == null) return
-    Surface(color = BarSurface, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
-                    .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val isLast = state.index == state.questions.lastIndex
-            val revealed = state.reveal(question).isNotEmpty()
-            val graded = state.isGraded(question)
-            val correct = graded && state.isCorrect(question)
-            val checking = question.id in state.checking
-            val complete = state.answers[question.id].isComplete(question)
-            when {
-                state.mode == QuizMode.TEST && state.phase == QuizPhase.ANSWERING -> {
-                    SecondaryButton(
-                        text = stringResource(R.string.grammar_action_previous),
-                        onClick = actions.onPrevious,
-                        enabled = state.index > 0,
+    BottomActionBar {
+        val isLast = state.index == state.questions.lastIndex
+        val revealed = state.reveal(question).isNotEmpty()
+        val graded = state.isGraded(question)
+        val correct = graded && state.isCorrect(question)
+        val checking = question.id in state.checking
+        val complete = state.answers[question.id].isComplete(question)
+        when {
+            state.mode == QuizMode.TEST && state.phase == QuizPhase.ANSWERING -> {
+                SecondaryButton(
+                    text = stringResource(R.string.grammar_action_previous),
+                    onClick = actions.onPrevious,
+                    enabled = state.index > 0,
+                    modifier = Modifier.weight(1f),
+                )
+                if (isLast) {
+                    PrimaryButton(
+                        text = stringResource(R.string.grammar_action_submit),
+                        onClick = onSubmitClick,
                         modifier = Modifier.weight(1f),
                     )
-                    if (isLast) {
-                        PrimaryButton(
-                            text = stringResource(R.string.grammar_action_submit),
-                            onClick = onSubmitClick,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        PrimaryButton(
-                            text = stringResource(R.string.grammar_action_next),
-                            onClick = actions.onNext,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                correct || revealed -> {
-                    if (state.phase == QuizPhase.REVIEW) {
-                        SecondaryButton(
-                            text = stringResource(R.string.grammar_action_finish),
-                            onClick = actions.onBackToResult,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                } else {
                     PrimaryButton(
-                        text =
-                            stringResource(
-                                if (isLast) {
-                                    R.string.grammar_action_finish
-                                } else {
-                                    R.string.grammar_action_next
-                                },
-                            ),
-                        onClick =
-                            when {
-                                !isLast -> actions.onNext
-                                state.phase == QuizPhase.REVIEW -> actions.onBackToResult
-                                else -> actions.onFinish
+                        text = stringResource(R.string.grammar_action_next),
+                        onClick = actions.onNext,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            correct || revealed -> {
+                if (state.phase == QuizPhase.REVIEW) {
+                    SecondaryButton(
+                        text = stringResource(R.string.grammar_action_finish),
+                        onClick = actions.onBackToResult,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                PrimaryButton(
+                    text =
+                        stringResource(
+                            if (isLast) {
+                                R.string.grammar_action_finish
+                            } else {
+                                R.string.grammar_action_next
                             },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                else -> {
-                    SecondaryButton(
-                        text = stringResource(R.string.grammar_action_reveal),
-                        onClick = actions.onReveal,
-                        isLoading = question.id in state.revealing,
-                        modifier = Modifier.weight(1f),
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_eye),
-                                contentDescription = null,
-                                modifier = Modifier.size(Dimens.iconSm),
-                            )
+                        ),
+                    onClick =
+                        when {
+                            !isLast -> actions.onNext
+                            state.phase == QuizPhase.REVIEW -> actions.onBackToResult
+                            else -> actions.onFinish
                         },
-                    )
-                    PrimaryButton(
-                        text = stringResource(R.string.grammar_action_check),
-                        onClick = actions.onCheck,
-                        enabled = complete && !graded,
-                        isLoading = checking,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            else -> {
+                SecondaryButton(
+                    text = stringResource(R.string.grammar_action_reveal),
+                    onClick = actions.onReveal,
+                    isLoading = question.id in state.revealing,
+                    modifier = Modifier.weight(1f),
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_eye),
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.iconSm),
+                        )
+                    },
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.grammar_action_check),
+                    onClick = actions.onCheck,
+                    enabled = complete && !graded,
+                    isLoading = checking,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
-/** Tests: what the round is, its timer and pass mark; a locked stage test says how to open it. */
+/** Before a test: what it is made of, how the learner did so far, or what still opens it. */
 @Composable
-private fun TestIntro(
-    state: GrammarQuizUiState,
-    actions: GrammarQuizActions,
-) {
+private fun TestIntro(state: GrammarQuizUiState) {
     val status = state.stageStatus
     Column(
         modifier =
             Modifier
-                .widthIn(
-                    max = ContentMaxWidth,
-                ).fillMaxSize()
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        IntroHeading(state)
+        TestFacts(state)
+        if (status != null && !state.isLocked) StageRecord(status)
+        if (!state.isLocked) TestNote(text = stringResource(R.string.grammar_label_test_intro))
+    }
+}
+
+@Composable
+private fun IntroHeading(state: GrammarQuizUiState) {
+    val status = state.stageStatus
+    val title =
+        stringResource(
+            if (state.isLocked) {
+                R.string.grammar_title_stage_locked
+            } else {
+                R.string.grammar_title_test_ready
+            },
+        )
+    val body =
+        when {
+            state.isLocked && !state.isSignedIn ->
+                stringResource(R.string.grammar_body_stage_guest)
+            state.isLocked && status != null -> stageLockedText(status)
+            else ->
+                state.stageScore?.let { stringResource(R.string.grammar_label_stage_score, it) }
+        }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MascotView(
             mascotResId = if (state.isLocked) R.drawable.oy2_locked else R.drawable.oy2_determined,
-            size = Dimens.mascotMd,
+            size = Dimens.mascotLg,
         )
-        NotebookPage(modifier = Modifier.fillMaxWidth(), ruleTop = Spacing.xxl) {
-            Column(
-                modifier =
-                    Modifier.padding(
-                        start = NotebookMarginInset,
-                        end = Spacing.md,
-                        top = Spacing.md,
-                        bottom = Spacing.md,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(Spacing.smd),
-            ) {
-                Text(
-                    text = state.title,
-                    style = AppTextStyles.Editorial,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            R.string.grammar_label_test_meta,
-                            state.total,
-                            state.timeMinutes ?: 0,
-                            state.passMark ?: 0,
-                        ),
-                    style = AppTextStyles.ListItemTitle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                when {
-                    state.isLocked && !state.isSignedIn -> {
-                        Text(
-                            text = stringResource(R.string.grammar_title_stage_locked),
-                            style = AppTextStyles.SectionTitle,
-                            color = WrongTone.content,
-                        )
-                        Text(
-                            text = stringResource(R.string.grammar_body_stage_guest),
-                            style = AppTextStyles.ReadingBody,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        PrimaryButton(
-                            text = stringResource(R.string.grammar_action_sign_in),
-                            onClick = actions.onSignInClick,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    state.isLocked && status != null -> {
-                        Text(
-                            text = stringResource(R.string.grammar_title_stage_locked),
-                            style = AppTextStyles.SectionTitle,
-                            color = WrongTone.content,
-                        )
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.grammar_body_stage_locked,
-                                    status.completedTopics,
-                                    status.topicCount,
-                                    status.requiredTopics,
-                                ),
-                            style = AppTextStyles.ReadingBody,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        PixelProgressBar(
-                            progress =
-                                if (status.requiredTopics ==
-                                    0
-                                ) {
-                                    0f
-                                } else {
-                                    status.completedTopics.toFloat() / status.requiredTopics
-                                },
-                            cells = status.requiredTopics.coerceAtLeast(1),
-                        )
-                    }
-                    else -> {
-                        status?.best?.let {
-                            Text(
-                                text =
-                                    stringResource(
-                                        R.string.grammar_label_best,
-                                        it,
-                                        status.total,
-                                    ),
-                                style = AppTextStyles.Caption,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.grammar_label_test_intro),
-                            style = AppTextStyles.ReadingBody,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        PrimaryButton(
-                            text = stringResource(R.string.grammar_action_start_test),
-                            onClick = actions.onStartTest,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        if (body != null) {
+            Text(
+                text = body,
+                style = AppTextStyles.ReadingBody,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (state.isLocked && state.isSignedIn && status != null) {
+            ToeicProgressBar(progress = status.unlockProgress())
+        }
+    }
+}
+
+@Composable
+private fun TestFacts(state: GrammarQuizUiState) {
+    val passPercent = state.passMark?.takeIf { state.total > 0 }?.let { it * PERCENT / state.total }
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        val tileModifier = Modifier.weight(1f).fillMaxHeight()
+        StatTile(
+            value = state.total.toString(),
+            label = stringResource(R.string.grammar_label_questions),
+            tone = SkyTone,
+            modifier = tileModifier,
+        )
+        state.timeMinutes?.let {
+            StatTile(
+                value = it.toString(),
+                label = stringResource(R.string.grammar_label_minutes),
+                tone = PeachTone,
+                modifier = tileModifier,
+            )
+        }
+        passPercent?.let {
+            StatTile(
+                value = stringResource(R.string.grammar_label_percent, it),
+                label = stringResource(R.string.grammar_label_to_pass),
+                tone = MintTone,
+                modifier = tileModifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StageRecord(status: StageProgress) {
+    ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.sm) {
+        RecordLine(
+            label = stringResource(R.string.grammar_label_topics_finished),
+            value =
+                stringResource(
+                    R.string.grammar_label_score,
+                    status.completedTopics,
+                    status.topicCount,
+                ),
+        )
+        status.best?.let {
+            RecordLine(
+                label = stringResource(R.string.grammar_label_best_score),
+                value = stringResource(R.string.grammar_label_score, it, status.total),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecordLine(
+    label: String,
+    value: String,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(
+            text = label,
+            style = AppTextStyles.ReadingBody,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun TestNote(text: String) {
+    val shape = MaterialTheme.shapes.small
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(SkyTone.container, shape)
+                .border(Dimens.strokeThin, CardBorder, shape)
+                .padding(Spacing.smd),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_clock),
+            contentDescription = null,
+            tint = SkyTone.content,
+            modifier = Modifier.size(Dimens.iconSm),
+        )
+        Text(text = text, style = MaterialTheme.typography.titleSmall, color = SkyTone.content)
+    }
+}
+
+/** A locked test has no way in: guests can sign in, learners go back to their topics. */
+@Composable
+private fun IntroBar(
+    state: GrammarQuizUiState,
+    actions: GrammarQuizActions,
+) {
+    BottomActionBar {
+        val (text, onClick) =
+            when {
+                state.isLocked && !state.isSignedIn ->
+                    R.string.grammar_action_sign_in to actions.onSignInClick
+                state.isLocked -> R.string.grammar_action_back_to_roadmap to actions.onBackClick
+                else -> R.string.grammar_action_start_test to actions.onStartTest
             }
+        PrimaryButton(
+            text = stringResource(text),
+            onClick = onClick,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun ResultHeading(
+    title: String,
+    body: String,
+    @DrawableRes mascotResId: Int,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+    ) {
+        MascotView(mascotResId = mascotResId, size = Dimens.mascotMd)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = body,
+                style = AppTextStyles.ReadingBody,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The score, large, beside what it needed; green when it is a pass. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ResultScore(
+    score: Int,
+    total: Int,
+    stars: Int,
+    brush: Brush,
+    lines: List<String>,
+) {
+    HeroCard(brush = brush, modifier = Modifier.fillMaxWidth()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.grammar_label_score, score, total),
+                style = MaterialTheme.typography.displayLarge,
+                color = SunlitOnHero,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                StarRow(count = stars)
+                lines.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+    }
+}
+
+/** What the test changed: the topic it closed, and the questions that went to the mistakes book. */
+@Composable
+private fun ResultRows(
+    state: GrammarQuizUiState,
+    passed: Boolean,
+    wrongCount: Int,
+    onMistakesClick: () -> Unit,
+) {
+    val closedTopic = state.topicNumber?.takeIf { passed }
+    // Guests have no mistakes book.
+    val hasMistakes = state.isSignedIn && wrongCount > 0
+    if (closedTopic == null && !hasMistakes) return
+    ToeicListSection {
+        if (closedTopic != null) {
+            ToeicListRow(
+                iconRes = R.drawable.ic_check,
+                iconBackground = MintTone.container,
+                iconTint = MintTone.content,
+                label =
+                    stringResource(R.string.grammar_label_exercises_passed, topicKey(closedTopic)),
+                supportingText = stringResource(R.string.grammar_label_exercises_passed_body),
+            )
+        }
+        if (closedTopic != null && hasMistakes) ToeicListDivider()
+        if (hasMistakes) {
+            ToeicListRow(
+                iconRes = R.drawable.ic_bookmark,
+                iconBackground = BlushTone.container,
+                iconTint = BlushTone.content,
+                label = stringResource(R.string.grammar_label_to_mistakes, wrongCount),
+                supportingText = stringResource(R.string.grammar_label_to_mistakes_body),
+                onClick = onMistakesClick,
+            )
+        }
+    }
+}
+
+/** Two ways on: back over the answers, and the next step of the road. */
+@Composable
+private fun ResultBar(
+    state: GrammarQuizUiState,
+    actions: GrammarQuizActions,
+) {
+    val attempt = state.attempt
+    val passMark = attempt?.passMark ?: state.passMark
+    val passed = passMark != null && (attempt?.score ?: 0) >= passMark
+    val nextTopic = state.nextTopic?.takeIf { state.mode == QuizMode.TEST && passed }
+    BottomActionBar {
+        when (state.mode) {
+            QuizMode.TEST ->
+                SecondaryButton(
+                    text = stringResource(R.string.grammar_action_review_answers),
+                    onClick = actions.onReview,
+                    modifier = Modifier.weight(1f),
+                )
+            QuizMode.PRACTICE ->
+                SecondaryButton(
+                    text = stringResource(R.string.grammar_action_retake),
+                    onClick = actions.onRetake,
+                    modifier = Modifier.weight(1f),
+                )
+            QuizMode.MISTAKES -> Unit
+        }
+        if (nextTopic != null) {
+            PrimaryButton(
+                text = stringResource(R.string.grammar_action_next_topic, topicKey(nextTopic)),
+                onClick = { actions.onNextTopic(nextTopic) },
+                modifier = Modifier.weight(1f),
+            )
+        } else if (state.mode == QuizMode.TEST && !passed) {
+            PrimaryButton(
+                text = stringResource(R.string.grammar_action_retake),
+                onClick = actions.onRetake,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            PrimaryButton(
+                text = stringResource(R.string.grammar_action_back_to_topic),
+                onClick = actions.onBackClick,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -956,141 +1185,98 @@ private fun ResultPage(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MascotView(
+        ResultHeading(
+            title = stringResource(titleRes),
+            body = stringResource(bodyRes),
             mascotResId =
                 when {
-                    stars >= 3 -> R.drawable.oy2_success
+                    stars >= MAX_STARS -> R.drawable.oy2_success
                     stars >= 2 || passed -> R.drawable.oy2_cheer
                     else -> R.drawable.oy2_determined
                 },
-            size = Dimens.mascotMd,
         )
-        NotebookPage(modifier = Modifier.fillMaxWidth(), ruleTop = Spacing.xxl) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = NotebookMarginInset,
-                            end = Spacing.md,
-                            top = Spacing.md,
-                            bottom = Spacing.md,
-                        ),
-                verticalArrangement = Arrangement.spacedBy(Spacing.smd),
-            ) {
-                Text(
-                    text = stringResource(titleRes),
-                    style = AppTextStyles.Editorial,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                ) {
-                    Text(
-                        text = stringResource(R.string.grammar_label_score, score, total),
-                        style = AppTextStyles.StreakCount,
-                        color =
-                            if (state.mode == QuizMode.TEST &&
-                                !passed
-                            ) {
-                                WrongTone.content
-                            } else {
-                                CorrectTone.content
-                            },
-                    )
-                    PixelStars(stars = stars, starSize = Spacing.lg)
-                }
-                PixelProgressBar(
-                    progress =
-                        if (total ==
-                            0
-                        ) {
-                            0f
-                        } else {
-                            score.toFloat() / total
-                        },
-                    cells = total.coerceIn(1, MAX_PROGRESS_CELLS),
-                )
-                Text(
-                    text = stringResource(bodyRes),
-                    style = AppTextStyles.ReadingBody,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (state.mode == QuizMode.TEST && passMark != null) {
-                    Text(
-                        text = stringResource(R.string.grammar_label_pass_mark, passMark),
-                        style = AppTextStyles.Caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                attempt?.best?.let {
-                    Text(
-                        text = stringResource(R.string.grammar_label_best, it, attempt.total),
-                        style = AppTextStyles.Caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (state.mode == QuizMode.MISTAKES) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.grammar_label_fixed_count,
-                                state.fixedCount,
-                                state.questions.size,
-                            ),
-                        style = AppTextStyles.Caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (state.saveFailed) {
-                    Text(
-                        text = stringResource(R.string.grammar_msg_submit_failed),
-                        style = AppTextStyles.Caption,
-                        color = WrongTone.content,
-                    )
-                } else if (!state.isSignedIn && state.mode != QuizMode.MISTAKES) {
-                    Text(
-                        text = stringResource(R.string.grammar_msg_guest_not_saved),
-                        style = AppTextStyles.Caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        ResultScore(
+            score = score,
+            total = total,
+            stars = stars,
+            brush =
+                if (state.mode == QuizMode.TEST && !passed) {
+                    HeroBrushes.Coral
+                } else {
+                    HeroBrushes.Green
+                },
+            lines =
+                listOfNotNull(
+                    passMark
+                        ?.takeIf { state.mode == QuizMode.TEST }
+                        ?.let { stringResource(R.string.grammar_label_pass_mark, it) },
+                    state.tookSeconds?.let {
+                        val minutes = (it + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
+                        stringResource(R.string.grammar_label_took, minutes)
+                    },
+                    attempt?.best?.let {
+                        stringResource(R.string.grammar_label_best, it, attempt.total)
+                    },
+                    if (state.mode == QuizMode.MISTAKES) {
+                        stringResource(
+                            R.string.grammar_label_fixed_count,
+                            state.fixedCount,
+                            state.questions.size,
+                        )
+                    } else {
+                        null
+                    },
+                ),
+        )
+        val note =
+            when {
+                state.saveFailed -> R.string.grammar_msg_submit_failed
+                !state.isSignedIn && state.mode != QuizMode.MISTAKES ->
+                    R.string.grammar_msg_guest_not_saved
+                else -> null
             }
+        note?.let {
+            Text(
+                text = stringResource(it),
+                style = AppTextStyles.Caption,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         if (state.mode == QuizMode.TEST) {
-            PrimaryButton(
-                text = stringResource(R.string.grammar_action_review_answers),
-                onClick = actions.onReview,
-                modifier = Modifier.fillMaxWidth(),
+            ResultRows(
+                state = state,
+                passed = passed,
+                wrongCount = total - score,
+                onMistakesClick = actions.onMistakesClick,
             )
         }
-        if (state.mode != QuizMode.MISTAKES) {
-            SecondaryButton(
-                text = stringResource(R.string.grammar_action_retake),
-                onClick = actions.onRetake,
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_rotate_cw),
-                        contentDescription = null,
-                        modifier = Modifier.size(Dimens.iconSm),
-                    )
-                },
-            )
-        }
-        SecondaryButton(
-            text = stringResource(R.string.grammar_action_back_to_topic),
-            onClick = actions.onBackClick,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
 // ---- Previews ----
 
 private val PreviewActions =
-    GrammarQuizActions({}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    GrammarQuizActions(
+        {},
+        {},
+        {},
+        { _, _ -> },
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+    )
 
 private val PreviewQuestions =
     listOf(

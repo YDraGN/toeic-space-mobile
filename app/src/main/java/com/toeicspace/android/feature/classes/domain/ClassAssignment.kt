@@ -104,7 +104,11 @@ data class SubmissionHistory(
     val pendingFiles: List<AssignmentFile>,
     val officialSubmissionId: String?,
     val maxScore: Double,
-)
+) {
+    /** The mark that counts; null until the teacher publishes one. */
+    val officialGrade: SubmissionGrade?
+        get() = versions.firstOrNull { it.id == officialSubmissionId }?.grade
+}
 
 /** A file the student chose on the device; [uri] is a content URI. */
 data class PickedFile(

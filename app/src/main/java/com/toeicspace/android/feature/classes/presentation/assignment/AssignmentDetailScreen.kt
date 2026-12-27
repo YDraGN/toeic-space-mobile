@@ -4,37 +4,41 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -43,14 +47,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.PillShape
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SunlitOnHero
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
 import com.toeicspace.android.feature.classes.domain.AssignmentFeedback
@@ -158,10 +170,12 @@ internal fun AssignmentDetailScreen(
     ClassesPageBackground(modifier = modifier) {
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 ClassesTopBar(
-                    title = stringResource(R.string.assignment_title_detail),
+                    title =
+                        state.assignment?.title
+                            ?: stringResource(R.string.assignment_title_detail),
                     onBackClick = actions.onBackClick,
                 )
             },
@@ -248,16 +262,33 @@ private fun AssignmentContent(
                 OfflineBanner(error = it.staleBannerError, onRetry = actions.onRetry)
             }
             if (state.isClassPaused) ClassStatusNote(status = StudentClassStatus.PAUSED)
-            SummaryCard(assignment = assignment, state = state)
-            InstructionsCard(assignment = assignment, state = state, actions = actions)
-            if (assignment.kind == AssignmentKind.FILE) {
-                state.history?.let { history ->
+            val history = state.history?.takeIf { assignment.kind == AssignmentKind.FILE }
+            val grade = history?.officialGrade
+            if (grade != null) {
+                // Marked: the result comes first, what was asked is only for reference.
+                ResultHero(grade = grade, history = history)
+                if (history.pendingFiles.isNotEmpty() || state.upload != null) {
                     PendingFilesCard(history = history, state = state, actions = actions)
-                    SubmissionsCard(history = history, state = state, actions = actions)
                 }
+                SubmissionsSection(history = history, state = state, actions = actions)
+                FeedbackSection(text = grade.feedback)
+                InstructionsCard(assignment = assignment, state = state, actions = actions)
+                DatesCard(assignment = assignment, showsDeadline = true)
             } else {
+                SummaryCard(assignment = assignment, state = state)
+                DatesCard(assignment = assignment, showsDeadline = false)
+                InstructionsCard(assignment = assignment, state = state, actions = actions)
+            }
+            if (history != null && grade == null) {
+                PendingFilesCard(history = history, state = state, actions = actions)
+                SubmissionsSection(history = history, state = state, actions = actions)
+            }
+            if (assignment.kind != AssignmentKind.FILE) {
                 state.attempts?.let { AttemptsCard(attempts = it, state = state) }
-                FeedbackCard(feedback = state.feedback)
+                FeedbackSection(
+                    text = state.feedback?.text,
+                    updatedAt = state.feedback?.updatedAt,
+                )
             }
             if (state.history == null && state.attempts == null && state.workError == null) {
                 LoadingState(fullScreen = false)
@@ -266,46 +297,114 @@ private fun AssignmentContent(
     }
 }
 
+/** What to do and until when, on the orange card; the other dates sit in the card below. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SummaryCard(
     assignment: ClassAssignment,
     state: AssignmentDetailUiState,
 ) {
     val cardState = assignment.stateAt(state.now)
+    val turns =
+        state.history?.let { turnsText(used = it.used, remaining = it.remaining) }
+            ?: state.attempts?.let { turnsText(used = it.used, remaining = it.remaining) }
+            ?: assignment.maxAttempts?.let { stringResource(R.string.assignment_value_max, it) }
+            ?: stringResource(R.string.assignment_value_unlimited)
+    HeroCard(brush = HeroBrushes.Orange) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            TonePill(text = stringResource(cardState.labelRes), tone = cardState.tone)
+            TonePill(text = assignment.formatText(), tone = LilacTone)
+        }
+        Text(text = assignment.title, style = MaterialTheme.typography.headlineMedium)
+        HeroFact(iconRes = R.drawable.ic_clock, text = assignment.deadlineText())
+        HeroFact(iconRes = R.drawable.ic_refresh, text = turns)
+    }
+}
+
+@Composable
+private fun DatesCard(
+    assignment: ClassAssignment,
+    showsDeadline: Boolean,
+) {
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        TonePill(text = stringResource(cardState.labelRes), tone = cardState.tone)
-        Text(
-            text = assignment.title,
-            style = AppTextStyles.CourseTitleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = assignment.formatText(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         Fact(
             label = stringResource(R.string.assignment_label_open_from),
             value = assignment.availableFrom.momentText(),
         )
-        Fact(
-            label = stringResource(R.string.assignment_label_due),
-            value =
-                assignment.dueAt?.momentText()
-                    ?: stringResource(R.string.assignment_value_no_due),
-        )
+        if (showsDeadline && assignment.dueAt != null) {
+            Fact(
+                label = stringResource(R.string.assignment_label_due),
+                value = assignment.dueAt.momentText(),
+            )
+        }
         assignment.closeAt?.let {
             Fact(
                 label = stringResource(R.string.assignment_label_close),
                 value = it.momentText(),
             )
         }
-        Fact(
-            label = stringResource(R.string.assignment_label_turns),
-            value =
-                assignment.maxAttempts?.let { stringResource(R.string.assignment_value_max, it) }
-                    ?: stringResource(R.string.assignment_value_unlimited),
+    }
+}
+
+/** The mark that counts, and how many more versions can be handed in. */
+@Composable
+private fun ResultHero(
+    grade: SubmissionGrade,
+    history: SubmissionHistory,
+) {
+    HeroCard(brush = HeroBrushes.Green) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.assignment_label_official),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text =
+                        stringResource(
+                            R.string.assignment_value_mark,
+                            grade.score.scoreText(),
+                            history.maxScore.scoreText(),
+                        ),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = SunlitOnHero,
+                )
+                Text(
+                    text = turnsText(used = history.used, remaining = history.remaining),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            MascotView(
+                mascotResId = R.drawable.oy2_proud,
+                size = Dimens.mascotSm,
+                isFloating = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroFact(
+    @DrawableRes iconRes: Int,
+    text: String,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = SunlitOnHero,
+            modifier = Modifier.size(Dimens.iconSm),
         )
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -341,33 +440,32 @@ private fun ActionBar(
         state.assignment != null &&
             if (isFile) history?.canSubmit == true else state.canTakeAssessment
     if (!isVisible) return
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = Spacing.md, vertical = Spacing.smd),
-        contentAlignment = Alignment.Center,
-    ) {
+    val isAgain = isFile && history?.versions?.isNotEmpty() == true
+    // Nothing chosen yet for another version: the button starts with choosing.
+    val isChoosing = isAgain && history?.pendingFiles?.isEmpty() == true && state.canAddFile
+    val remaining = history?.remaining
+    BottomActionBar {
         PrimaryButton(
             text =
-                stringResource(
-                    when {
-                        isFile -> R.string.assignment_action_submit
-                        attempts?.canResume == true -> R.string.assignment_action_resume
-                        (attempts?.used ?: 0) > 0 -> R.string.assignment_action_again
-                        else -> R.string.assignment_action_start
-                    },
-                ),
-            onClick = if (isFile) actions.onSubmitClick else actions.onTakeAssessment,
-            enabled = !state.isBusy && (!isFile || state.canSubmit),
+                when {
+                    isAgain && remaining != null ->
+                        stringResource(R.string.assignment_action_submit_again_left, remaining)
+                    isAgain -> stringResource(R.string.assignment_action_submit_again)
+                    isFile -> stringResource(R.string.assignment_action_submit)
+                    attempts?.canResume == true -> stringResource(R.string.assignment_action_resume)
+                    (attempts?.used ?: 0) > 0 -> stringResource(R.string.assignment_action_again)
+                    else -> stringResource(R.string.assignment_action_start)
+                },
+            onClick =
+                when {
+                    isChoosing -> actions.onAddFileClick
+                    isFile -> actions.onSubmitClick
+                    else -> actions.onTakeAssessment
+                },
+            enabled = !state.isBusy && (!isFile || isChoosing || state.canSubmit),
             isLoading = state.isSubmitting || state.isStarting,
-            shape = PillShape,
             modifier =
-                Modifier
-                    .widthIn(max = AssignmentMaxWidth)
-                    .fillMaxWidth()
-                    .testTag(TestTags.ASSIGNMENT_ACTION),
+                Modifier.weight(1f).testTag(TestTags.ASSIGNMENT_ACTION),
         )
     }
 }
@@ -378,25 +476,14 @@ private fun SubmitDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.assignment_dialog_submit_title)) },
-        text = {
-            Text(
-                text = stringResource(R.string.assignment_dialog_submit_body, fileCount),
-                style = AppTextStyles.ReadingBody,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.assignment_action_submit))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.assignment_action_not_yet))
-            }
-        },
+    AskSheet(
+        title = stringResource(R.string.assignment_dialog_submit_title),
+        body = stringResource(R.string.assignment_dialog_submit_body, fileCount),
+        confirmText = stringResource(R.string.assignment_action_submit),
+        dismissText = stringResource(R.string.assignment_action_not_yet),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        mascotResId = R.drawable.oy2_determined,
     )
 }
 

@@ -45,6 +45,13 @@ interface NewsApiService {
         @Path("slug") slug: String,
     ): NewsReadingStateDto
 
+    /** Open to guests; the token, when there is one, makes the server record the attempt. */
+    @POST("content/api/v1/news/articles/{slug}/dictation")
+    suspend fun checkDictation(
+        @Path("slug") slug: String,
+        @Body body: CheckDictationRequestDto,
+    ): NewsDictationResultDto
+
     @PUT("content/api/v1/news/articles/{slug}/state")
     suspend fun updateState(
         @Path("slug") slug: String,
