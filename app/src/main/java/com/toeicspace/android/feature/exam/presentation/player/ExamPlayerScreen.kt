@@ -355,8 +355,10 @@ private fun ClockPill(
     Row(
         modifier =
             Modifier
-                .background(if (isLow) BlushTone.container else colors.card, MaterialTheme.shapes.small)
-                .border(Dimens.strokeThin, colors.line, MaterialTheme.shapes.small)
+                .background(
+                    if (isLow) BlushTone.container else colors.card,
+                    MaterialTheme.shapes.small,
+                ).border(Dimens.strokeThin, colors.line, MaterialTheme.shapes.small)
                 .heightIn(min = ClockMinHeight)
                 .padding(horizontal = Spacing.smd),
         horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
