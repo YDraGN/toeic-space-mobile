@@ -7,6 +7,7 @@ import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.di.ApplicationScope
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.core.notifications.AppNotifications
+import com.toeicspace.android.core.notifications.PushTokenRegistrar
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -23,6 +24,8 @@ class ToeicSpaceApp : Application() {
 
     @Inject lateinit var crashReporter: CrashReporter
 
+    @Inject lateinit var pushTokenRegistrar: PushTokenRegistrar
+
     @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
@@ -30,6 +33,7 @@ class ToeicSpaceApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppNotifications.createChannels(this)
+        applicationScope.launch { pushTokenRegistrar.followSession() }
         // Crashes and analytics carry the signed-in user's id only, never their email or name.
         applicationScope.launch {
             sessionRepository.session

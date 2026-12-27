@@ -15,6 +15,7 @@ private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("pref_onboarding_co
 private val KEY_GUEST_MODE = booleanPreferencesKey("pref_guest_mode")
 private val KEY_NOTIFICATIONS_ASKED = booleanPreferencesKey("pref_notifications_asked")
 private val KEY_THEME = stringPreferencesKey("pref_theme")
+private val KEY_REGISTERED_PUSH_TOKEN = stringPreferencesKey("pref_registered_push_token")
 
 data class UserPreferences(
     val isOnboardingCompleted: Boolean,
@@ -48,6 +49,20 @@ class UserPreferencesDataSource
 
         suspend fun setNotificationsAsked() {
             dataStore.edit { prefs -> prefs[KEY_NOTIFICATIONS_ASKED] = true }
+        }
+
+        /** The FCM token the backend may hold for this device; null once it has been given up. */
+        val registeredPushToken: Flow<String?> =
+            dataStore.data.map { prefs -> prefs[KEY_REGISTERED_PUSH_TOKEN] }
+
+        suspend fun setRegisteredPushToken(token: String?) {
+            dataStore.edit { prefs ->
+                if (token == null) {
+                    prefs.remove(KEY_REGISTERED_PUSH_TOKEN)
+                } else {
+                    prefs[KEY_REGISTERED_PUSH_TOKEN] = token
+                }
+            }
         }
 
         suspend fun setTheme(theme: ThemePreference) {

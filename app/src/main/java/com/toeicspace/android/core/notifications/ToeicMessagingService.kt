@@ -5,18 +5,31 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.toeicspace.android.BuildConfig
 import com.toeicspace.android.R
+import com.toeicspace.android.core.di.ApplicationScope
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * Receives FCM messages. While the app is in the background the system shows notification
  * messages itself (manifest defaults: channel, icon, color); this service hands them to the
  * page on screen while the app is open, and shows data-only messages that carry a "title" and "body".
  *
- * The backend does not store device tokens yet, so for now messages come from the Firebase console.
+ * Messages come from the backend's Notification service, or from the Firebase console when testing.
  */
+@AndroidEntryPoint
 class ToeicMessagingService : FirebaseMessagingService() {
+    @Inject lateinit var pushTokenRegistrar: PushTokenRegistrar
+
+    @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
+
     override fun onNewToken(token: String) {
         // Debug only: the token lets a developer send a test message from the console.
         if (BuildConfig.DEBUG) Log.d(TAG, "FCM token: $token")
+        applicationScope.launch { pushTokenRegistrar.onTokenChanged() }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -32,6 +45,7 @@ class ToeicMessagingService : FirebaseMessagingService() {
             id = message.messageId?.hashCode() ?: System.currentTimeMillis().toInt(),
             title = title,
             body = body,
+            data = message.data,
         )
     }
 
