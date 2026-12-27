@@ -22,7 +22,6 @@ import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
@@ -121,7 +120,6 @@ internal fun PendingFilesCard(
                 text = stringResource(R.string.assignment_action_add_file),
                 onClick = actions.onAddFileClick,
                 enabled = !state.isBusy,
-                shape = PillShape,
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_plus),

@@ -44,7 +44,6 @@ import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
@@ -131,7 +130,6 @@ internal fun AddWordScreen(
                     text = stringResource(R.string.library_action_import),
                     onClick = actions.onImportClick,
                     enabled = !state.isSaving,
-                    shape = PillShape,
                     leadingIcon = {
                         Icon(
                             painter = painterResource(R.drawable.ic_file_text),
@@ -148,7 +146,6 @@ internal fun AddWordScreen(
                     onClick = actions.onSave,
                     enabled = state.canSave,
                     isLoading = state.isSaving,
-                    shape = PillShape,
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.LIBRARY_SAVE),
                 )
             }
@@ -176,7 +173,6 @@ private fun LookupFields(
         onClick = actions.onLookup,
         enabled = state.canLookup,
         isLoading = state.isLookingUp,
-        shape = PillShape,
         leadingIcon = {
             Icon(
                 painter = painterResource(R.drawable.ic_search),

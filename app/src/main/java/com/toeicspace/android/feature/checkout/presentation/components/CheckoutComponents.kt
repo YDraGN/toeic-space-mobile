@@ -1,22 +1,31 @@
 package com.toeicspace.android.feature.checkout.presentation.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.SeaDeep
@@ -125,6 +136,7 @@ internal fun StatusPill(
         modifier =
             modifier
                 .background(tone.container, MaterialTheme.shapes.small)
+                .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.small)
                 .padding(horizontal = Spacing.smd, vertical = Spacing.xs + Spacing.space2),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.space2),
         verticalAlignment = Alignment.CenterVertically,
@@ -141,6 +153,22 @@ internal fun StatusPill(
             color = tone.content,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The tear line of a receipt, above the total. */
+@Composable
+internal fun DashedLine(modifier: Modifier = Modifier) {
+    val color = CardBorder
+    Canvas(modifier = modifier.fillMaxWidth().height(Dimens.strokeThin)) {
+        val dash = Spacing.sm.toPx()
+        drawLine(
+            color = color,
+            start = Offset(0f, center.y),
+            end = Offset(size.width, center.y),
+            strokeWidth = size.height,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
         )
     }
 }

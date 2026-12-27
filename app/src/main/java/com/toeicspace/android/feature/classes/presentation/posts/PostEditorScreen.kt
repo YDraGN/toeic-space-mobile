@@ -44,7 +44,6 @@ import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentFile
@@ -198,7 +197,6 @@ private fun SaveBar(
             onClick = onSave,
             enabled = state.canSave,
             isLoading = state.isSaving,
-            shape = PillShape,
             modifier = Modifier.widthIn(max = AssignmentMaxWidth).fillMaxWidth(),
         )
     }

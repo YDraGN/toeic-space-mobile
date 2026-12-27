@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.markdown.MarkdownText
 import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
@@ -93,12 +94,7 @@ internal fun AttachmentsSection(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_file_text),
-                    contentDescription = null,
-                    tint = PeachTone.content,
-                    modifier = Modifier.size(RowIconSize),
-                )
+                IconTile(iconRes = R.drawable.ic_file_text, tone = PeachTone)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = attachment.fileName,

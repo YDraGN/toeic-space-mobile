@@ -37,7 +37,6 @@ import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.PriceGreen
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
@@ -103,7 +102,6 @@ internal fun EnrollConfirmDialog(
                     text = stringResource(R.string.course_action_later),
                     onClick = onDismiss,
                     enabled = !isEnrolling,
-                    shape = PillShape,
                     modifier = Modifier.weight(1f),
                 )
                 PrimaryButton(
@@ -111,7 +109,6 @@ internal fun EnrollConfirmDialog(
                     onClick = onConfirm,
                     isLoading = isEnrolling,
                     loadingText = stringResource(R.string.course_label_enrolling),
-                    shape = PillShape,
                     modifier = Modifier.weight(1f).testTag(TestTags.COURSE_ENROLL_CONFIRM_BUTTON),
                 )
             }
@@ -166,7 +163,6 @@ internal fun SoldOutDialog(
             PrimaryButton(
                 text = stringResource(R.string.course_action_got_it),
                 onClick = onDismiss,
-                shape = PillShape,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

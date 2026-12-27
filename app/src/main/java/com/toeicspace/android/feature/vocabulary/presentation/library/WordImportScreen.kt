@@ -75,7 +75,6 @@ import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -323,7 +322,6 @@ private fun BarButton(
         onClick = onClick,
         enabled = enabled,
         isLoading = isLoading,
-        shape = PillShape,
         modifier = Modifier.fillMaxWidth().testTag(TestTags.LIBRARY_SAVE),
     )
 }
@@ -336,7 +334,6 @@ private fun BarSecondaryButton(
     SecondaryButton(
         text = text,
         onClick = onClick,
-        shape = PillShape,
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -424,7 +421,6 @@ private fun CopyPromptButton() {
                 isCopied = true
             }
         },
-        shape = PillShape,
         leadingIcon = {
             Icon(
                 painter =

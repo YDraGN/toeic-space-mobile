@@ -41,7 +41,6 @@ import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.components.toErrorStateContent
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
@@ -99,7 +98,6 @@ internal fun LibraryWordContent(
                 text = stringResource(R.string.library_action_save_word),
                 onClick = actions.onSaveMistake,
                 isLoading = state.isSaving,
-                shape = PillShape,
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
@@ -188,7 +186,6 @@ private fun AiFillSection(
             onClick = onAiFill,
             enabled = aiFill?.isRunning != true,
             isLoading = mine?.isRunning == true,
-            shape = PillShape,
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_sparkles),
@@ -297,7 +294,6 @@ private fun NoteEditor(
             text = stringResource(R.string.library_action_save_note),
             onClick = { onSave(note) },
             isLoading = isSaving,
-            shape = PillShape,
         )
     }
 }

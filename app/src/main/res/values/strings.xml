@@ -437,10 +437,9 @@
     <string name="checkout_action_create_order_free">Hoàn tất đăng ký</string>
     <string name="checkout_label_creating_order">Đang tạo đơn…</string>
     <string name="checkout_note_review">Giá của đơn được giữ nguyên trong thời gian chờ chuyển khoản.</string>
-    <string name="checkout_label_order_code">Mã đơn %1$s</string>
-    <string name="checkout_label_countdown">Giữ chỗ còn %1$s</string>
+    <string name="checkout_label_countdown">Giữ chỗ %1$s</string>
     <string name="checkout_label_countdown_over">Đã hết thời gian giữ chỗ. Nếu bạn vừa chuyển khoản, hệ thống vẫn đang kiểm tra.</string>
-    <string name="checkout_label_waiting">Đang chờ thanh toán, trạng thái tự cập nhật</string>
+    <string name="checkout_label_waiting">Đang chờ thanh toán. Trạng thái tự cập nhật, bạn không cần tải lại.</string>
     <string name="checkout_section_transfer">Quét mã để chuyển khoản</string>
     <string name="checkout_hint_scan">Mở ứng dụng ngân hàng và quét mã QR. Số tiền và nội dung đã được điền sẵn.</string>
     <string name="checkout_cd_qr">Mã QR chuyển khoản cho đơn %1$s</string>
@@ -1842,4 +1841,6 @@
     <string name="video_action_replay">Nghe lại câu</string>
     <string name="video_action_listen">Nghe</string>
     <string name="video_action_slower">Chậm</string>
+    <string name="checkout_label_order_code_name">Mã đơn</string>
+    <string name="checkout_label_countdown_ended">Hết giờ giữ chỗ</string>
 </resources>

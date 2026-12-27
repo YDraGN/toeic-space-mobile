@@ -2,6 +2,8 @@ package com.toeicspace.android.feature.lesson.presentation.player
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -28,7 +30,22 @@ class LessonPlayerViewModel
     constructor(
         @ApplicationContext context: Context,
     ) : ViewModel() {
-        val player: ExoPlayer = ExoPlayer.Builder(context).build()
+        /** Holds the audio focus while it plays, so music from another app does not talk over the lesson. */
+        val player: ExoPlayer =
+            ExoPlayer
+                .Builder(context)
+                .setAudioAttributes(
+                    AudioAttributes
+                        .Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build(),
+                    true,
+                ).setHandleAudioBecomingNoisy(true)
+                .build()
+
+        private val _isPlaying = MutableStateFlow(false)
+        val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
         private var videoId: String? = null
         private var url: String? = null
@@ -40,6 +57,10 @@ class LessonPlayerViewModel
 
         private val listener =
             object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    _isPlaying.value = isPlaying
+                }
+
                 override fun onPlayerError(error: PlaybackException) {
                     val code =
                         (error.cause as? HttpDataSource.InvalidResponseCodeException)

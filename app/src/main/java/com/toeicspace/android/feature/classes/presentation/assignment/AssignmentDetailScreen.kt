@@ -49,7 +49,6 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
@@ -362,7 +361,6 @@ private fun ActionBar(
             onClick = if (isFile) actions.onSubmitClick else actions.onTakeAssessment,
             enabled = !state.isBusy && (!isFile || state.canSubmit),
             isLoading = state.isSubmitting || state.isStarting,
-            shape = PillShape,
             modifier =
                 Modifier
                     .widthIn(max = AssignmentMaxWidth)

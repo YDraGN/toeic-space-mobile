@@ -57,7 +57,6 @@ import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BrandDestructive
-import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.checkout.domain.CheckoutOrder
 import com.toeicspace.android.feature.checkout.domain.FulfillmentStatus
@@ -196,7 +195,7 @@ internal fun CheckoutScreen(
     Scaffold(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
-        topBar = { CheckoutTopBar(onBackClick = actions.onBackClick) },
+        topBar = { CheckoutTopBar(phase = state.phase, onBackClick = actions.onBackClick) },
         snackbarHost = { ToeicSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         Box(
@@ -254,12 +253,20 @@ internal fun CheckoutScreen(
 }
 
 @Composable
-private fun CheckoutTopBar(onBackClick: () -> Unit) {
+private fun CheckoutTopBar(
+    phase: CheckoutPhase,
+    onBackClick: () -> Unit,
+) {
     SceneAppBar(
         title = stringResource(R.string.checkout_title),
         onBackClick = onBackClick,
         scene = ToeicScene.LIGHTHOUSE_NOON,
-    )
+    ) {
+        // How long the seat is held stays in sight while the learner scrolls to the bank details.
+        if (phase is CheckoutPhase.AwaitingTransfer) {
+            CountdownPill(expiresAt = phase.order.expiresAt)
+        }
+    }
 }
 
 @Composable
@@ -343,7 +350,6 @@ private fun PaidContent(
                 onClick = actions.onStartLearning,
                 isLoading = order?.isActivating == true,
                 loadingText = stringResource(R.string.checkout_label_activating),
-                shape = PillShape,
                 modifier = Modifier.fillMaxWidth().testTag(CheckoutTestTags.START_LEARNING),
             )
         }
@@ -370,7 +376,6 @@ private fun ClosedContent(
         PrimaryButton(
             text = stringResource(R.string.checkout_action_new_order),
             onClick = actions.onStartNewOrder,
-            shape = PillShape,
             modifier = Modifier.fillMaxWidth(),
         )
         SecondaryButton(
