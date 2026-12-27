@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +52,7 @@ import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.hardShadow
 
 private val CollapsedWidth = 96.dp
-private val ExpandedWidth = 264.dp
+private val ExpandedWidth = 232.dp
 
 /** Collapsed items: a roomy rounded square, bigger than the phone's bottom bar droplet. */
 private val IndicatorWidth = 64.dp
@@ -84,7 +86,7 @@ internal fun Modifier.selectedDroplet(
  * Side navigation for windows at least 600dp wide.
  *
  * Collapsed, it has no panel of its own: big icon items sit straight on the page background, the
- * selected one on the same gradient as the phone's bottom bar. Expanded (from [NavigationMenuButton]), it becomes a
+ * selected one on the same gradient as the phone's bottom bar. Expanded with [onMenuClick], it becomes a
  * full-height side panel docked to the left edge, with full-width rows. [account] is drawn at the
  * foot and takes the place of the Profile tab, so it should open Profile when tapped. A rail
  * floating over the content should pass an opaque [containerColor].
@@ -96,6 +98,7 @@ fun ToeicNavigationRail(
     expanded: Boolean,
     modifier: Modifier = Modifier,
     containerColor: Color = CardSurface,
+    onMenuClick: () -> Unit = {},
     account: @Composable (expanded: Boolean) -> Unit = {},
 ) {
     val width by animateDpAsState(
@@ -131,7 +134,8 @@ fun ToeicNavigationRail(
                     } else {
                         Modifier
                     },
-                ).navigationBarsPadding()
+                ).statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(
                     // Collapsed labels get almost the whole width, so "Trang chủ" in bold still fits.
                     horizontal = if (expanded) Spacing.smd else Spacing.xs,
@@ -139,6 +143,8 @@ fun ToeicNavigationRail(
                 ),
         horizontalAlignment = if (expanded) Alignment.Start else Alignment.CenterHorizontally,
     ) {
+        NavigationMenuButton(expanded = expanded, onClick = onMenuClick)
+        Spacer(modifier = Modifier.height(Spacing.md))
         Column(
             verticalArrangement = Arrangement.spacedBy(if (expanded) Spacing.xs else Spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -274,7 +280,7 @@ private fun ToeicNavigationRailExpandedPreview() {
     PreviewTheme {
         Box(modifier = Modifier.pageBackground()) {
             ToeicNavigationRail(
-                selectedTab = BottomNavTab.EXPLORE,
+                selectedTab = BottomNavTab.CLASSES,
                 onTabSelected = {},
                 expanded = true,
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -283,20 +289,13 @@ private fun ToeicNavigationRailExpandedPreview() {
     }
 }
 
-/** Collapsed rail center (half of 96dp) minus top bar padding (16dp) and half the button (24dp). */
-private val MenuButtonStartInset = 8.dp
-
-/**
- * The ☰ button at the start of the top bar on wide windows. A plain icon, not a bubble like the
- * page actions, nudged so it sits right above the rail icons.
- */
+/** The ☰ key at the head of the rail; it opens the rail over the page and folds it again. */
 @Composable
-fun NavigationMenuButton(
+private fun NavigationMenuButton(
     expanded: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onClick, modifier = modifier.padding(start = MenuButtonStartInset)) {
+    IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(id = R.drawable.ic_menu),
             contentDescription =

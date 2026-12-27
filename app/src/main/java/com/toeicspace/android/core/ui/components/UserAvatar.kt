@@ -35,11 +35,11 @@ private const val ICON_FRACTION = 0.55f
 /**
  * Round avatar. A member without a photo gets Oysteic on a pearly wash; a guest gets the account
  * icon. [imageUrl] is loaded over the mascot, so the mascot stays visible while it loads and when
- * it fails (offline, deleted file).
+ * it fails (offline, deleted file). Without [onClick] it is only a picture.
  */
 @Composable
 fun UserAvatar(
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     imageUrl: String? = null,
     isGuest: Boolean = false,
@@ -57,7 +57,13 @@ fun UserAvatar(
                     } else {
                         Modifier.background(AvatarBrush)
                     },
-                ).clickable(role = Role.Button, onClick = onClick),
+                ).then(
+                    if (onClick != null) {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         val defaultDescription =

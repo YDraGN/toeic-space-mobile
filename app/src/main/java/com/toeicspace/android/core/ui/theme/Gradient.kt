@@ -42,6 +42,14 @@ object HeroBrushes {
     ): Brush = Brush.linearGradient(0f to start, middleStop to middle, 1f to end)
 }
 
+/** The dark start of each hero, for the label of the white button on it. */
+object HeroInks {
+    val Blue = Color(0xFF14357F)
+    val Purple = Color(0xFF5B3FC4)
+    val Coral = Color(0xFF8E2B3C)
+    val Teal = Color(0xFF0B3F5C)
+}
+
 /** The default hero card. */
 val HeroGradientBrush = HeroBrushes.Blue
 

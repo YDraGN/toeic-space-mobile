@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -56,6 +58,7 @@ private val SheetRadius = 26.dp
 /** Height of the scene as painted, before the sheet covers its foot. */
 private val SceneOverlap = 40.dp
 private val TitlePillPadding = 12.dp
+private val ShadeHeight = 64.dp
 
 /**
  * The page layout of the game: a painted [scene] at the top with [header] on it, and the content on
@@ -73,6 +76,7 @@ fun ToeicScenePage(
     Column(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             SceneImage(scene = scene, modifier = Modifier.matchParentSize())
+            StatusBarShade()
             Column(
                 modifier =
                     Modifier
@@ -89,6 +93,20 @@ fun ToeicScenePage(
         }
         Box(modifier = Modifier.fillMaxWidth().weight(1f).sceneSheet(), content = content)
     }
+}
+
+/** The dark theme has white status bar icons, which a bright sky would swallow. */
+@Composable
+private fun StatusBarShade() {
+    val colors = LocalToeicColors.current
+    if (!colors.isDark) return
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(ShadeHeight)
+                .background(Brush.verticalGradient(listOf(colors.page, Color.Transparent))),
+    )
 }
 
 /** Fills the header and reaches below it, under the rounded corners of the sheet. */

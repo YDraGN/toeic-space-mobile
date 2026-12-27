@@ -17,4 +17,16 @@ enum class ToeicScene(
     WATCHTOWER_NIGHT(R.drawable.img_scene_watchtower_night),
     VILLAGE(R.drawable.img_scene_village),
     IGLOO(R.drawable.img_scene_igloo),
+    ;
+
+    companion object {
+        /** The lighthouse of the home page at that hour of the day. */
+        fun lighthouseAt(hour: Int): ToeicScene =
+            when (hour) {
+                in 5..10 -> LIGHTHOUSE_MORNING
+                in 11..15 -> LIGHTHOUSE_NOON
+                in 16..17 -> LIGHTHOUSE_DUSK
+                else -> LIGHTHOUSE_NIGHT
+            }
+    }
 }

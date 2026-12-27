@@ -10,11 +10,10 @@
     <string name="common_cd_default_avatar">Tài khoản</string>
     <string name="common_cd_notifications">Thông báo</string>
     <string name="common_label_tab_home">Trang chủ</string>
-    <string name="common_label_tab_explore">Khám phá</string>
+    <string name="common_label_tab_classes">Lớp học</string>
     <string name="common_label_tab_practice">Luyện tập</string>
     <string name="common_label_tab_vocabulary">Từ vựng</string>
     <string name="common_label_tab_profile">Cá nhân</string>
-    <string name="common_cd_search">Tìm kiếm</string>
     <string name="common_cd_open_navigation">Mở rộng thanh điều hướng</string>
     <string name="common_cd_close_navigation">Thu gọn thanh điều hướng</string>
     <string name="common_cd_change_avatar">Đổi ảnh đại diện</string>
@@ -32,43 +31,18 @@
     <string name="splash_msg_loading">Đang chuẩn bị không gian học cho bạn…</string>
 
     <!-- Main shell -->
-    <string name="main_greeting_morning">Chào buổi sáng,</string>
-    <string name="main_greeting_afternoon">Chào buổi chiều,</string>
-    <string name="main_greeting_evening">Chào buổi tối,</string>
-    <string name="main_greeting_guest">Chào bạn!</string>
-    <string name="main_subtitle_guest">TOEICSpace</string>
-    <string name="main_title_practice_locked">Đăng nhập để luyện tập</string>
-    <string name="main_body_practice_locked">Tạo tài khoản miễn phí để lưu kết quả từng Part và theo dõi tiến bộ của bạn.</string>
+    <string name="main_greeting_guest">Chào bạn mới</string>
     <string name="main_title_vocabulary_locked">Đăng nhập để học từ vựng</string>
     <string name="main_body_vocabulary_locked">Tạo tài khoản miễn phí để lưu flashcard và ôn lại đúng lúc sắp quên.</string>
 
     <!-- Home tab -->
-    <string name="home_title_guest">Trang chủ đang chờ bạn!</string>
-    <string name="home_body_guest">Tạo tài khoản để Oysteic lưu chuỗi ngày học, lộ trình cá nhân và sổ tay từ vựng của riêng bạn.</string>
-    <string name="home_benefit_streak">Chuỗi ngày học</string>
-    <string name="home_benefit_roadmap">Lộ trình cá nhân</string>
-    <string name="home_benefit_vocabulary">Sổ tay từ vựng</string>
-    <string name="home_action_explore_first">Khám phá trước đã</string>
-    <string name="home_title_placement">Bạn đã biết trình độ TOEIC hiện tại chưa?</string>
-    <string name="home_body_placement">Bài kiểm tra đầu vào giúp Oysteic gợi ý lộ trình vừa sức với bạn.</string>
-    <string name="home_title_classes">Lớp học chính thức</string>
-    <string name="home_body_classes">Khi trung tâm thêm bạn vào lớp, lớp học và bài tập sẽ hiện ở đây.</string>
-    <string name="home_title_free_resources">Tài nguyên miễn phí hôm nay</string>
-    <string name="home_body_free_resources">Bộ đề và flashcard miễn phí mỗi ngày sẽ xuất hiện tại đây.</string>
-    <string name="home_hero_tagline">Từng buổi nhỏ, ngọc lớn dần</string>
-    <string name="home_hero_title">Luyện TOEIC nhẹ nhàng, đều đặn mỗi ngày</string>
-    <string name="home_action_start">Bắt đầu ngay</string>
-    <string name="home_title_benefits">TOEICSpace có gì?</string>
-    <string name="home_benefit_practice">Luyện theo Part</string>
-    <string name="home_benefit_practice_body">Nghe Part 1–4, Đọc Part 5–7</string>
-    <string name="home_benefit_streak_body">Giữ nhịp học đều mỗi ngày</string>
-    <string name="home_benefit_roadmap_body">Đặt mục tiêu, đi từng bước</string>
-    <string name="home_benefit_vocabulary_body">Gom lại từ bạn đã học</string>
-    <string name="home_title_streak">Chuỗi ngày học</string>
+    <string name="home_title_guest">Giữ lại viên ngọc đầu tiên</string>
+    <string name="home_body_guest">Tạo tài khoản để lưu chuỗi ngày học, tiến độ bản đồ và sổ tay từ vựng.</string>
+    <string name="home_title_streak">Chuỗi ôn từ</string>
     <string name="home_label_days">ngày</string>
-    <string name="home_body_streak">Mỗi buổi học thêm một lớp xà cừ. Học hôm nay để giữ chuỗi nhé!</string>
+    <string name="home_body_streak">Ôn từ hôm nay để thêm một lớp xà cừ cho viên ngọc.</string>
     <string name="home_cd_streak_week">Tuần này: %1$d trên 7 ngày đã học</string>
-    <string name="home_title_today">Trang sổ hôm nay</string>
+    <string name="home_title_today">Nhiệm vụ hôm nay</string>
 
     <!-- Explore tab -->
     <string-array name="explore_week_days">
@@ -401,7 +375,7 @@
     <string name="my_courses_search_hint">Tìm trong khoá học của bạn</string>
     <string name="my_courses_title_error">Chưa tải được khoá học của bạn</string>
     <string name="my_courses_title_empty">Bạn chưa có khoá học nào</string>
-    <string name="my_courses_body_empty">Vào tab Khám phá để chọn khoá học đầu tiên nhé.</string>
+    <string name="my_courses_body_empty">Mở tab Lớp học rồi bấm Tìm khoá học để chọn khoá đầu tiên nhé.</string>
     <string name="my_courses_title_no_match">Không tìm thấy khoá học</string>
     <string name="my_courses_body_no_match">Thử tìm với từ khoá khác nhé.</string>
     <string name="my_courses_action_clear_search">Xoá tìm kiếm</string>
@@ -704,11 +678,8 @@
 
     <!-- Dictation (DICTATION) -->
     <string name="practice_title_hub">Góc luyện tập</string>
-    <string name="practice_body_hub">Chọn một trò chơi nhỏ để luyện tiếng Anh mỗi ngày cùng Oysteic.</string>
     <string name="dictation_title">Nghe chép chính tả</string>
     <string name="dictation_tagline">Nghe · Viết · Nhớ</string>
-    <string name="dictation_body_hub">Nghe giọng đọc chuẩn rồi viết lại cả câu. Lộ trình 5 level TOEIC, từ 10 tới 990 điểm.</string>
-    <string name="dictation_action_open">Vào chơi</string>
     <string name="dictation_label_level">Level %1$d</string>
     <string name="dictation_label_band">TOEIC %1$s</string>
     <string name="dictation_label_sentences_progress">%1$d/%2$d câu</string>
@@ -784,20 +755,13 @@
     <string name="home_label_today_tasks">%1$d việc</string>
     <string name="home_title_continue_course">Học tiếp</string>
     <string name="home_action_continue_course">Vào học</string>
-    <string name="home_title_due_words">Từ cần ôn hôm nay</string>
-    <string name="home_body_due_words">%1$d từ đang chờ bạn ôn</string>
+    <string name="home_title_due_words">Ôn %1$d từ đến hạn</string>
     <string name="home_action_review_now">Ôn ngay</string>
-    <string name="home_body_review_done">Đã ôn xong hôm nay · %1$d từ</string>
     <string name="home_title_my_classes">Lớp đang học</string>
-    <string name="home_body_my_classes_more">%1$s và %2$d lớp khác</string>
     <string name="home_value_class_paused">%1$s (tạm ngưng)</string>
     <string name="home_action_open_classes">Xem lớp</string>
-    <string name="home_title_dictation">Nghe chép chính tả</string>
-    <string name="home_body_dictation">Level %1$d · Màn %2$d · %3$d/%4$d câu</string>
     <string name="home_action_play_dictation">Chơi tiếp</string>
-    <string name="home_body_today_empty">Hôm nay chưa có việc nào. Chọn một khoá học hoặc chơi Nghe chép để bắt đầu nhé!</string>
-    <string name="home_action_go_practice">Vào Luyện tập</string>
-    <string name="home_cd_task_done">Đã xong</string>
+    <string name="home_body_today_empty">Hôm nay chưa có việc nào. Chọn một trò chơi bên dưới để bắt đầu nhé!</string>
 
     <!-- Class sessions (SESSIONS) -->
     <string name="sessions_section_upcoming">Buổi học sắp tới</string>
@@ -866,8 +830,6 @@
 
     <!-- Practice exam (EXAM) -->
     <string name="exam_label_tagline">Thi thử như thật</string>
-    <string name="exam_tagline">Đề thi · Part · Điểm</string>
-    <string name="exam_body_hub">Làm đề thi thử 200 câu có giờ hoặc luyện riêng từng part, xem điểm TOEIC ước tính ngay sau khi nộp.</string>
     <string name="exam_title_home">Luyện đề TOEIC</string>
     <string name="exam_body_home">Làm đề thi thử 200 câu có giờ, hoặc luyện riêng từng part Nghe và Đọc. Bài làm được lưu khi bạn chọn đáp án.</string>
     <string name="exam_segment_exam">Thi thử</string>
@@ -1042,9 +1004,6 @@
     <string name="exam_error_forbidden">Tài khoản này không làm bài được (chỉ học viên mới thi thử và luyện tập).</string>
 
     <!-- Grammar (GRAMMAR) -->
-    <string name="practice_tagline_grammar">Lý thuyết · Bài tập · Test chặng</string>
-    <string name="practice_title_grammar">Ngữ pháp 0 → 990</string>
-    <string name="practice_body_grammar">5 chặng, 44 chuyên đề: đọc lý thuyết, làm bài nhanh, vượt test chặng.</string>
     <string name="grammar_title_roadmap">Ngữ pháp TOEIC 0 → 990</string>
     <string name="grammar_tagline">Từng chặng, từng viên ngọc</string>
     <string name="grammar_label_progress">TIẾN ĐỘ LỘ TRÌNH</string>
@@ -1229,9 +1188,6 @@
     <string name="grammar_cd_locked">Đã khoá</string>
 
     <!-- News reader (G-1) -->
-    <string name="practice_news_tagline">Đọc · Tra từ · Nghe</string>
-    <string name="practice_news_title">Đọc báo song ngữ</string>
-    <string name="practice_news_body">Tin tiếng Anh ngắn kèm bản dịch tiếng Việt, chia theo chặng điểm TOEIC.</string>
     <string name="news_title_list">Đọc báo song ngữ</string>
     <string name="news_label_kicker">BÁO TUYỂN CHỌN</string>
     <string name="news_list_heading">Đọc theo chặng TOEIC</string>
@@ -1333,9 +1289,6 @@
     <string name="news_pos_other">từ loại khác</string>
 
     <!-- Bilingual video (VIDEO) -->
-    <string name="video_hub_title">Video song ngữ</string>
-    <string name="video_hub_tagline">Xem · Nghe · Tra từ</string>
-    <string name="video_hub_body">Xem video YouTube có phụ đề Anh – Việt chạy theo lời nói, chạm từ để tra nghĩa.</string>
     <string name="video_title_catalog">Video song ngữ</string>
     <string name="video_body_catalog">Chọn một video theo chủ đề. Phụ đề tiếng Anh và bản dịch chạy cùng lời nói.</string>
     <string name="video_label_topic_count">%1$d video</string>
@@ -1779,4 +1732,65 @@
     <string name="notification_value_hours">%1$d giờ trước</string>
     <string name="notification_value_days">%1$d ngày trước</string>
     <string name="notification_cd_bell_unread">Thông báo, %1$d chưa đọc</string>
+
+    <!-- Main tabs: header, home, practice, classes -->
+    <string name="main_greeting_member">Chào %1$s</string>
+    <string name="main_note_guest">Chơi thử thoải mái nhé</string>
+    <string name="main_note_morning">Buổi sáng an lành</string>
+    <string name="main_note_afternoon">Buổi chiều dịu mát</string>
+    <string name="main_note_evening">Buổi tối yên tĩnh</string>
+    <string name="common_label_done">Xong</string>
+    <string name="common_action_see_all">Tất cả</string>
+    <string name="common_action_see_all_count">Tất cả (%1$d)</string>
+    <string name="home_action_sign_up">Tạo tài khoản miễn phí</string>
+    <string name="home_section_try">Chơi thử ngay</string>
+    <string name="home_section_play">Chơi ngay</string>
+    <string name="home_note_sign_in_needed">Cần đăng nhập để xem</string>
+    <string name="home_body_streak_done">Hôm nay bạn đã ôn từ rồi. Mai mình gặp lại nhé!</string>
+    <string name="home_title_review_done">Ôn từ hôm nay</string>
+    <string name="home_body_reviewed_today">Đã ôn %1$d từ hôm nay</string>
+    <string name="game_title_dictation">Nghe chép</string>
+    <string name="game_body_dictation">Nghe câu rồi gõ lại</string>
+    <string name="game_title_vocabulary">Từ vựng</string>
+    <string name="game_body_vocabulary">Lật thẻ, tự nhớ</string>
+    <string name="game_title_news">Đọc báo</string>
+    <string name="game_body_news">Báo song ngữ, chạm tra từ</string>
+    <string name="game_title_grammar">Ngữ pháp</string>
+    <string name="game_body_grammar">Bài ngắn, luyện 10 câu</string>
+    <string name="game_title_video">Xem video</string>
+    <string name="game_body_video">Video song ngữ, chạm tra từ</string>
+    <string name="dictation_label_continue_stage">CHẶNG %1$d · MÀN %2$d</string>
+    <string name="dictation_label_sentences_passed">Đã qua %1$d/%2$d câu</string>
+    <string name="practice_note_hub">Chọn một đảo để chơi</string>
+    <string name="practice_section_in_progress">Đang chơi dở</string>
+    <string name="practice_action_open_map">Mở bản đồ</string>
+    <string name="practice_section_games">Trò chơi</string>
+    <string name="practice_title_exam">Phòng thi thử</string>
+    <string name="practice_body_exam">Đủ 7 part, có giờ, xem điểm ngay khi nộp.</string>
+    <string name="practice_label_exam_questions">200 câu</string>
+    <string name="practice_label_exam_minutes">120 phút</string>
+    <string name="practice_action_enter_exam">Vào thi</string>
+    <string name="vocab_title_tab">Sổ từ vựng</string>
+    <string name="course_title_list">Khoá học</string>
+    <string name="course_title_featured">Khoá học nổi bật</string>
+    <string name="course_action_find">Tìm khoá học</string>
+    <string name="classes_tab_title">Lớp của bạn</string>
+    <string name="classes_tab_note_empty">Chưa có lớp nào</string>
+    <string name="classes_tab_note_no_todo">Không còn bài cần làm</string>
+    <string name="classes_tab_note_todo">%1$d bài tập cần làm</string>
+    <string name="classes_tab_note_guest">Dành cho học viên</string>
+    <string name="classes_tab_title_guest">Đăng nhập để vào lớp</string>
+    <string name="classes_tab_body_guest">Xem buổi học, làm bài tập giáo viên giao và học tiếp khoá đã đăng ký.</string>
+    <string name="classes_tab_action_sign_up">Tạo tài khoản</string>
+    <string name="classes_tab_title_empty">Bạn chưa tham gia lớp nào</string>
+    <string name="classes_tab_body_empty">Khi trung tâm thêm bạn vào lớp, buổi học và bài tập sẽ hiện ở đây.</string>
+    <string name="classes_tab_action_refresh">Làm mới</string>
+    <string name="classes_tab_label_next_session">BUỔI HỌC TỚI</string>
+    <string name="classes_tab_value_session_start">%1$s, %2$s</string>
+    <string name="classes_tab_value_session_until">%1$s, đến %2$s</string>
+    <string name="classes_tab_action_open_session">Xem buổi học</string>
+    <string name="classes_tab_section_todo">Bài tập được giao</string>
+    <string name="classes_tab_label_todo">%1$d cần làm</string>
+    <string name="classes_tab_value_todo">%1$s. %2$s</string>
+    <string name="classes_tab_action_do">Làm bài</string>
 </resources>
