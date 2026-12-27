@@ -351,7 +351,7 @@ private fun SessionCard(
 }
 
 /** Calendar days, so that 1:00 tomorrow is "tomorrow" even when it is two hours away. */
-private fun Instant.daysFrom(
+internal fun Instant.daysFrom(
     now: Instant,
     zone: ZoneId = ZoneId.systemDefault(),
 ): Long = ChronoUnit.DAYS.between(now.atZone(zone).toLocalDate(), atZone(zone).toLocalDate())
@@ -380,7 +380,7 @@ private fun previewSession(
     )
 }
 
-private val PreviewState =
+internal val PreviewStudyOverview =
     StudyOverviewUiState(
         isLoading = false,
         now = PreviewAssignmentNow,
@@ -415,7 +415,7 @@ private val PreviewState =
 @Composable
 private fun StudyOverviewPreview() {
     ToeicSpaceTheme {
-        StudyOverviewScreen(state = PreviewState, actions = StudyOverviewActions())
+        StudyOverviewScreen(state = PreviewStudyOverview, actions = StudyOverviewActions())
     }
 }
 
@@ -425,7 +425,7 @@ private fun StudyOverviewNothingToDoPreview() {
     ToeicSpaceTheme {
         StudyOverviewScreen(
             state =
-                PreviewState.copy(
+                PreviewStudyOverview.copy(
                     overview =
                         StudyOverview(
                             classes = PreviewClasses,

@@ -260,7 +260,7 @@ private fun LazyGridScope.fullWidthItem(
 
 /** Cover, name, short description, when the learner enrolled, and the way back in. */
 @Composable
-private fun MyCourseCard(
+internal fun MyCourseCard(
     course: MyCourse,
     onClick: () -> Unit,
     onCoverError: () -> Unit,
