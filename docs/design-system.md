@@ -60,7 +60,7 @@ Cỡ nhỏ nhất là 12sp. Cần kiểu mới thì thêm vào `Type.kt`, không
 | `SceneHeader` | Game toàn màn hình, có bản cảnh ban đêm cho giao diện tối |
 | `DeepSeaPage` | Tải app, giới thiệu, đăng nhập |
 
-Cảnh tự thu gọn khi bàn phím mở hoặc cửa sổ thấp (`isSceneFolded()`, `isShortWindow()`).
+Cảnh tự thu gọn khi bàn phím mở hoặc cửa sổ chia đôi quá thấp (`isSceneFolded()`).
 
 ## 6. Component hay dùng
 
@@ -91,7 +91,7 @@ Icon lấy từ bộ Lucide. Ảnh cảnh và mascot là WebP trong `res/drawabl
 
 - Từ 600dp: `ToeicNavigationRail` thay thanh dưới. Rail mở rộng nằm đè lên nội dung.
 - Từ 840dp: trang chủ chia hai cột, bản đồ có danh sách chặng bên phải, nghe chép có bảng cảnh bên trái, bài báo có bảng từ bên phải.
-- Cửa sổ thấp (điện thoại xoay ngang): công cụ chuyển sang cạnh bên.
+- Điện thoại luôn dọc: không viết bố cục hay preview ngang cho điện thoại, trừ video bài học toàn màn hình.
 
 ## 9. Preview
 

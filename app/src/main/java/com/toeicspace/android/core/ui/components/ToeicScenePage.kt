@@ -169,14 +169,14 @@ internal fun sheetEdge(
         quadraticTo(width, y, width, y + radius)
     }
 
-/** True while a painted header would take room the page needs: typing, or a phone on its side. */
+/** True while a painted header would take room the page needs: typing, or a low split window. */
 @Composable
 internal fun isSceneFolded(): Boolean =
     WindowInsets.ime.getBottom(LocalDensity.current) > 0 || isShortWindow()
 
-/** A window too low for tall headers, such as a phone held sideways. */
+/** A window too low for tall headers, such as one half of a split screen. */
 @Composable
-fun isShortWindow(): Boolean {
+private fun isShortWindow(): Boolean {
     val height = LocalWindowInfo.current.containerSize.height
     return with(LocalDensity.current) { height.toDp() } in 1.dp..ShortWindowHeight
 }

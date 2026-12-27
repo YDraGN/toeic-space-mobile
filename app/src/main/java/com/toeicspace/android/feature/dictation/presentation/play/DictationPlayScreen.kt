@@ -116,7 +116,6 @@ import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
-import com.toeicspace.android.core.ui.components.isShortWindow
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AccentBlue
@@ -251,10 +250,8 @@ internal fun DictationPlayScreen(
 ) {
     val isReady = state.error == null && !state.isLoading && !state.isEmpty
     val isWriting = isReady && state.finished == null && state.interlude == null
-    // Tablets, and phones on their side: the scene and its keys stand beside the sentence.
-    val hasSidePanel =
-        isWriting &&
-            (windowWidth == WindowWidth.EXPANDED || windowWidth.isAtLeastMedium && isShortWindow())
+    // Wide tablets: the scene and its keys stand beside the sentence.
+    val hasSidePanel = isWriting && windowWidth == WindowWidth.EXPANDED
     Scaffold(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
@@ -357,7 +354,6 @@ private fun PlaySidePanel(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalToeicColors.current.isDark
-    val isShort = isShortWindow()
     Box(modifier = modifier.clipToBounds()) {
         SceneImage(
             scene = if (isDark) ToeicScene.WINDMILL.atNight else ToeicScene.WINDMILL,
@@ -374,11 +370,11 @@ private fun PlaySidePanel(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             PlayTopBar(state = state, actions = actions, isReady = true)
-            if (!isShort) Spacer(modifier = Modifier.height(Spacing.xl))
+            Spacer(modifier = Modifier.height(Spacing.xl))
             ListenButton(
                 isPlaying = state.isPlaying,
                 onClick = actions.onPlay,
-                size = if (isShort) ListenSize else PanelListenSize,
+                size = PanelListenSize,
             )
             SecondaryButton(
                 text = stringResource(R.string.dictation_action_slow),
@@ -386,13 +382,11 @@ private fun PlaySidePanel(
                 compact = true,
                 leadingIcon = { SmallIcon(R.drawable.ic_snail) },
             )
-            if (!isShort) {
-                MascotView(
-                    mascotResId = R.drawable.oy2_listening,
-                    size = FinishMascot,
-                    isFloating = false,
-                )
-            }
+            MascotView(
+                mascotResId = R.drawable.oy2_listening,
+                size = FinishMascot,
+                isFloating = false,
+            )
         }
     }
 }

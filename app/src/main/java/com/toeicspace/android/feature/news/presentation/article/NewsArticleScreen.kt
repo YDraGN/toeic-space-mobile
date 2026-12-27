@@ -68,7 +68,6 @@ import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.isShortWindow
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
@@ -189,7 +188,7 @@ private fun NewsArticle.spokenText(): List<String> =
 
 /**
  * An article on its paper: the masthead, the text, and the tools (listen, language, words, style)
- * in a bar below, or in a column at the side when the phone is on its side.
+ * in a bar below, or under the word list that stands beside the text on a wide tablet.
  */
 @Composable
 internal fun NewsArticleScreen(
@@ -197,18 +196,15 @@ internal fun NewsArticleScreen(
     actions: NewsArticleActions,
     voice: NewsVoiceState,
     modifier: Modifier = Modifier,
-    isShort: Boolean = isShortWindow(),
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
-    val hasWordsPanel =
-        windowWidth == WindowWidth.EXPANDED && !isShort && state.article != null
+    val hasWordsPanel = windowWidth == WindowWidth.EXPANDED && state.article != null
     var sheet by rememberSaveable { mutableStateOf<ReaderSheet?>(null) }
     val listState = rememberLazyListState()
     val tools: @Composable (Modifier) -> Unit = { toolsModifier ->
         ReaderTools(
             mode = state.mode,
             voice = voice,
-            isVertical = isShort,
             hasWordsKey = !hasWordsPanel,
             onListenClick = actions.onListenClick,
             onModeClick = { actions.onModeSelect(state.mode.next()) },
@@ -252,12 +248,11 @@ internal fun NewsArticleScreen(
                 }
                 if (state.article != null) {
                     ReadingLine(listState)
-                    if (!isShort && !hasWordsPanel) {
+                    if (!hasWordsPanel) {
                         tools(Modifier.fillMaxWidth().navigationBarsPadding())
                     }
                 }
             }
-            if (isShort && state.article != null) tools(Modifier.fillMaxHeight())
             if (hasWordsPanel) {
                 WordsPanel(
                     lookup = lookup,
@@ -360,7 +355,6 @@ private fun ReadingLine(listState: LazyListState) {
 private fun ReaderTools(
     mode: NewsReadingMode,
     voice: NewsVoiceState,
-    isVertical: Boolean,
     hasWordsKey: Boolean,
     onListenClick: () -> Unit,
     onModeClick: () -> Unit,
@@ -405,21 +399,10 @@ private fun ReaderTools(
             modifier = itemModifier,
         )
     }
-    if (isVertical) {
-        Column(
-            modifier =
-                modifier
-                    .systemBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(Spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically),
-        ) { tools(Modifier) }
-    } else {
-        Row(
-            modifier = modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) { tools(Modifier.weight(1f)) }
-    }
+    Row(
+        modifier = modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) { tools(Modifier.weight(1f)) }
 }
 
 @Composable
@@ -897,7 +880,6 @@ private val ReadingState =
 
 @Preview(name = "Classic", widthDp = 390, heightDp = 844)
 @Preview(name = "Classic, 320dp, 200%", widthDp = 320, heightDp = 640, fontScale = 2f)
-@Preview(name = "Classic, landscape", widthDp = 844, heightDp = 390)
 @Preview(name = "Classic, tablet", widthDp = 1000, heightDp = 760)
 @Composable
 private fun NewsArticleClassicPreview() {
@@ -995,7 +977,6 @@ private fun NewsArticleTabletPreview() {
         ),
         NewsArticleActions(),
         NewsVoiceState(canSpeak = true),
-        isShort = false,
         windowWidth = WindowWidth.EXPANDED,
     )
 }
