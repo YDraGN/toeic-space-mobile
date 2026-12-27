@@ -117,7 +117,8 @@ fun ExamPlayerRoute(
         !state.isReview && state.groups.isNotEmpty() && state.finishedAttemptId == null
 
     LifecycleResumeEffect(viewModel) {
-        onPauseOrDispose { viewModel.audio.pause() }
+        viewModel.onScreenResumed()
+        onPauseOrDispose { viewModel.onScreenPaused() }
     }
     LaunchedEffect(state.finishedAttemptId) {
         state.finishedAttemptId?.let { id ->
