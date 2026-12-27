@@ -27,6 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,15 +44,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.AskBody
 import com.toeicspace.android.core.ui.components.HeroButton
 import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PreviewTheme
+import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SheetPage
 import com.toeicspace.android.core.ui.components.StarRow
+import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.components.ToeicSheet
 import com.toeicspace.android.core.ui.components.isConnectivityError
 import com.toeicspace.android.core.ui.components.stageMascot
 import com.toeicspace.android.core.ui.components.stageTone
@@ -80,7 +89,9 @@ import com.toeicspace.android.feature.grammar.presentation.components.CodeTile
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarBackground
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarTopBar
 import com.toeicspace.android.feature.grammar.presentation.components.labelRes
+import com.toeicspace.android.feature.grammar.presentation.components.stageLockedText
 import com.toeicspace.android.feature.grammar.presentation.components.starsFor
+import com.toeicspace.android.feature.grammar.presentation.components.unlockProgress
 
 private val SidePaneWidth = 340.dp
 private val ContentMaxWidth = 720.dp
@@ -420,6 +431,7 @@ private fun StageCard(
     actions: GrammarRoadmapActions,
 ) {
     val status = state.progress.stage(stage.number)
+    var isTestLocked by rememberSaveable(stage.number) { mutableStateOf(false) }
     ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.sm) {
         StageTitleRow(stage, status)
         Text(
@@ -441,8 +453,69 @@ private fun StageCard(
             stage = stage,
             status = status,
             isSignedIn = state.isSignedIn,
-            onClick = { actions.onStageTestClick(stage.number) },
+            onClick = {
+                // Guests go on to the test page, which offers to sign in.
+                if (state.isSignedIn && !status.unlocked) {
+                    isTestLocked = true
+                } else {
+                    actions.onStageTestClick(stage.number)
+                }
+            },
         )
+    }
+    if (isTestLocked) {
+        val nextTopic =
+            stage.topics.firstOrNull { state.progress.lesson(it.number)?.completed != true }
+        ToeicSheet(onDismiss = { isTestLocked = false }, mascotResId = R.drawable.oy2_locked) {
+            StageLockedBody(
+                status = status,
+                onNextTopic =
+                    nextTopic?.let { topic ->
+                        {
+                            isTestLocked = false
+                            val lesson = state.progress.lesson(topic.number)
+                            val part = LessonPart.entries.firstOrNull { lesson?.isDone(it) != true }
+                            actions.onTopicClick(
+                                topic.number,
+                                (part ?: LessonPart.THEORY).apiValue,
+                            )
+                        }
+                    },
+            )
+        }
+    }
+}
+
+/** How many topics the test still waits for, and the way to the next one. */
+@Composable
+private fun StageLockedBody(
+    status: StageProgress,
+    onNextTopic: (() -> Unit)?,
+) {
+    AskBody(
+        title = stringResource(R.string.grammar_title_stage_locked),
+        body = stageLockedText(status),
+    )
+    ToeicProgressBar(progress = status.unlockProgress())
+    if (onNextTopic != null) {
+        PrimaryButton(
+            text = stringResource(R.string.grammar_action_next_open_topic),
+            onClick = onNextTopic,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun StageLockedPreview() {
+    PreviewTheme {
+        SheetPage(mascotResId = R.drawable.oy2_locked) {
+            StageLockedBody(
+                status = StageProgress(completedTopics = 6, requiredTopics = 8, topicCount = 10),
+                onNextTopic = {},
+            )
+        }
     }
 }
 

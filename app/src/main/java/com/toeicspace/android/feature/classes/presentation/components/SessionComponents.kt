@@ -46,13 +46,13 @@ import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -85,6 +85,8 @@ data class SessionCardState(
     val attendance: AttendanceRecord? = null,
     val isNext: Boolean = false,
     val isSelected: Boolean = false,
+    /** Overlaps a session of another class of the student. */
+    val hasConflict: Boolean = false,
     /** The room of this session when it is the open one. */
     val meet: MeetUiState? = null,
 )
@@ -166,6 +168,13 @@ internal fun SessionCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                session.cancellationReason?.let {
+                    Text(
+                        text = stringResource(R.string.sessions_label_cancel_reason, it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
         val showAttendance = state.attendance != null || session.status == SessionStatus.COMPLETED
@@ -222,7 +231,11 @@ private fun SessionCardHeader(state: SessionCardState) {
             TonePill(text = stringResource(R.string.sessions_label_makeup), tone = LilacTone)
         }
         Spacer(modifier = Modifier.weight(1f))
-        session.status?.let { TonePill(text = stringResource(it.labelRes), tone = it.tone) }
+        if (state.hasConflict && session.status == SessionStatus.SCHEDULED) {
+            TonePill(text = stringResource(R.string.sessions_label_conflict), tone = BlushTone)
+        } else {
+            session.status?.let { TonePill(text = stringResource(it.labelRes), tone = it.tone) }
+        }
         Icon(
             painter = painterResource(R.drawable.ic_chevron_down),
             contentDescription = null,
@@ -263,13 +276,6 @@ private fun SessionDetails(
             text = it,
             style = AppTextStyles.ReadingBody,
             color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-    session.cancellationReason?.let {
-        Text(
-            text = stringResource(R.string.sessions_label_cancel_reason, it),
-            style = AppTextStyles.Caption,
-            color = MaterialTheme.colorScheme.error,
         )
     }
     state.attendance?.note?.let {
@@ -480,22 +486,22 @@ internal fun ScheduleConflictNotice(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(PeachTone.container, MaterialTheme.shapes.medium)
-                .padding(Spacing.smd),
+                .background(BlushTone.container, MaterialTheme.shapes.medium)
+                .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.medium)
+                .padding(Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_triangle_alert),
+            painter = painterResource(R.drawable.ic_clock),
             contentDescription = null,
-            tint = PeachTone.content,
+            tint = BlushTone.content,
             modifier = Modifier.size(Dimens.iconSm),
         )
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = stringResource(R.string.sessions_conflict_title),
-                style = AppTextStyles.Caption,
-                fontWeight = FontWeight.Bold,
-                color = PeachTone.content,
+                style = MaterialTheme.typography.titleMedium,
+                color = BlushTone.content,
             )
             Text(
                 text =
@@ -505,8 +511,8 @@ internal fun ScheduleConflictNotice(
                         conflicts.size,
                         "${first.overlapStart.sessionTimeText()} ${first.overlapStart.sessionShortDayText()}",
                     ),
-                style = AppTextStyles.Caption,
-                color = PeachTone.content,
+                style = MaterialTheme.typography.bodyMedium,
+                color = BlushTone.content,
             )
         }
     }

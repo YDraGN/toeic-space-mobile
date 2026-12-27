@@ -293,7 +293,7 @@ private fun NotificationsEmpty(unreadOnly: Boolean) {
         EmptyState(
             title = stringResource(R.string.notification_title_empty),
             body = stringResource(R.string.notification_body_empty),
-            mascotResId = R.drawable.oy2_waiting,
+            mascotResId = R.drawable.oy2_empty,
             fullScreen = false,
         )
     }

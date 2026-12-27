@@ -26,6 +26,14 @@ enum class AssignmentFilter {
     ALL,
     TODO,
     DONE,
+    ;
+
+    fun accepts(assignment: ClassAssignment): Boolean =
+        when (this) {
+            ALL -> true
+            TODO -> !assignment.hasSubmitted
+            DONE -> assignment.hasSubmitted
+        }
 }
 
 data class ClassAssignmentsUiState(
@@ -39,14 +47,9 @@ data class ClassAssignmentsUiState(
     val error: AppError? = null,
 ) {
     val visible: List<ClassAssignment>
-        get() =
-            assignments.orEmpty().filter {
-                when (filter) {
-                    AssignmentFilter.ALL -> true
-                    AssignmentFilter.TODO -> !it.hasSubmitted
-                    AssignmentFilter.DONE -> it.hasSubmitted
-                }
-            }
+        get() = assignments.orEmpty().filter { filter.accepts(it) }
+
+    fun countOf(filter: AssignmentFilter): Int = assignments.orEmpty().count { filter.accepts(it) }
 }
 
 @HiltViewModel

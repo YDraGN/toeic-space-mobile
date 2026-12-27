@@ -37,6 +37,7 @@ fun DetailScaffold(
     modifier: Modifier = Modifier,
     scene: ToeicScene = ToeicScene.IGLOO,
     snackbarHostState: SnackbarHostState? = null,
+    compact: Boolean = false,
     bottomBar: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -51,6 +52,7 @@ fun DetailScaffold(
     ) { innerPadding ->
         ToeicScenePage(
             scene = scene,
+            compact = compact,
             header = { SceneTopBar(title = title, onBackClick = onBackClick, actions = actions) },
             // The app draws edge to edge, so adjustResize does not shrink the window. safeDrawing
             // counts the keyboard, which keeps the end of a form (its buttons) within reach.

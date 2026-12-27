@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,27 +35,30 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.HeroCard
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HeroBrushes
+import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.grammar.domain.MistakeGroup
 import com.toeicspace.android.feature.grammar.domain.MistakeQuestion
 import com.toeicspace.android.feature.grammar.domain.TrapStat
-import com.toeicspace.android.feature.grammar.presentation.components.CodeTile
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarBackground
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarErrorState
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarTopBar
-import com.toeicspace.android.feature.grammar.presentation.components.WrongTone
 
 private val ContentMaxWidth = 960.dp
 
@@ -165,8 +169,28 @@ private fun MistakesList(
         if (state.traps.isNotEmpty()) {
             item(key = "traps", span = { GridItemSpan(maxLineSpan) }) { TrapsCard(state.traps) }
         }
-        items(state.groups, key = { it.unitCode }) { group ->
-            MistakeGroupCard(group = group, onPractice = { actions.onPracticeUnit(group.unitCode) })
+        item(key = "groups-title", span = { GridItemSpan(maxLineSpan) }) {
+            ToeicSectionHeader(
+                title = stringResource(R.string.grammar_section_mistakes_by_unit),
+                iconRes = R.drawable.ic_book_open,
+                tone = LilacTone,
+            )
+        }
+        if (columns == 1) {
+            item(key = "groups") {
+                ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.smd) {
+                    state.groups.forEachIndexed { index, group ->
+                        if (index > 0) HorizontalDivider(color = SubtleBorder)
+                        MistakeGroupRow(group = group, onPractice = actions.onPracticeUnit)
+                    }
+                }
+            }
+        } else {
+            items(state.groups, key = { it.unitCode }) { group ->
+                ToeicCard(modifier = Modifier.fillMaxWidth()) {
+                    MistakeGroupRow(group = group, onPractice = actions.onPracticeUnit)
+                }
+            }
         }
     }
 }
@@ -195,37 +219,36 @@ private fun MistakesHero(count: Int) {
 
 @Composable
 private fun TrapsCard(traps: List<TrapStat>) {
-    ToeicCard(
-        modifier = Modifier.fillMaxWidth(),
-        itemSpacing = Spacing.sm,
-    ) {
-        Text(
-            text = stringResource(R.string.grammar_label_traps_top),
-            style = AppTextStyles.SectionTitle,
-            color = PeachTone.content,
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+        ToeicSectionHeader(
+            title = stringResource(R.string.grammar_label_traps_top),
+            iconRes = R.drawable.ic_target,
+            tone = BlushTone,
         )
-        traps.forEach { trap ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.Top,
-            ) {
-                ToneLabel(text = trap.unitCode, tone = PeachTone)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = trap.description,
-                        style = AppTextStyles.ReadingBody,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.grammar_label_trap_count,
-                                trap.wrongCount,
-                                trap.questionCount,
-                            ),
-                        style = AppTextStyles.Caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.smd) {
+            traps.forEach { trap ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    ToneLabel(text = trap.unitCode, tone = PeachTone)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = trap.description,
+                            style = AppTextStyles.ReadingBody,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.grammar_label_trap_count,
+                                    trap.wrongCount,
+                                    trap.questionCount,
+                                ),
+                            style = AppTextStyles.Caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -233,40 +256,36 @@ private fun TrapsCard(traps: List<TrapStat>) {
 }
 
 @Composable
-private fun MistakeGroupCard(
+private fun MistakeGroupRow(
     group: MistakeGroup,
-    onPractice: () -> Unit,
+    onPractice: (unitCode: String) -> Unit,
 ) {
-    ToeicCard(
-        modifier = Modifier.fillMaxWidth(),
-        itemSpacing = Spacing.sm,
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CodeTile(text = group.unitCode, tone = WrongTone)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = group.unitTitle,
-                    style = AppTextStyles.SectionTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            R.string.grammar_label_mistake_count,
-                            group.questions.size,
-                        ),
-                    style = AppTextStyles.Caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        IconTile(iconRes = R.drawable.ic_book_open, tone = LilacTone)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.grammar_label_joined,
+                        group.unitCode,
+                        group.unitTitle,
+                    ),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.grammar_label_mistake_count, group.questions.size),
+                style = AppTextStyles.Caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         SecondaryButton(
             text = stringResource(R.string.grammar_action_practice_mistakes),
-            onClick = onPractice,
-            modifier = Modifier.fillMaxWidth(),
+            onClick = { onPractice(group.unitCode) },
+            compact = true,
         )
     }
 }

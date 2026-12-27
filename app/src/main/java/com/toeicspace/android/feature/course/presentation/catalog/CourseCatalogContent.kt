@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -45,14 +44,21 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SheetButtons
+import com.toeicspace.android.core.ui.components.SheetPage
+import com.toeicspace.android.core.ui.components.SheetTitle
+import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSheet
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.auth.presentation.common.messageRes
 import com.toeicspace.android.feature.course.domain.CourseExamType
+import com.toeicspace.android.feature.course.domain.CourseFilter
 import com.toeicspace.android.feature.course.domain.CourseLevel
 import com.toeicspace.android.feature.course.presentation.components.CourseCard
 import com.toeicspace.android.feature.course.presentation.components.PreviewCourses
@@ -84,7 +90,7 @@ private val StateMascotSize = 128.dp
 private const val LOAD_MORE_THRESHOLD = 4
 
 /**
- * Phones: one column with the search box and exam chips on top, level and score in a sheet.
+ * Phones: one column with the search box and score chips on top, the rest in a sheet.
  * Wider windows: the same, in as many columns as fit (cards stay at least 340dp wide). Expanded
  * windows: every filter in a side panel and the grid beside it.
  */
@@ -124,7 +130,7 @@ internal fun CourseCatalogContent(
                         onExamTypeSelect = actions.onExamTypeSelect,
                         onLevelSelect = actions.onLevelSelect,
                         onTargetScoreSelect = actions.onTargetScoreSelect,
-                        showExamType = true,
+                        showTargetScore = true,
                     )
                 }
             }
@@ -206,10 +212,10 @@ private fun CourseGrid(
                 }
             }
             if (showFilterRow) {
-                fullWidthItem(key = "exam-types") {
-                    ExamTypeChipRow(
-                        selected = state.filter.examType,
-                        onSelect = actions.onExamTypeSelect,
+                fullWidthItem(key = "target-scores") {
+                    TargetScoreChipRow(
+                        selected = state.filter.targetScore,
+                        onSelect = actions.onTargetScoreSelect,
                     )
                 }
             }
@@ -365,37 +371,52 @@ private fun StateMessage(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Every choice applies at once, so the button already knows how many courses are behind it. */
 @Composable
 private fun FilterSheet(
     state: CourseCatalogUiState,
     actions: CourseCatalogActions,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            FilterHeader(showClear = state.sheetFilterCount > 0, onClear = {
+    ToeicSheet(onDismiss = onDismiss) {
+        FilterSheetBody(state = state, actions = actions, onDismiss = onDismiss)
+    }
+}
+
+@Composable
+private fun FilterSheetBody(
+    state: CourseCatalogUiState,
+    actions: CourseCatalogActions,
+    onDismiss: () -> Unit,
+) {
+    SheetTitle(text = stringResource(R.string.course_title_filter))
+    CourseFilterOptions(
+        filter = state.filter,
+        onExamTypeSelect = actions.onExamTypeSelect,
+        onLevelSelect = actions.onLevelSelect,
+        onTargetScoreSelect = actions.onTargetScoreSelect,
+    )
+    SheetButtons { buttonModifier ->
+        SecondaryButton(
+            text = stringResource(R.string.course_action_clear_filters),
+            onClick = {
                 actions.onLevelSelect(null)
-                actions.onTargetScoreSelect(null)
-            })
-            CourseFilterOptions(
-                filter = state.filter,
-                onExamTypeSelect = actions.onExamTypeSelect,
-                onLevelSelect = actions.onLevelSelect,
-                onTargetScoreSelect = actions.onTargetScoreSelect,
-            )
-            PrimaryButton(
-                text = stringResource(R.string.course_action_done),
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+                actions.onExamTypeSelect(null)
+            },
+            enabled = state.sheetFilterCount > 0,
+            modifier = buttonModifier,
+        )
+        PrimaryButton(
+            text =
+                if (state.visibleCount > 0) {
+                    stringResource(R.string.course_action_show_results, state.visibleCount)
+                } else {
+                    stringResource(R.string.course_action_done)
+                },
+            onClick = onDismiss,
+            isLoading = state.isWaiting,
+            modifier = buttonModifier,
+        )
     }
 }
 
@@ -440,5 +461,19 @@ private fun CourseCatalogEmptyPreview() {
             actions = CourseCatalogActions(),
             windowWidth = WindowWidth.COMPACT,
         )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun FilterSheetPreview() {
+    PreviewTheme {
+        SheetPage(mascotResId = null) {
+            FilterSheetBody(
+                state = LoadedState.copy(filter = CourseFilter(level = CourseLevel.INTERMEDIATE)),
+                actions = CourseCatalogActions(),
+                onDismiss = {},
+            )
+        }
     }
 }

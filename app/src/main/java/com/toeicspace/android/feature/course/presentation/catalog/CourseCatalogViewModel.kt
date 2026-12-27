@@ -85,8 +85,8 @@ data class CourseCatalogUiState(
     /** The first page or the owned ids are on their way: the catalog shows its loading state. */
     val isWaiting: Boolean get() = isLoading || isOwnedLoading
 
-    /** Filters chosen in the sheet (level, score), for the badge on the filter button. */
-    val sheetFilterCount: Int get() = listOfNotNull(filter.level, filter.targetScore).size
+    /** Filters chosen in the sheet (level, exam type), for the badge on the filter button. */
+    val sheetFilterCount: Int get() = listOfNotNull(filter.level, filter.examType).size
 
     val hasActiveFilter: Boolean get() = filter != CourseFilter()
 

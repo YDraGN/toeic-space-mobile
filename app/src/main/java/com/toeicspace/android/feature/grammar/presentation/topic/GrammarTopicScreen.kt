@@ -1,7 +1,6 @@
 package com.toeicspace.android.feature.grammar.presentation.topic
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +20,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -38,9 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,16 +43,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.SegmentedTabs
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
-import com.toeicspace.android.core.ui.components.stageTone
+import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.CardSurface
-import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -154,6 +150,7 @@ internal fun GrammarTopicScreen(
                     onBackClick = actions.onBackClick,
                 )
             },
+            bottomBar = { if (state.content != null) PartBar(state = state, actions = actions) },
             snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
         ) { innerPadding ->
             Column(
@@ -165,16 +162,18 @@ internal fun GrammarTopicScreen(
                         ).consumeWindowInsets(innerPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                PartTabs(
+                SegmentedTabs(
+                    items = LessonPart.entries,
                     selected = state.part,
-                    lesson = state.lesson,
-                    stageOrder = state.stage.toIntOrNull() ?: 1,
+                    label = { stringResource(it.labelRes()) },
                     onSelect = actions.onPartSelect,
+                    isDone = state.lesson::isDone,
                     modifier =
                         Modifier
-                            .widthIn(
-                                max = ContentMaxWidth,
-                            ).padding(horizontal = Spacing.md),
+                            .widthIn(max = ContentMaxWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md)
+                            .padding(top = Spacing.md, bottom = Spacing.sm),
                 )
                 val content = state.content
                 val error = state.error
@@ -196,63 +195,38 @@ internal fun GrammarTopicScreen(
 
 private fun topicKeyOf(topic: Int) = topic.toString().padStart(2, '0')
 
-/** The three parts of a lesson; a done part carries a tick. */
+/** Closes the part being read, then leads to the next one. The exercises have their own buttons. */
 @Composable
-private fun PartTabs(
-    selected: LessonPart,
-    lesson: LessonProgress,
-    stageOrder: Int,
-    onSelect: (LessonPart) -> Unit,
-    modifier: Modifier = Modifier,
+private fun PartBar(
+    state: GrammarTopicUiState,
+    actions: GrammarTopicActions,
 ) {
-    val tone = stageTone(stageOrder)
-    Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = Spacing.sm).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        LessonPart.entries.forEach { part ->
-            val isSelected = part == selected
-            val done = lesson.isDone(part)
-            Surface(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelect(part) },
-                        ),
-                shape = MaterialTheme.shapes.extraSmall,
-                color = if (isSelected) tone.container else CardSurface,
-                border =
-                    BorderStroke(
-                        Dimens.strokeThin,
-                        if (isSelected) tone.content else CardBorder,
-                    ),
-            ) {
-                Row(
-                    modifier = Modifier.padding(vertical = Spacing.sm),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (done) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                            tint = tone.content,
-                            modifier = Modifier.size(Spacing.md).padding(end = Spacing.xs),
-                        )
-                    }
-                    Text(
-                        text = stringResource(part.labelRes()),
-                        style = MaterialTheme.typography.titleSmall,
-                        color =
-                            if (isSelected) tone.content else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
+    val isDone = state.lesson.isDone(state.part)
+    val (text, next) =
+        when (state.part) {
+            LessonPart.THEORY ->
+                if (isDone) {
+                    R.string.grammar_action_to_vocab to LessonPart.VOCAB
+                } else {
+                    R.string.grammar_action_confirm_theory to null
                 }
-            }
+            LessonPart.VOCAB ->
+                if (isDone) {
+                    R.string.grammar_action_to_exercises to LessonPart.EXERCISES
+                } else {
+                    R.string.grammar_action_confirm_vocab to null
+                }
+            LessonPart.EXERCISES -> return
         }
+    BottomActionBar {
+        PrimaryButton(
+            text = stringResource(text),
+            onClick = {
+                if (next == null) actions.onConfirm(state.part) else actions.onPartSelect(next)
+            },
+            isLoading = state.confirming == state.part,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -320,15 +294,6 @@ private fun LazyListScope.theoryItems(
     if (content.knowledge.summary.isNotEmpty()) {
         item(key = "summary") { SummaryPage(content.knowledge.summary) }
     }
-    item(key = "confirm-theory") {
-        ConfirmPart(
-            done = state.lesson.theoryDone,
-            actionText = stringResource(R.string.grammar_action_confirm_theory),
-            doneText = stringResource(R.string.grammar_label_theory_done),
-            isLoading = state.confirming == LessonPart.THEORY,
-            onConfirm = { actions.onConfirm(LessonPart.THEORY) },
-        )
-    }
     // Only an entry: the comments load on their own page, not with the lesson.
     item(key = "comments") {
         ClassEntryCard(
@@ -350,11 +315,21 @@ private fun LazyListScope.vocabItems(
         return
     }
     item(key = "count") {
-        Text(
-            text = stringResource(R.string.grammar_label_word_count, words.size),
-            style = AppTextStyles.KickerLabel,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        val knownCount = words.count { it.word in state.knownWords }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.grammar_label_word_count, words.size),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            if (knownCount > 0) {
+                ToneLabel(
+                    text = stringResource(R.string.grammar_label_known_count, knownCount),
+                    tone = MintTone,
+                )
+            }
+        }
     }
     itemsIndexed(words, key = { _, word -> word.id }) { _, word ->
         WordCard(
@@ -363,15 +338,6 @@ private fun LazyListScope.vocabItems(
             isSignedIn = state.isSignedIn,
             known = word.word in state.knownWords,
             onToggleKnown = { actions.onToggleKnown(word.word) },
-        )
-    }
-    item(key = "confirm-vocab") {
-        ConfirmPart(
-            done = state.lesson.vocabDone,
-            actionText = stringResource(R.string.grammar_action_confirm_vocab),
-            doneText = stringResource(R.string.grammar_label_vocab_done),
-            isLoading = state.confirming == LessonPart.VOCAB,
-            onConfirm = { actions.onConfirm(LessonPart.VOCAB) },
         )
     }
 }
@@ -408,13 +374,6 @@ private fun LazyListScope.exerciseItems(
         }
         return
     }
-    item(key = "intro") {
-        Text(
-            text = stringResource(R.string.grammar_label_exercises_intro),
-            style = AppTextStyles.ReadingBody,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-    }
     itemsIndexed(blocks, key = { _, block -> block.key }) { _, block ->
         val unit = content.knowledge.units.firstOrNull { it.code == block.unitCode }
         BlockCard(
@@ -448,6 +407,9 @@ private fun LazyListScope.exerciseItems(
                 onClick = { actions.onStartBlock(GrammarBlock.MINI_TEST) },
             )
         }
+    }
+    if (mini.questions.isNotEmpty() && !lesson.miniTestPassed) {
+        item(key = "tip") { MascotTip(text = stringResource(R.string.grammar_tip_mini_test)) }
     }
 }
 

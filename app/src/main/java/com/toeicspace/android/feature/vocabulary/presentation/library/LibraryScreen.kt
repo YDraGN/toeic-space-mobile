@@ -104,8 +104,7 @@ data class LibraryActions(
     val onAiFill: () -> Unit = {},
     val onRemoveWordClick: () -> Unit = {},
     val onCreateFolderClick: () -> Unit = {},
-    val onRenameFolderClick: () -> Unit = {},
-    val onDeleteFolderClick: () -> Unit = {},
+    val onFolderMenuClick: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
     val dialog: LibraryDialogActions = LibraryDialogActions(),
 )
@@ -146,13 +145,14 @@ internal fun LibraryRoute(
                 onAiFill = viewModel::onAiFill,
                 onRemoveWordClick = viewModel::onRemoveWordClick,
                 onCreateFolderClick = viewModel::onCreateFolderClick,
-                onRenameFolderClick = viewModel::onRenameFolderClick,
-                onDeleteFolderClick = viewModel::onDeleteFolderClick,
+                onFolderMenuClick = viewModel::onFolderMenuClick,
                 onMessageShown = viewModel::onMessageShown,
                 dialog =
                     LibraryDialogActions(
                         onDismiss = viewModel::onDialogDismiss,
                         onFolderNameSubmit = viewModel::onFolderNameSubmit,
+                        onRenameFolderClick = viewModel::onRenameFolderClick,
+                        onDeleteFolderClick = viewModel::onDeleteFolderClick,
                         onDeleteFolderConfirm = viewModel::onDeleteFolderConfirm,
                         onRemoveWordConfirm = viewModel::onRemoveWordConfirm,
                     ),
@@ -290,8 +290,10 @@ private fun LibraryBody(
                 }
             }
             item(key = "filters") { Filters(state = state, actions = actions) }
-            if (state.selectedFolder != null) {
-                item(key = "folder") { FolderActions(actions = actions) }
+            state.selectedFolder?.let { folder ->
+                item(key = "folder") {
+                    FolderBar(name = folder.name, onMenuClick = actions.onFolderMenuClick)
+                }
             }
             val error = state.error
             when {
@@ -400,34 +402,29 @@ private fun Filters(
     }
 }
 
+/** The open folder and the way to rename or delete it. */
 @Composable
-private fun FolderActions(actions: LibraryActions) {
+private fun FolderBar(
+    name: String,
+    onMenuClick: () -> Unit,
+) {
     Row(
         modifier = Modifier.padding(horizontal = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        SecondaryButton(
-            text = stringResource(R.string.library_action_rename_folder),
-            onClick = actions.onRenameFolderClick,
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_pencil),
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm),
-                )
-            },
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
         )
-        SecondaryButton(
-            text = stringResource(R.string.library_action_delete_folder),
-            onClick = actions.onDeleteFolderClick,
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_trash),
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm),
-                )
-            },
-        )
+        ToeicIconButton(
+            onClick = onMenuClick,
+            contentDescription = stringResource(R.string.library_cd_folder_menu, name),
+        ) {
+            Icon(painter = painterResource(R.drawable.ic_ellipsis), contentDescription = null)
+        }
     }
 }
 

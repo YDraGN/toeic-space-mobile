@@ -2,7 +2,6 @@ package com.toeicspace.android.feature.grammar.presentation.topic
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -34,7 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.PrimaryButton
-import com.toeicspace.android.core.ui.components.StarRow
+import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.theme.AppTextStyles
@@ -291,44 +290,6 @@ internal fun SummaryPage(summary: List<String>) {
     }
 }
 
-/** "Tôi đã hiểu bài" / "Đã học qua các từ", or a mint stamp once the part is done. */
-@Composable
-internal fun ConfirmPart(
-    done: Boolean,
-    actionText: String,
-    doneText: String,
-    isLoading: Boolean,
-    onConfirm: () -> Unit,
-) {
-    if (done) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                tint = MintTone.content,
-                modifier = Modifier.size(Dimens.iconSm),
-            )
-            Text(
-                text = doneText,
-                style = AppTextStyles.SectionTitle,
-                color = MintTone.content,
-                modifier = Modifier.padding(start = Spacing.sm),
-            )
-        }
-    } else {
-        PrimaryButton(
-            text = actionText,
-            onClick = onConfirm,
-            isLoading = isLoading,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WordCard(
@@ -374,7 +335,7 @@ internal fun WordCard(
         }
         Text(
             text = word.meaning,
-            style = AppTextStyles.ListItemTitle,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         word.example?.let {
@@ -410,11 +371,10 @@ internal fun WordCard(
                 style = AppTextStyles.KickerLabel,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = word.wordFamily.joinToString(" · "),
-                style = AppTextStyles.ReadingBody,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) { word.wordFamily.forEach { ToneLabel(text = it, tone = LilacTone) } }
         }
         word.trapNote?.let {
             Surface(
@@ -484,7 +444,7 @@ private fun KnownToggle(
     }
 }
 
-/** A block of the exercises part: its name, size, best score and stars. */
+/** One round of the exercises: its best score, and the way in. */
 @Composable
 internal fun BlockCard(
     title: String,
@@ -494,59 +454,45 @@ internal fun BlockCard(
     passed: Boolean,
     onClick: () -> Unit,
 ) {
-    ToeicCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+    val correct = best?.correct
+    ToeicCard(modifier = Modifier.fillMaxWidth()) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.space2),
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = AppTextStyles.SectionTitle,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = meta,
-                    style = AppTextStyles.Caption,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val correct = best?.correct
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    if (correct != null) {
-                        ToneLabel(
-                            text =
-                                stringResource(
-                                    R.string.grammar_label_block_best,
-                                    correct,
-                                    best.total,
-                                ),
-                            tone = SkyTone,
-                        )
-                    } else {
-                        ToneLabel(
-                            text = stringResource(R.string.grammar_label_block_new),
-                            tone = TagTone(QuietFill, MaterialTheme.colorScheme.onSurfaceVariant),
-                        )
-                    }
-                    if (passed) {
-                        ToneLabel(
-                            text = stringResource(R.string.grammar_label_mini_test_passed),
-                            tone = MintTone,
-                        )
-                    }
-                }
             }
-            Box(contentAlignment = Alignment.Center) {
-                val correct = best?.correct
-                StarRow(count = correct?.let { starsFor(it, best.total, passMark) } ?: 0)
+            if (correct == null) {
+                ToneLabel(text = stringResource(R.string.grammar_label_block_new), tone = SkyTone)
+            } else {
+                val isGood = passed || starsFor(correct, best.total, passMark) >= 2
+                ToneLabel(
+                    text = stringResource(R.string.grammar_label_block_best, correct, best.total),
+                    tone = if (isGood) MintTone else PeachTone,
+                )
             }
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+        if (correct == null) {
+            PrimaryButton(
+                text = stringResource(R.string.grammar_action_start_block),
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            SecondaryButton(
+                text = stringResource(R.string.grammar_action_retake),
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

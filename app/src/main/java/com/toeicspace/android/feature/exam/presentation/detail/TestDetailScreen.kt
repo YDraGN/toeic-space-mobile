@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.DetailScaffold
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -111,6 +112,11 @@ internal fun TestDetailScreen(
         title = detail?.let { testLabel(it.test) } ?: stringResource(R.string.exam_title_test),
         onBackClick = actions.onBackClick,
         snackbarHostState = snackbarHostState,
+        bottomBar = {
+            if (detail != null && state.isSignedIn) {
+                MockBar(state = state, onStartMock = actions.onStartMock)
+            }
+        },
     ) {
         when {
             state.isLoading && detail == null -> LoadingState(fullScreen = false)
@@ -166,6 +172,9 @@ private fun TestDetailBody(
     test.description?.takeIf { it.isNotBlank() }?.let {
         Text(text = it, style = MaterialTheme.typography.bodyMedium, color = OceanicInk)
     }
+    if (state.isSignedIn) {
+        state.active?.let { active -> ActiveCard(active, actions.onContinue) }
+    }
     PartsCard(R.string.exam_label_listening, ToeicParts.LISTENING, detail)
     PartsCard(R.string.exam_label_reading, ToeicParts.READING, detail)
 
@@ -178,34 +187,6 @@ private fun TestDetailBody(
             fullScreen = false,
         )
         return
-    }
-
-    state.active?.let { active -> ActiveCard(active, actions.onContinue) }
-
-    DetailSheet(
-        title = stringResource(R.string.exam_title_mock),
-        body = stringResource(R.string.exam_body_mock, test.durationMinutes),
-    ) {
-        PrimaryButton(
-            text = stringResource(R.string.exam_action_start_mock),
-            onClick = actions.onStartMock,
-            isLoading = state.startingMode == AttemptMode.FULL_TEST,
-            loadingText = stringResource(R.string.exam_label_preparing),
-            enabled = state.startingMode == null,
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = {
-                Icon(
-                    painterResource(R.drawable.ic_clock),
-                    null,
-                    Modifier.size(Dimens.iconSm),
-                )
-            },
-        )
-        Text(
-            text = stringResource(R.string.exam_hint_preparing),
-            style = AppTextStyles.Caption,
-            color = HintText,
-        )
     }
 
     DetailSheet(
@@ -250,6 +231,31 @@ private fun TestDetailBody(
             enabled = state.selectedParts.isNotEmpty() && state.startingMode == null,
             isLoading = state.startingMode == AttemptMode.PRACTICE,
             modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** The whole test against the clock. The first opening of a test can take a while. */
+@Composable
+private fun MockBar(
+    state: TestDetailUiState,
+    onStartMock: () -> Unit,
+) {
+    BottomActionBar {
+        PrimaryButton(
+            text = stringResource(R.string.exam_action_start_mock),
+            onClick = onStartMock,
+            isLoading = state.startingMode == AttemptMode.FULL_TEST,
+            loadingText = stringResource(R.string.exam_label_preparing),
+            enabled = state.startingMode == null,
+            modifier = Modifier.weight(1f),
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_clock),
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.iconSm),
+                )
+            },
         )
     }
 }

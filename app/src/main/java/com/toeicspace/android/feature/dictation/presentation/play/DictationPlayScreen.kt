@@ -43,7 +43,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -97,10 +96,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MAX_STARS
+import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
@@ -114,6 +115,7 @@ import com.toeicspace.android.core.ui.components.SegmentStrip
 import com.toeicspace.android.core.ui.components.StarRow
 import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.pageBackground
@@ -259,6 +261,21 @@ internal fun DictationPlayScreen(
         topBar = {
             if (!hasSidePanel) PlayHeader(state = state, actions = actions, isReady = isReady)
         },
+        bottomBar = {
+            if (isReady && state.interlude != null && state.finished == null) {
+                BottomActionBar {
+                    PrimaryButton(
+                        text =
+                            stringResource(
+                                R.string.dictation_action_start_writing,
+                                state.index + 1,
+                            ),
+                        onClick = actions.onInterludeDone,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        },
     ) { padding ->
         if (hasSidePanel) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -329,14 +346,17 @@ private fun PlayHeader(
     isReady: Boolean,
 ) {
     val isDark = LocalToeicColors.current.isDark
-    val isWriting = isReady && state.finished == null && state.interlude == null
+    val isInStage = isReady && state.finished == null
+    val isWriting = isInStage && state.interlude == null
+    // Medium windows keep the help beside the sentence.
+    val hasHelp = isWriting && !currentWindowWidth().isAtLeastMedium
     SceneHeader(
         scene = if (isDark) ToeicScene.WINDMILL.atNight else ToeicScene.WINDMILL,
-        compact = !isWriting,
+        compact = !isInStage,
     ) {
-        PlayTopBar(state = state, actions = actions, isReady = isReady)
+        PlayTopBar(state = state, actions = actions, isReady = isReady, hasHelp = hasHelp)
+        if (isInStage) SentenceStrip(state = state, onSelect = actions.onSentenceSelect)
         if (isWriting) {
-            SentenceStrip(state = state, onSelect = actions.onSentenceSelect)
             ListenControls(
                 isPlaying = state.isPlaying,
                 onPlay = actions.onPlay,
@@ -396,6 +416,7 @@ private fun PlayTopBar(
     state: DictationPlayUiState,
     actions: DictationPlayActions,
     isReady: Boolean,
+    hasHelp: Boolean = false,
 ) {
     val stage = stringResource(R.string.dictation_label_stage, state.stage)
     SceneTopBar(
@@ -416,6 +437,7 @@ private fun PlayTopBar(
                 stringResource(state.mode.labelRes()),
         onBackClick = actions.onBackClick,
         actions = {
+            if (hasHelp) SentenceHelp(state)
             if (state.voices.isNotEmpty()) {
                 VoicePicker(
                     voices = state.voices,
@@ -457,7 +479,7 @@ private fun PlayContent(
         val interlude = state.interlude
         when {
             finished != null -> FinishCard(finished, actions)
-            interlude != null -> InterludeCard(interlude, actions.onInterludeDone)
+            interlude != null -> InterludeWords(interlude)
             wide ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     SentencePart(state, actions, Modifier.weight(SENTENCE_WEIGHT))
@@ -465,7 +487,8 @@ private fun PlayContent(
                 }
             else -> {
                 SentencePart(state, actions)
-                SupportPanel(state)
+                // While writing, the help waits behind its key in the header.
+                if (state.phase != SentencePhase.TYPING) SupportPanel(state)
             }
         }
     }
@@ -973,6 +996,7 @@ private fun HintKeys(
             onClick = { actions.onHint(HintMode.FIRST_LETTER) },
             enabled = !state.isHinting,
             compact = true,
+            modifier = Modifier.weight(1f),
             leadingIcon = { SmallIcon(R.drawable.ic_lightbulb) },
         )
         SecondaryButton(
@@ -980,6 +1004,7 @@ private fun HintKeys(
             onClick = { actions.onHint(HintMode.REVEAL_WORD) },
             enabled = !state.isHinting,
             compact = true,
+            modifier = Modifier.weight(1f),
             leadingIcon = { SmallIcon(R.drawable.ic_eye) },
         )
         SecondaryButton(
@@ -987,6 +1012,7 @@ private fun HintKeys(
             onClick = actions.onReveal,
             enabled = state.canReveal,
             compact = true,
+            modifier = Modifier.weight(1f),
             leadingIcon = { SmallIcon(R.drawable.ic_file_text) },
         )
     }
@@ -1217,17 +1243,14 @@ private fun NoteRow(note: DictationNote) {
     }
 }
 
-/** Basic mode: the new words of the next few sentences, each one read aloud on tap. */
+/** Basic mode: the new words of the next few sentences, each on a card that reads it aloud. */
 @Composable
-private fun InterludeCard(
-    words: List<DictationVocabWord>,
-    onDone: () -> Unit,
-) {
+private fun InterludeWords(words: List<DictationVocabWord>) {
     val speaker = rememberWordSpeaker()
-    ToeicCard(modifier = Modifier.fillMaxWidth()) {
+    Column {
         Text(
             text = stringResource(R.string.dictation_title_interlude),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             color = OceanicInk,
             modifier = Modifier.semantics { heading() },
         )
@@ -1236,38 +1259,60 @@ private fun InterludeCard(
             style = MaterialTheme.typography.bodyMedium,
             color = InkSoft,
         )
-        words.forEach { word ->
-            HorizontalDivider(color = SubtleBorder)
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth().clickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.dictation_cd_listen_word, word.word),
-                    ) { speaker.speak(word.word) },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+    }
+    words.forEach { word -> InterludeWord(word = word, onListen = { speaker.speak(word.word) }) }
+    MascotTip(
+        text = stringResource(R.string.dictation_tip_interlude),
+        mascotResId = R.drawable.oy2_listening,
+    )
+}
+
+@Composable
+private fun InterludeWord(
+    word: DictationVocabWord,
+    onListen: () -> Unit,
+) {
+    ToeicCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.smd),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = word.word,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OceanicInk,
+                )
+                val sound =
+                    listOf(
+                        word.ipa,
+                        word.partOfSpeech,
+                    ).filter { it.isNotBlank() }.joinToString(" · ")
+                if (sound.isNotEmpty()) {
+                    Text(
+                        text = sound,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkSoft,
+                    )
+                }
+                if (word.meaning.isNotBlank()) {
+                    Text(
+                        text = word.meaning,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OceanicInk,
+                    )
+                }
+            }
+            ToeicIconButton(
+                onClick = onListen,
+                contentDescription = stringResource(R.string.dictation_cd_listen_word, word.word),
             ) {
-                WordLines(
-                    word = word.word,
-                    ipa = word.ipa,
-                    meaning =
-                        listOf(word.partOfSpeech, word.meaning)
-                            .filter { it.isNotBlank() }
-                            .joinToString(" · "),
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    painter = painterResource(R.drawable.ic_volume),
-                    contentDescription = null,
-                    tint = AccentBlue,
-                )
+                Icon(painter = painterResource(R.drawable.ic_volume), contentDescription = null)
             }
         }
-        PrimaryButton(
-            text = stringResource(R.string.dictation_action_start_writing),
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 

@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.profile.presentation.teacher
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,13 +115,30 @@ internal fun TeacherApplicationScreen(
     actions: TeacherApplicationActions,
     modifier: Modifier = Modifier,
 ) {
+    val isRejected =
+        state.stage == TeacherApplicationStage.FORM &&
+            state.application?.status == TeacherApplicationStatus.REJECTED
+    // The answer is read first. A draft left behind means the learner is already writing again.
+    var isEditing by rememberSaveable { mutableStateOf(state.statement.isNotBlank()) }
+    val showsForm = !isRejected || isEditing
+    BackHandler(enabled = isRejected && isEditing) { isEditing = false }
     DetailScaffold(
         title = stringResource(id = R.string.teacher_application_title),
         onBackClick = actions.onBackClick,
         modifier = modifier,
         bottomBar = {
             if (state.application != null && state.stage == TeacherApplicationStage.FORM) {
-                SubmitBar(state = state, onSubmit = actions.onSubmit)
+                if (showsForm) {
+                    SubmitBar(state = state, onSubmit = actions.onSubmit)
+                } else {
+                    BottomActionBar {
+                        PrimaryButton(
+                            text = stringResource(R.string.teacher_application_action_edit),
+                            onClick = { isEditing = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         },
     ) {
@@ -166,11 +186,20 @@ internal fun TeacherApplicationScreen(
                     body = stringResource(id = R.string.teacher_application_body_closed),
                 )
             }
-            TeacherApplicationStage.FORM -> {
-                ReviewCard(application = application, canApplyAgain = true)
-                InstructionsCard(text = application.instructions)
-                StatementForm(state = state, actions = actions)
-            }
+            TeacherApplicationStage.FORM ->
+                if (showsForm) {
+                    if (isRejected) FeedbackCard(application = application)
+                    InstructionsCard(text = application.instructions)
+                    StatementForm(state = state, actions = actions)
+                } else {
+                    MascotMessage(
+                        mascotResId = R.drawable.oy2_warm,
+                        title = stringResource(R.string.teacher_application_title_not_approved),
+                        body = stringResource(R.string.teacher_application_body_rejected),
+                        fullScreen = false,
+                    )
+                    FeedbackCard(application = application)
+                }
         }
     }
 }
@@ -287,10 +316,7 @@ private fun PendingCard(
 
 /** How the latest application ended, with the administrator's words. Nothing before a review. */
 @Composable
-private fun ReviewCard(
-    application: TeacherApplication,
-    canApplyAgain: Boolean = false,
-) {
+private fun ReviewCard(application: TeacherApplication) {
     val isRejected = application.status == TeacherApplicationStatus.REJECTED
     if (!isRejected && application.status != TeacherApplicationStatus.APPROVED) return
     val tone = if (isRejected) PeachTone else MintTone
@@ -318,9 +344,23 @@ private fun ReviewCard(
                 CardText(text = note)
             }
         }
-        if (isRejected && canApplyAgain) {
-            CardText(text = stringResource(id = R.string.teacher_application_body_rejected))
+    }
+}
+
+/** The administrator's words on a rejected application. */
+@Composable
+private fun FeedbackCard(application: TeacherApplication) {
+    if (application.reviewNote == null && application.submittedAt == null) return
+    ToeicCard(modifier = Modifier.fillMaxWidth()) {
+        application.reviewNote?.let { note ->
+            Text(
+                text = stringResource(id = R.string.teacher_application_label_note),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            CardText(text = note)
         }
+        application.submittedAt?.let { CardCaption(text = submittedText(it)) }
     }
 }
 
@@ -477,8 +517,6 @@ private fun TeacherApplicationScreenRejectedPreview() {
                     reviewNote = "Bạn bổ sung chứng chỉ giảng dạy nhé.",
                     submittedAt = Instant.EPOCH,
                 ),
-            statement = "Mình đã dạy TOEIC hai năm.",
-            submitError = AppError.Network,
         ),
     )
 }

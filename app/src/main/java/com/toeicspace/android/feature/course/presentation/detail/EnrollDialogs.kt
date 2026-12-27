@@ -102,6 +102,7 @@ internal fun EnrollConfirmDialog(
 @Composable
 internal fun SoldOutDialog(
     course: CourseDetail,
+    onBrowseClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val capacity = course.summary.capacity
@@ -127,7 +128,12 @@ internal fun SoldOutDialog(
                 },
         )
         PrimaryButton(
-            text = stringResource(R.string.course_action_got_it),
+            text = stringResource(R.string.course_action_browse_others),
+            onClick = onBrowseClick,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SecondaryButton(
+            text = stringResource(R.string.course_action_close),
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -303,5 +309,7 @@ private fun EnrollConfirmDialogEnrollingPreview() {
 @Preview(widthDp = 390, heightDp = 640)
 @Composable
 private fun SoldOutDialogPreview() {
-    ToeicSpaceTheme { SoldOutDialog(previewDetail(remainingSeats = 0), onDismiss = {}) }
+    ToeicSpaceTheme {
+        SoldOutDialog(previewDetail(remainingSeats = 0), onBrowseClick = {}, onDismiss = {})
+    }
 }
