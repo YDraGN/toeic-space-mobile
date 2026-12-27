@@ -2,13 +2,13 @@ package com.toeicspace.android.feature.lesson.presentation.player
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import com.toeicspace.android.core.media.foregroundPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,19 +30,7 @@ class LessonPlayerViewModel
     constructor(
         @ApplicationContext context: Context,
     ) : ViewModel() {
-        /** Holds the audio focus while it plays, so music from another app does not talk over the lesson. */
-        val player: ExoPlayer =
-            ExoPlayer
-                .Builder(context)
-                .setAudioAttributes(
-                    AudioAttributes
-                        .Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                        .build(),
-                    true,
-                ).setHandleAudioBecomingNoisy(true)
-                .build()
+        val player: ExoPlayer = foregroundPlayer(context, C.AUDIO_CONTENT_TYPE_MOVIE)
 
         private val _isPlaying = MutableStateFlow(false)
         val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()

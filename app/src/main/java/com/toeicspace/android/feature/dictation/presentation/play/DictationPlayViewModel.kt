@@ -173,6 +173,11 @@ class DictationPlayViewModel
         /** Every sentence was already done when the stage opened: play them in order once. */
         private var replay = false
 
+        private var isVisible = true
+
+        /** A sentence loaded in the background: heard once the learner is back. */
+        private var playWhenVisible = false
+
         // Study time: seconds already saved today on the server plus this visit's time.
         private var todaySecondsBase = 0
         private var startedAt = 0L
@@ -191,6 +196,16 @@ class DictationPlayViewModel
         }
 
         fun onRetry() = load()
+
+        fun onScreenStarted() {
+            isVisible = true
+            if (playWhenVisible) play(slow = false)
+        }
+
+        fun onScreenStopped() {
+            isVisible = false
+            audio.stop()
+        }
 
         fun onEventShown(event: DictationPlayEvent) {
             _events.update { it - event }
@@ -336,6 +351,8 @@ class DictationPlayViewModel
         private fun play(slow: Boolean) {
             val state = _uiState.value
             val slot = state.current ?: return
+            playWhenVisible = !isVisible
+            if (!isVisible) return
             audio.play(
                 url = repository.audioUrl(slot.id, state.voice),
                 speed = if (slow) DictationAudio.SLOW_SPEED else DictationAudio.NORMAL_SPEED,

@@ -101,11 +101,24 @@ class ExamPlayerViewModel
         /** When the learner last answered or arrived on the current group, for `timeSpentSeconds`. */
         private var activeSinceMillis: Long = clock.nowMillis()
 
+        /** False in the background, where no track may start. */
+        private var isVisible = true
+
         init {
             load()
         }
 
         fun onRetry() = load()
+
+        fun onScreenResumed() {
+            isVisible = true
+        }
+
+        /** The mock timer runs on; the track waits where it was for the learner to press play. */
+        fun onScreenPaused() {
+            isVisible = false
+            audio.pause()
+        }
 
         fun onGroupSelect(index: Int) {
             val groups = _uiState.value.groups
@@ -315,7 +328,7 @@ class ExamPlayerViewModel
             val group = _uiState.value.currentGroup
             val audioUrl = group?.audioUrl?.takeIf { group.isListening }
             // A mock test plays like the real exam; practice and review wait for the learner.
-            audio.load(audioUrl, autoPlay = _uiState.value.isMock && !isReview)
+            audio.load(audioUrl, autoPlay = _uiState.value.isMock && !isReview && isVisible)
         }
 
         private fun startTimer() {
