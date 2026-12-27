@@ -33,11 +33,11 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.QuietFill
-import com.toeicspace.android.core.ui.theme.SecondaryButtonContent
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
@@ -79,7 +79,7 @@ private fun MarkdownBlockView(block: MarkdownBlock) {
                 Text(
                     text = block.marker,
                     style = AppTextStyles.ReadingBody,
-                    color = SecondaryButtonContent,
+                    color = AccentBlue,
                     modifier = Modifier.width(MarkerWidth),
                 )
                 ReadingText(block.text, modifier = Modifier.weight(1f))
@@ -124,7 +124,7 @@ private fun ReadingText(
 
 @Composable
 private fun String.toStyledText(): AnnotatedString {
-    val linkColor = SecondaryButtonContent
+    val linkColor = AccentBlue
     val codeBackground = QuietFill
     // Unset fields of the default style, so the Text's own color shows through.
     val plain = TextStyle.Default

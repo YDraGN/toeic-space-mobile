@@ -1,7 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.presentation.set
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -51,18 +50,21 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.ToneLabel
+import com.toeicspace.android.core.ui.components.pageBackground
+import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.TagTones
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
@@ -127,12 +129,12 @@ internal fun VocabularySetScreen(
     val saveFailedText = stringResource(R.string.library_msg_action_failed)
     LaunchedEffect(state.saveFailed) {
         if (!state.saveFailed) return@LaunchedEffect
-        snackbarHostState.showSnackbar(saveFailedText)
+        snackbarHostState.showSnackbar(saveFailedText, ToeicSnackbarTone.ERROR)
         actions.onSaveFailedShown()
     }
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = modifier.background(SoftPageGradientBrush),
+        snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             VocabularyTopBar(
@@ -267,6 +269,8 @@ private fun SetSummary(
 }
 
 /** Parts of speech keep one tone each, so nouns and verbs can be told apart while scanning. */
+@Composable
+@ReadOnlyComposable
 private fun PartOfSpeech.tone(): TagTone = TagTones[ordinal % TagTones.size]
 
 /** [isSaved] is null when there is no save button (guests). */
@@ -357,10 +361,10 @@ private fun WordRow(
 @Composable
 private fun StudyBar(onStudyClick: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().softShadow(StudyBarShape),
+        modifier = Modifier.fillMaxWidth(),
         shape = StudyBarShape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Box(
             modifier =

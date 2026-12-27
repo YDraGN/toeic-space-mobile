@@ -30,7 +30,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.PaperRow
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.grammar.domain.DiagramBox
@@ -53,8 +53,8 @@ internal fun DiagramCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
-        color = PaperRow,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = QuietFill,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column(
             modifier = Modifier.padding(Spacing.smd),
@@ -237,7 +237,7 @@ private fun TableCell(
             Modifier
                 .width(TableCellWidth)
                 .fillMaxHeight()
-                .background(colors?.container ?: PaperRow)
+                .background(colors?.container ?: QuietFill)
                 .padding(Spacing.sm),
     )
 }

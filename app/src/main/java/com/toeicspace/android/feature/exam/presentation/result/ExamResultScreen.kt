@@ -27,6 +27,7 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
@@ -102,6 +103,7 @@ internal fun ExamResultScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     DetailScaffold(
+        scene = ToeicScene.WINDMILL,
         title = stringResource(R.string.exam_title_result),
         onBackClick = actions.onBackClick,
         snackbarHostState = snackbarHostState,

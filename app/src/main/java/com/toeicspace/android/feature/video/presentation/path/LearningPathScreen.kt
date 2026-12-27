@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -199,8 +199,8 @@ private fun NextCard(
             fontWeight = FontWeight.SemiBold,
             color = colors.onSurfaceVariant,
         )
-        LinearProgressIndicator(
-            progress = { state.watchedCount.toFloat() / total.coerceAtLeast(1) },
+        ToeicProgressBar(
+            progress = state.watchedCount.toFloat() / total.coerceAtLeast(1),
             // The line above already says it.
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
         )

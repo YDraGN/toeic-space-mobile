@@ -40,8 +40,8 @@ import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.PaperRow
 import com.toeicspace.android.core.ui.theme.PeachTone
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.grammar.domain.MistakeGroup
@@ -169,7 +169,7 @@ private fun MistakesList(
 private fun TrapsCard(traps: List<TrapStat>) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = PaperRow,
+        containerColor = QuietFill,
         itemSpacing = Spacing.sm,
     ) {
         Text(
@@ -212,7 +212,7 @@ private fun MistakeGroupCard(
 ) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = PaperRow,
+        containerColor = QuietFill,
         itemSpacing = Spacing.sm,
     ) {
         Row(

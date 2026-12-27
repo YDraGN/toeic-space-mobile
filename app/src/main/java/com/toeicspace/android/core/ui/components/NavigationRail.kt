@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,19 +36,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
-import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.BrandGradientBrush
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PrimaryGradientStart
-import com.toeicspace.android.core.ui.theme.ShellGradientBrush
+import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 
 private val CollapsedWidth = 96.dp
 private val ExpandedWidth = 264.dp
@@ -56,19 +55,16 @@ private val ExpandedWidth = 264.dp
 /** Collapsed items: a roomy rounded square, bigger than the phone's bottom bar droplet. */
 private val IndicatorWidth = 64.dp
 private val IndicatorHeight = 44.dp
-private val IndicatorShape = RoundedCornerShape(16.dp)
+private val IndicatorShape = RoundedCornerShape(15.dp)
 private val ItemIconSize = 24.dp
 
 private val ExpandedItemHeight = 52.dp
-private val ExpandedItemShape = RoundedCornerShape(16.dp)
+private val ExpandedItemShape = RoundedCornerShape(15.dp)
 private val OpenRailLabel = R.string.common_cd_open_navigation
 private val CloseRailLabel = R.string.common_cd_close_navigation
 
 /** Profile sits at the foot of the rail, so the rail lists the other tabs. */
 private val RailTabs = BottomNavTab.entries - BottomNavTab.PROFILE
-
-/** Fill of the selected navigation item: the app's primary gradient, as on primary buttons. */
-internal val SelectedItemBrush = BrandGradientBrush
 
 /**
  * The selected look shared by every navigation surface (bottom bar, rail, its account row): the
@@ -79,13 +75,10 @@ internal fun Modifier.selectedDroplet(
     shape: Shape,
 ): Modifier =
     if (isSelected) {
-        background(SelectedItemBrush, shape)
+        background(BrandGradientBrush, shape)
     } else {
         this
     }
-
-/** Label of a selected item where it sits off the gradient (under the icon). */
-internal val SelectedNavContent = PrimaryGradientStart
 
 /**
  * Side navigation for windows at least 600dp wide.
@@ -102,7 +95,7 @@ fun ToeicNavigationRail(
     onTabSelected: (BottomNavTab) -> Unit,
     expanded: Boolean,
     modifier: Modifier = Modifier,
-    containerColor: Color = BarSurface,
+    containerColor: Color = CardSurface,
     account: @Composable (expanded: Boolean) -> Unit = {},
 ) {
     val width by animateDpAsState(
@@ -116,22 +109,23 @@ fun ToeicNavigationRail(
         label = "RailPanel",
     )
 
+    val line = CardBorder
     Column(
         modifier =
             modifier
                 .fillMaxHeight()
                 .width(width)
-                .then(if (expanded) Modifier.softShadow(RectangleShape) else Modifier)
+                .then(if (expanded) Modifier.hardShadow(RectangleShape) else Modifier)
                 .background(panelColor)
                 .then(
                     if (expanded) {
-                        // A hairline on the content side; the other edges are the screen's.
+                        // A line on the content side; the other edges are the screen's.
                         Modifier.drawBehind {
                             drawLine(
-                                color = CardBorder,
+                                color = line,
                                 start = Offset(size.width, 0f),
                                 end = Offset(size.width, size.height),
-                                strokeWidth = 1.dp.toPx(),
+                                strokeWidth = Dimens.strokeThin.toPx(),
                             )
                         }
                     } else {
@@ -201,7 +195,7 @@ private fun CollapsedRailItem(
             Icon(
                 painter = painterResource(id = tab.iconRes),
                 contentDescription = null,
-                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else OceanicInk,
+                tint = if (isSelected) OnHero else OceanicInk,
                 modifier = Modifier.size(ItemIconSize),
             )
         }
@@ -209,7 +203,7 @@ private fun CollapsedRailItem(
             text = stringResource(id = tab.labelRes),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) SelectedNavContent else OceanicInk,
+            color = if (isSelected) AccentBlue else OceanicInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -223,12 +217,12 @@ private fun ExpandedRailItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else InkSoft
+    val contentColor = if (isSelected) OnHero else InkSoft
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(ExpandedItemHeight)
+                .heightIn(min = ExpandedItemHeight)
                 .selectedDroplet(
                     isSelected,
                     ExpandedItemShape,
@@ -260,11 +254,11 @@ private fun ExpandedRailItem(
     }
 }
 
-@Preview(heightDp = 640)
+@ThemePreviews
 @Composable
 private fun ToeicNavigationRailCollapsedPreview() {
-    ToeicSpaceTheme {
-        Box(modifier = Modifier.background(ShellGradientBrush)) {
+    PreviewTheme {
+        Box(modifier = Modifier.pageBackground()) {
             ToeicNavigationRail(
                 selectedTab = BottomNavTab.HOME,
                 onTabSelected = {},
@@ -274,11 +268,11 @@ private fun ToeicNavigationRailCollapsedPreview() {
     }
 }
 
-@Preview(heightDp = 640, widthDp = 360)
+@ThemePreviews
 @Composable
 private fun ToeicNavigationRailExpandedPreview() {
-    ToeicSpaceTheme {
-        Box(modifier = Modifier.background(ShellGradientBrush)) {
+    PreviewTheme {
+        Box(modifier = Modifier.pageBackground()) {
             ToeicNavigationRail(
                 selectedTab = BottomNavTab.EXPLORE,
                 onTabSelected = {},

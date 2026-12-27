@@ -2,8 +2,10 @@ package com.toeicspace.android.feature.profile.presentation
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +36,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.BuildConfig
 import com.toeicspace.android.R
+import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EditableAvatar
@@ -42,13 +45,14 @@ import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicChip
 import com.toeicspace.android.core.ui.components.ToeicChipStyle
+import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicListDivider
 import com.toeicspace.android.core.ui.components.ToeicListRow
 import com.toeicspace.android.core.ui.components.ToeicListSection
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BlushTint
-import com.toeicspace.android.core.ui.theme.Pearl
-import com.toeicspace.android.core.ui.theme.PearlPaper
+import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.main.presentation.Viewer
@@ -81,6 +85,7 @@ internal fun ProfileTab(
     val isUploadingAvatar by viewModel.isUploadingAvatar.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
 
+    val theme by viewModel.theme.collectAsStateWithLifecycle()
     val tokenToCopy by viewModel.tokenToCopy.collectAsStateWithLifecycle()
     val notifications = rememberNotificationToggle()
     val context = LocalContext.current
@@ -126,6 +131,8 @@ internal fun ProfileTab(
                     onTestCrash = viewModel::onTestCrash,
                     onTestNonFatal = viewModel::onTestNonFatal,
                     onCopyPushToken = viewModel::onCopyPushToken,
+                    theme = theme,
+                    onThemeChange = viewModel::onThemeChange,
                 )
             } else {
                 null
@@ -138,6 +145,8 @@ internal data class DevTools(
     val onTestCrash: () -> Unit,
     val onTestNonFatal: () -> Unit,
     val onCopyPushToken: () -> Unit,
+    val theme: ThemePreference = ThemePreference.LIGHT,
+    val onThemeChange: (ThemePreference) -> Unit = {},
 )
 
 @Composable
@@ -207,7 +216,7 @@ internal fun ProfileContent(
                     ToeicListRow(
                         iconRes = R.drawable.ic_key,
                         label = stringResource(id = R.string.profile_action_change_password),
-                        iconBackground = Pearl,
+                        iconBackground = PeachTone.container,
                         onClick = onChangePasswordClick,
                     )
                     // Teachers and admins have nothing to apply for.
@@ -231,7 +240,7 @@ internal fun ProfileContent(
                 iconRes = R.drawable.ic_bell,
                 label = stringResource(id = R.string.profile_label_notifications),
                 supportingText = stringResource(id = R.string.profile_body_notifications),
-                iconBackground = BlushTint,
+                iconBackground = BlushTone.container,
                 trailing = {
                     Switch(checked = notificationsEnabled, onCheckedChange = onNotificationsToggle)
                 },
@@ -250,7 +259,7 @@ internal fun ProfileContent(
             ToeicListRow(
                 iconRes = R.drawable.ic_shield,
                 label = stringResource(id = R.string.profile_label_privacy),
-                iconBackground = Pearl,
+                iconBackground = PeachTone.container,
                 onClick = onComingSoon,
             )
             ToeicListDivider()
@@ -279,7 +288,7 @@ internal fun ProfileContent(
                 ToeicListRow(
                     iconRes = R.drawable.ic_trash,
                     label = stringResource(id = R.string.profile_action_delete_account),
-                    iconBackground = BlushTint,
+                    iconBackground = BlushTone.container,
                     iconTint = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.error,
                     onClick = onComingSoon,
@@ -298,7 +307,7 @@ private fun MemberHeader(
 ) {
     ToeicCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = PearlPaper,
+        containerColor = CardSurface,
         contentPadding = PaddingValues(Spacing.lg),
     ) {
         Column(
@@ -353,7 +362,7 @@ private fun DevToolsSection(devTools: DevTools) {
             iconRes = R.drawable.ic_bug,
             label = stringResource(id = R.string.dev_action_test_crash),
             supportingText = stringResource(id = R.string.dev_body_test_crash),
-            iconBackground = BlushTint,
+            iconBackground = BlushTone.container,
             onClick = devTools.onTestCrash,
         )
         ToeicListDivider()
@@ -368,11 +377,51 @@ private fun DevToolsSection(devTools: DevTools) {
             iconRes = R.drawable.ic_copy,
             label = stringResource(id = R.string.dev_action_copy_push_token),
             supportingText = stringResource(id = R.string.dev_body_copy_push_token),
-            iconBackground = Pearl,
+            iconBackground = PeachTone.container,
             onClick = devTools.onCopyPushToken,
         )
+        ToeicListDivider()
+        ThemeChoice(theme = devTools.theme, onThemeChange = devTools.onThemeChange)
     }
 }
+
+/** Light, dark or like the device. Dark stays here until every screen has a dark version. */
+@Composable
+private fun ThemeChoice(
+    theme: ThemePreference,
+    onThemeChange: (ThemePreference) -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.smd),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(
+            text = stringResource(id = R.string.dev_label_theme),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            ThemePreference.entries.forEach { option ->
+                ToeicFilterChip(
+                    text = stringResource(id = option.labelRes()),
+                    selected = option == theme,
+                    onClick = { onThemeChange(option) },
+                )
+            }
+        }
+    }
+}
+
+@StringRes
+private fun ThemePreference.labelRes(): Int =
+    when (this) {
+        ThemePreference.LIGHT -> R.string.theme_label_light
+        ThemePreference.DARK -> R.string.theme_label_dark
+        ThemePreference.SYSTEM -> R.string.theme_label_system
+    }
 
 /** Guests have no account yet, so the first card invites them to make one. */
 @Composable

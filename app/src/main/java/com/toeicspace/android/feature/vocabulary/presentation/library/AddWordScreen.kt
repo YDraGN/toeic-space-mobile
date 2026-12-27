@@ -1,7 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.presentation.library
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,10 +41,10 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicTextField
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
@@ -100,7 +99,7 @@ internal fun AddWordScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             VocabularyTopBar(

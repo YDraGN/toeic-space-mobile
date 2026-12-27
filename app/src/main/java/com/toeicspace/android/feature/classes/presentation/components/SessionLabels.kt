@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.classes.presentation.components
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
@@ -41,6 +42,7 @@ internal val SessionStatus.labelRes: Int
 
 /** Sky while planned, mint once done, blush when cancelled. */
 internal val SessionStatus.tone: TagTone
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
             SessionStatus.SCHEDULED -> SkyTone
@@ -61,6 +63,7 @@ internal val AttendanceStatus?.labelRes: Int
 
 /** Mint present, peach late, blush absent, lilac excused, sky not recorded yet. */
 internal val AttendanceStatus?.tone: TagTone
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
             AttendanceStatus.PRESENT -> MintTone

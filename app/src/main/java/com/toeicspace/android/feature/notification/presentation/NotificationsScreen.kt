@@ -22,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,7 +55,10 @@ import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
+import com.toeicspace.android.core.ui.components.pageBackground
+import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -122,13 +124,13 @@ internal fun NotificationsScreen(
     val markAllFailedText = stringResource(R.string.notification_error_mark_all)
     LaunchedEffect(state.markAllFailed) {
         if (!state.markAllFailed) return@LaunchedEffect
-        snackbarHostState.showSnackbar(markAllFailedText)
+        snackbarHostState.showSnackbar(markAllFailedText, ToeicSnackbarTone.ERROR)
         actions.onMarkAllFailedShown()
     }
     Scaffold(
-        modifier = modifier.oceanBackground(),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
         topBar = { NotificationsTopBar(onBackClick = actions.onBackClick) },
     ) { innerPadding ->
         PullToRefreshBox(

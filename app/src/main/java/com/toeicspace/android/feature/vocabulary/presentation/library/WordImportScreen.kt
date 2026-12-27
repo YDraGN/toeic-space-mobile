@@ -3,7 +3,6 @@ package com.toeicspace.android.feature.vocabulary.presentation.library
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,8 +64,10 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.components.ToneLabel
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.toErrorStateContent
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -76,7 +77,6 @@ import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
 import com.toeicspace.android.core.ui.theme.SkyTone
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.vocabulary.domain.ImportFormat
@@ -158,7 +158,7 @@ internal fun WordImportScreen(
     }
     BackHandler(enabled = run != null || state.rows != null, onBack = onBack)
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             VocabularyTopBar(
@@ -710,10 +710,9 @@ private fun RunningContent(
             // Nothing to measure before the first answer.
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         } else {
-            LinearProgressIndicator(
-                progress = { run.done.toFloat() / run.total },
+            ToeicProgressBar(
+                progress = run.done.toFloat() / run.total,
                 modifier = Modifier.fillMaxWidth(),
-                drawStopIndicator = {},
             )
         }
         Text(

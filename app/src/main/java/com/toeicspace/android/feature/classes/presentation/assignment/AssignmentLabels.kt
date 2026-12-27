@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.classes.presentation.assignment
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
@@ -27,14 +28,23 @@ private const val SCORE_DECIMALS = 2
 /** What the student has to know first about an assignment, as one pill. */
 internal enum class AssignmentState(
     @param:StringRes val labelRes: Int,
-    val tone: TagTone,
 ) {
-    TODO(R.string.assignment_state_todo, SkyTone),
-    OVERDUE(R.string.assignment_state_overdue, BlushTone),
-    NOT_YET_OPEN(R.string.assignment_state_not_yet_open, LilacTone),
-    CLOSED(R.string.assignment_state_closed, BlushTone),
-    SUBMITTED(R.string.assignment_state_submitted, MintTone),
+    TODO(R.string.assignment_state_todo),
+    OVERDUE(R.string.assignment_state_overdue),
+    NOT_YET_OPEN(R.string.assignment_state_not_yet_open),
+    CLOSED(R.string.assignment_state_closed),
+    SUBMITTED(R.string.assignment_state_submitted),
 }
+
+internal val AssignmentState.tone: TagTone
+    @Composable @ReadOnlyComposable
+    get() =
+        when (this) {
+            AssignmentState.TODO -> SkyTone
+            AssignmentState.OVERDUE, AssignmentState.CLOSED -> BlushTone
+            AssignmentState.NOT_YET_OPEN -> LilacTone
+            AssignmentState.SUBMITTED -> MintTone
+        }
 
 internal fun ClassAssignment.stateAt(now: Instant): AssignmentState =
     when {

@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.onboarding.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -22,11 +22,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.theme.AccentBlue
+import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.OceanicInk
-import com.toeicspace.android.core.ui.theme.PrimaryBorder
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.core.util.htmlToAnnotatedString
 import com.toeicspace.android.feature.onboarding.presentation.model.OnboardingSlide
 import com.toeicspace.android.feature.onboarding.presentation.model.OnboardingSlides
@@ -42,8 +46,9 @@ internal fun OnboardingCard(
     modifier: Modifier = Modifier,
 ) {
     val descriptionHtml = stringResource(id = slide.descriptionRes)
+    val accent = AccentBlue
     val description =
-        remember(descriptionHtml) { descriptionHtml.htmlToAnnotatedString(PrimaryBorder) }
+        remember(descriptionHtml, accent) { descriptionHtml.htmlToAnnotatedString(accent) }
     val actionText =
         if (isLastSlide) {
             stringResource(id = R.string.onboarding_action_get_started)
@@ -55,10 +60,11 @@ internal fun OnboardingCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp),
+                .padding(top = 10.dp)
+                .hardShadow(ToeicSpaceShapes.large),
         shape = ToeicSpaceShapes.large,
-        color = Color.White,
-        shadowElevation = 8.dp,
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Column(
             modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 24.dp),

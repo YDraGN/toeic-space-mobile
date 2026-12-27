@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.PrimaryBorder
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -42,7 +42,7 @@ internal fun OnboardingPagerIndicator(
                 label = "IndicatorWidth",
             )
             val color by animateColorAsState(
-                targetValue = if (isSelected) PrimaryBorder else SubtleBorder,
+                targetValue = if (isSelected) AccentBlue else SubtleBorder,
                 animationSpec = tween(durationMillis = 300),
                 label = "IndicatorColor",
             )

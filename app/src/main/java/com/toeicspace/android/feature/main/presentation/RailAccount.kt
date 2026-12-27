@@ -21,6 +21,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.UserAvatar
 import com.toeicspace.android.core.ui.components.selectedDroplet
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
@@ -44,8 +45,8 @@ internal fun RailAccount(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val nameColor = if (isSelected) colors.onPrimary else colors.onSurface
-    val detailColor = if (isSelected) colors.onPrimary else colors.onSurfaceVariant
+    val nameColor = if (isSelected) OnHero else colors.onSurface
+    val detailColor = if (isSelected) OnHero else colors.onSurfaceVariant
     Row(
         modifier =
             modifier

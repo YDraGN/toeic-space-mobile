@@ -26,22 +26,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.HeroGradientBrush
+import com.toeicspace.android.core.ui.theme.HeroBrushes
 import com.toeicspace.android.core.ui.theme.HeroWeekTint
+import com.toeicspace.android.core.ui.theme.MascotDisc
 import com.toeicspace.android.core.ui.theme.OnHero
-import com.toeicspace.android.core.ui.theme.Pearl
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SunlitOnHero
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-private val HeroShape = RoundedCornerShape(28.dp)
 private val WeekShape = RoundedCornerShape(18.dp)
 private val DaySlotSize = 32.dp
 private val TodayRingSize = 24.dp
@@ -50,7 +46,6 @@ private val StreakMascotSize = 104.dp
 
 private const val TITLE_ALPHA = 0.9f
 private const val LABEL_ALPHA = 0.85f
-private const val WEEK_BORDER_ALPHA = 0.25f
 private const val TODAY_FILL_ALPHA = 0.15f
 private const val UPCOMING_DOT_ALPHA = 0.45f
 
@@ -91,7 +86,7 @@ fun streakWeek(
 
 /**
  * Streak hero: the day count in sunlit gold beside Oysteic, then the week, where every studied day
- * shows the mascot. Dark at the top-left (see [HeroGradientBrush]) so the white text stays readable.
+ * shows the mascot. Dark at the top-left (see [HeroBrushes]) so the white text stays readable.
  */
 @Composable
 fun PearlStreakCard(
@@ -101,20 +96,7 @@ fun PearlStreakCard(
     modifier: Modifier = Modifier,
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .softShadow(HeroShape)
-                .clip(HeroShape)
-                .background(HeroGradientBrush)
-                .padding(
-                    horizontal = Spacing.md + Spacing.xs,
-                    vertical =
-                        Spacing.md + Spacing.space2,
-                ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.smd),
-    ) {
+    HeroCard(brush = HeroBrushes.Blue, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
                 modifier = Modifier.weight(1f),
@@ -171,7 +153,6 @@ private fun StreakWeek(
                 // Navy film, not white: the card turns light toward the bottom-right, and the day
                 // labels there still need contrast.
                 .background(HeroWeekTint)
-                .border(1.dp, OnHero.copy(alpha = WEEK_BORDER_ALPHA), WeekShape)
                 .padding(Spacing.smd)
                 // Seven marks mean nothing to a screen reader; one sentence does.
                 .clearAndSetSemantics { contentDescription = summary },
@@ -209,7 +190,7 @@ private fun DayMark(day: StreakDay) {
                     Modifier
                         .size(DaySlotSize)
                         .clip(CircleShape)
-                        .background(Pearl)
+                        .background(MascotDisc)
                         .border(1.5.dp, SunlitOnHero, CircleShape),
             )
         StreakDay.TODAY ->
@@ -230,10 +211,10 @@ private fun DayMark(day: StreakDay) {
     }
 }
 
-@Preview
+@ThemePreviews
 @Composable
 private fun PearlStreakCardPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         PearlStreakCard(
             days = SAMPLE_STREAK_DAYS,
             week = streakWeek(LocalDate.of(2026, 11, 4), SAMPLE_STREAK_DAYS),

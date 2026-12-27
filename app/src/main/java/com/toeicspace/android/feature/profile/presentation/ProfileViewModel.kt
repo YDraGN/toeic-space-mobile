@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.crash.CrashReporter
 import com.toeicspace.android.core.crash.NoOpCrashReporter
+import com.toeicspace.android.core.data.repository.ThemeRepository
+import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.notifications.NoOpPushTokenProvider
 import com.toeicspace.android.core.notifications.PushTokenProvider
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
@@ -24,6 +26,7 @@ class ProfileViewModel
     @Inject
     constructor(
         private val profileRepository: ProfileRepository,
+        private val themeRepository: ThemeRepository,
         private val crashReporter: CrashReporter = NoOpCrashReporter,
         private val pushTokens: PushTokenProvider = NoOpPushTokenProvider,
     ) : ViewModel() {
@@ -39,6 +42,13 @@ class ProfileViewModel
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = false,
+            )
+
+        val theme: StateFlow<ThemePreference> =
+            themeRepository.theme.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = ThemePreference.LIGHT,
             )
 
         private val _message = MutableStateFlow<ProfileMessage?>(null)
@@ -80,6 +90,11 @@ class ProfileViewModel
             crashReporter.setCollectionEnabled(true)
             crashReporter.log("Test crash from the debug tools")
             throw TestCrashException()
+        }
+
+        /** Debug tools until every screen has a dark version. */
+        fun onThemeChange(theme: ThemePreference) {
+            viewModelScope.launch { themeRepository.setTheme(theme) }
         }
 
         /** Debug tools: a non-fatal error, listed under "Non-fatals" in Crashlytics. */

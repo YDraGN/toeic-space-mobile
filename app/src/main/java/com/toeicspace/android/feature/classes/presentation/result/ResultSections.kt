@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.LilacTone
@@ -66,6 +67,7 @@ internal val ResultStatus.labelRes: Int
         }
 
 internal val ResultStatus.tone: TagTone
+    @Composable @ReadOnlyComposable
     get() =
         when (this) {
             ResultStatus.NOT_STARTED -> LilacTone
@@ -178,8 +180,8 @@ private fun ProgressLine(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        LinearProgressIndicator(
-            progress = { progress.coerceIn(0f, 1f) },
+        ToeicProgressBar(
+            progress = progress.coerceIn(0f, 1f),
             // The numbers above already say it.
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
         )

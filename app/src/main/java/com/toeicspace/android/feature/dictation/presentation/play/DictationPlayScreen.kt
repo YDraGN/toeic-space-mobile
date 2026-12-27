@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,26 +82,27 @@ import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.NotebookPage
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.CoralBadge
+import com.toeicspace.android.core.ui.theme.DeepSeaFill
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.JournalPaper
-import com.toeicspace.android.core.ui.theme.LevelDotOff
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.NightSea
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.OnHero
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.PlayfairDisplay
 import com.toeicspace.android.core.ui.theme.SeaDeep
 import com.toeicspace.android.core.ui.theme.SeaTurquoise
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.SunlitGold
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.dictation.domain.CheckedWord
@@ -216,7 +216,7 @@ internal fun DictationPlayScreen(
         )
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             topBar = {
                 VocabularyTopBar(
                     title =
@@ -339,8 +339,8 @@ private fun SentenceStrip(
                     when {
                         slot.done && slot.clean -> SunlitGold
                         slot.done -> SeaTurquoise
-                        slot.unlocked -> JournalPaper
-                        else -> LevelDotOff
+                        slot.unlocked -> CardSurface
+                        else -> SubtleBorder
                     }
                 val shape = PixelShape(step = 2.dp)
                 val description = stringResource(R.string.dictation_cd_sentence, slot.number)
@@ -351,7 +351,7 @@ private fun SentenceStrip(
                             .background(fill, shape)
                             .border(
                                 BorderStroke(
-                                    if (isCurrent) 3.dp else Dimens.borderHairline,
+                                    if (isCurrent) 3.dp else Dimens.strokeThin,
                                     if (isCurrent) NightSea else CardBorder,
                                 ),
                                 shape,
@@ -494,7 +494,7 @@ private fun ListenControls(
             modifier =
                 Modifier
                     .size(PlayButtonSize)
-                    .background(SeaDeep, PixelShape(step = 5.dp))
+                    .background(DeepSeaFill, PixelShape(step = 5.dp))
                     .border(BorderStroke(3.dp, NightSea), PixelShape(step = 5.dp))
                     .clickable(role = Role.Button, onClick = onPlay)
                     .semantics { contentDescription = if (isPlaying) listening else listen },
@@ -700,8 +700,8 @@ private fun AnswerField(
         keyboardActions = KeyboardActions(onDone = { actions.onCheck() }),
         colors =
             OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = JournalPaper,
-                unfocusedContainerColor = JournalPaper,
+                focusedContainerColor = CardSurface,
+                unfocusedContainerColor = CardSurface,
             ),
     )
 }
@@ -915,8 +915,8 @@ private fun PaperNote(content: @Composable () -> Unit) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(PearlPaper, MaterialTheme.shapes.small)
-                .border(BorderStroke(Dimens.borderHairline, CardBorder), MaterialTheme.shapes.small)
+                .background(CardSurface, MaterialTheme.shapes.small)
+                .border(BorderStroke(Dimens.strokeThin, CardBorder), MaterialTheme.shapes.small)
                 .padding(Spacing.smd),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) { content() }

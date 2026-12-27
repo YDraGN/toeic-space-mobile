@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,10 +46,10 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.CoralBadge
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
-import com.toeicspace.android.core.ui.theme.JournalPaper
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.OceanicInk
@@ -147,8 +148,8 @@ private fun PaperImage(url: String) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = ImageMaxHeight)
-                .background(Color.White, MaterialTheme.shapes.small)
-                .border(Dimens.borderHairline, CardBorder, MaterialTheme.shapes.small)
+                .background(CardSurface, MaterialTheme.shapes.small)
+                .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.small)
                 .padding(Spacing.xs),
     )
 }
@@ -299,7 +300,7 @@ private fun OptionRow(
     Surface(
         shape = MaterialTheme.shapes.extraSmall,
         color = container,
-        border = BorderStroke(Dimens.borderHairline, border),
+        border = BorderStroke(Dimens.strokeThin, border),
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -320,21 +321,15 @@ private fun OptionRow(
                     Modifier
                         .size(BubbleSize)
                         .background(
-                            if (state ==
-                                OptionState.IDLE
-                            ) {
-                                Color.White
-                            } else {
-                                content
-                            },
+                            if (state == OptionState.IDLE) CardSurface else content,
                             CircleShape,
-                        ).border(Dimens.borderHairline, border, CircleShape),
+                        ).border(Dimens.strokeThin, border, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = key.name,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (state == OptionState.IDLE) OceanicInk else Color.White,
+                    color = if (state == OptionState.IDLE) OceanicInk else CardSurface,
                 )
             }
             Text(
@@ -445,7 +440,7 @@ internal fun AudioBar(
         stringResource(if (audio.isPlaying) R.string.exam_cd_pause else R.string.exam_cd_play)
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = JournalPaper,
+        color = CardSurface,
         border = BorderStroke(Dimens.borderHairline, SkyTone.content.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -514,7 +509,7 @@ internal fun AudioBar(
                     Text(
                         text = "${speed}x",
                         style = AppTextStyles.Caption,
-                        color = if (selected) Color.White else SeaDeep,
+                        color = if (selected) CardSurface else SeaDeep,
                         modifier =
                             Modifier
                                 .background(if (selected) SeaDeep else QuietFill, PixelShape)
@@ -608,12 +603,14 @@ private fun NavigatorCell(
     }
 }
 
+@Composable
+@ReadOnlyComposable
 private fun markColors(mark: QuestionMark): Pair<Color, Color> =
     when (mark) {
-        QuestionMark.CURRENT -> Color.White to SeaDeep
+        QuestionMark.CURRENT -> CardSurface to SeaDeep
         QuestionMark.ANSWERED -> SkyTone.container to SeaDeep
         QuestionMark.FLAGGED -> PeachTone.container to PeachTone.content
-        QuestionMark.UNANSWERED -> Color.White to HintText
+        QuestionMark.UNANSWERED -> CardSurface to HintText
         QuestionMark.CORRECT -> MintTone.container to MintTone.content
         QuestionMark.WRONG -> BlushTone.container to BlushTone.content
         QuestionMark.SKIPPED -> QuietFill to HintText

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,10 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+
+private val FramedMascotSize = 200.dp
+private val MascotOverlap = 26.dp
 
 /**
  * Mascot, title, optional body and actions: the layout behind every shared state
@@ -29,7 +34,8 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
  *
  * [fullScreen] fills the available area, centres the message and scrolls on short screens or large
  * fonts. Inline (`fullScreen = false`) wraps its content with a smaller mascot, so it fits inside a
- * list section, a card or a `LazyColumn` item.
+ * list section, a card or a `LazyColumn` item. [framed] seats a bigger mascot on a card that holds
+ * the text and the actions: for messages that stop the learner until they act on them.
  */
 @Composable
 fun MascotMessage(
@@ -38,24 +44,36 @@ fun MascotMessage(
     body: String?,
     modifier: Modifier = Modifier,
     fullScreen: Boolean = true,
+    framed: Boolean = false,
     actions: @Composable ColumnScope.() -> Unit = {},
 ) {
     if (fullScreen) {
         // Centred when it fits, scrollable when the screen is short or the font is large.
         BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-            MessageColumn(
-                mascotResId = mascotResId,
-                title = title,
-                body = body,
-                fullScreen = true,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .heightIn(min = maxHeight)
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
-                actions = actions,
-            )
+            val pageModifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.xl)
+            if (framed) {
+                FramedMessage(
+                    mascotResId = mascotResId,
+                    title = title,
+                    body = body,
+                    modifier = pageModifier,
+                    actions = actions,
+                )
+            } else {
+                MessageColumn(
+                    mascotResId = mascotResId,
+                    title = title,
+                    body = body,
+                    fullScreen = true,
+                    modifier = pageModifier,
+                    actions = actions,
+                )
+            }
         }
     } else {
         MessageColumn(
@@ -70,6 +88,57 @@ fun MascotMessage(
                     .padding(vertical = Spacing.md),
             actions = actions,
         )
+    }
+}
+
+@Composable
+private fun FramedMessage(
+    @DrawableRes mascotResId: Int,
+    title: String,
+    body: String?,
+    modifier: Modifier,
+    actions: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(-MascotOverlap, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MascotView(
+            mascotResId = mascotResId,
+            size = FramedMascotSize,
+            isFloating = false,
+            // The shell rests on the edge of the card, in front of it.
+            modifier = Modifier.zIndex(1f),
+        )
+        ToeicCard(
+            modifier = Modifier.widthIn(max = Dimens.messageMaxWidth).fillMaxWidth(),
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.md,
+                    top = Spacing.xl,
+                    end = Spacing.md,
+                    bottom = Spacing.md,
+                ),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (body != null) {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            actions()
+        }
     }
 }
 
@@ -135,10 +204,10 @@ private fun MessageColumn(
     }
 }
 
-@StatePreviews
+@ScreenPreviews
 @Composable
 private fun MascotMessagePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         MascotMessage(
             mascotResId = R.drawable.oy2_base,
             title = "Oysteic chào bạn",

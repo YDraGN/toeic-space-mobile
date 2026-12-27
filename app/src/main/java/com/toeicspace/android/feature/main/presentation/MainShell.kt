@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,10 +43,11 @@ import com.toeicspace.android.core.ui.components.BottomNavBar
 import com.toeicspace.android.core.ui.components.BottomNavTab
 import com.toeicspace.android.core.ui.components.NavigationMenuButton
 import com.toeicspace.android.core.ui.components.ToeicNavigationRail
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.rememberComingSoonAction
 import com.toeicspace.android.core.ui.currentWindowWidth
-import com.toeicspace.android.core.ui.theme.BarSurface
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.exam.navigation.ExamEntry
 import com.toeicspace.android.feature.explore.presentation.ExploreTab
@@ -144,7 +144,7 @@ internal fun MainRoute(
                 unreadCount = unreadCount,
             )
         // The session is read from local storage, so this lasts a frame or two.
-        else -> Box(modifier = modifier.fillMaxSize().oceanBackground())
+        else -> Box(modifier = modifier.fillMaxSize().pageBackground())
     }
 }
 
@@ -219,7 +219,7 @@ internal fun MainShell(
             },
             expanded = expanded,
             // Same tone as the top bar above it, so header and open panel read as one surface.
-            containerColor = if (floating) MaterialTheme.colorScheme.background else BarSurface,
+            containerColor = if (floating) MaterialTheme.colorScheme.background else CardSurface,
             account = { isExpanded ->
                 RailAccount(
                     viewer = viewer,
@@ -235,7 +235,7 @@ internal fun MainShell(
     }
 
     Scaffold(
-        modifier = modifier.oceanBackground(),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             MainTopBar(
@@ -268,7 +268,7 @@ internal fun MainShell(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
         // Only the top bar pushes everything down. The rail runs on to the bottom edge, behind the

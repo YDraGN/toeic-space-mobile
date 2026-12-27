@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,16 +59,19 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
+import com.toeicspace.android.core.ui.components.pageBackground
+import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SoftPageGradientBrush
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.core.ui.theme.VideoBackdrop
-import com.toeicspace.android.core.ui.theme.softShadow
 import com.toeicspace.android.feature.enrollment.presentation.LearningLoading
 import com.toeicspace.android.feature.enrollment.presentation.LearningRetry
 import com.toeicspace.android.feature.enrollment.presentation.LearningTopBar
@@ -121,7 +123,9 @@ internal fun LessonRoute(
     val noBrowserText = stringResource(R.string.lesson_msg_no_browser)
     LaunchedEffect(event) {
         if (event is LessonEvent.OpenUrl) {
-            if (!context.openInCustomTab(event.url)) snackbarHostState.showSnackbar(noBrowserText)
+            if (!context.openInCustomTab(event.url)) {
+                snackbarHostState.showSnackbar(noBrowserText, ToeicSnackbarTone.ERROR)
+            }
             viewModel.onEventHandled()
         }
     }
@@ -204,7 +208,7 @@ internal fun LessonScreen(
 
     val twoPane = currentWindowWidth() == WindowWidth.EXPANDED
     Scaffold(
-        modifier = modifier.background(SoftPageGradientBrush),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             LearningTopBar(
@@ -219,7 +223,7 @@ internal fun LessonScreen(
                 LessonNavBar(state = state, onLessonSelect = actions.onLessonSelect)
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { ToeicSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         Box(
             modifier =
@@ -419,10 +423,10 @@ private fun LessonNavBar(
     onLessonSelect: (String) -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().softShadow(NavBarShape),
+        modifier = Modifier.fillMaxWidth(),
         shape = NavBarShape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         LessonNavButtons(
             state = state,

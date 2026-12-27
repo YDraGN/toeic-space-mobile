@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PillShape
-import com.toeicspace.android.core.ui.theme.SecondaryButtonBackground
+import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -35,7 +35,7 @@ internal fun OnboardingTagChip(
         modifier =
             modifier
                 .clip(PillShape)
-                .background(SecondaryButtonBackground)
+                .background(QuietFill)
                 .border(1.dp, SubtleBorder, PillShape)
                 .padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterHorizontally),

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.video.domain.WatchProgress
@@ -85,8 +85,8 @@ private fun WatchProgressLine(progress: WatchProgress) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        LinearProgressIndicator(
-            progress = { (progress.percent / PERCENT).coerceIn(0f, 1f) },
+        ToeicProgressBar(
+            progress = (progress.percent / PERCENT).coerceIn(0f, 1f),
             // The line above already says it.
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
         )

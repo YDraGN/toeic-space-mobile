@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 
 /**
  * Nothing to show yet. Pass [actionText] and [onAction] for a way out (clear filters, explore
@@ -42,16 +41,16 @@ fun EmptyState(
     }
 }
 
-@StatePreviews
+@ScreenPreviews
 @Composable
 private fun EmptyStatePreview() {
-    ToeicSpaceTheme { EmptyState() }
+    PreviewTheme { EmptyState() }
 }
 
-@InlineStatePreviews
+@ThemePreviews
 @Composable
 private fun EmptyStateInlineWithActionPreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         EmptyState(
             title = "Không có khoá học phù hợp",
             body = "Bạn thử bỏ bớt bộ lọc để xem thêm khoá học nhé.",

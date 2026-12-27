@@ -2,68 +2,60 @@ package com.toeicspace.android.core.ui.theme
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
-/**
- * Background of the main shell: sky at the top settling into deep sea at the bottom. Lighter than the
- * full-screen splash/auth gradient so ink text stays readable over most of the height.
+/*
+ * All gradients stay the same in both themes: they always carry white text.
  */
-val ShellGradientBrush =
-    Brush.verticalGradient(
-        0f to BrandBackground,
-        0.28f to Color(0xFFC4EEFF),
-        0.6f to SkySoft,
-        0.86f to SeaTurquoise,
-        1f to SeaDeep,
+
+/** Primary buttons, selected chips and progress: mostly blue, so the label keeps its contrast. */
+val BrandGradientBrush =
+    Brush.horizontalGradient(
+        0f to BrandBlue,
+        0.52f to BrandBlue,
+        0.88f to BrandViolet,
+        1f to lerp(BrandViolet, BrandPink, 0.43f),
     )
 
-/**
- * Hero cards: dark at the top-left, where the white text starts, fading to sky at the bottom-right,
- * where the mascot sits.
- */
-val HeroGradientBrush =
+/** The same colors across a round shape, such as the raised middle tab. */
+val BrandDiagonalBrush =
     Brush.linearGradient(
-        0f to NightSea,
-        0.45f to SeaDeep,
-        0.8f to SeaTurquoise,
-        1f to SkySoft,
+        0.2f to BrandBlue,
+        0.78f to BrandViolet,
+        1f to lerp(BrandViolet, BrandPink, 0.69f),
     )
+
+/** One color per subject, for hero cards: dark where the white text starts. */
+object HeroBrushes {
+    val Blue = hero(Color(0xFF14357F), Color(0xFF1467C2), 0.78f, Color(0xFF1D80CA))
+    val Green = hero(Color(0xFF0C4A3A), Color(0xFF1B7A5A), 0.8f, Color(0xFF2C8E6A))
+    val Purple = hero(Color(0xFF5B3FC4), Color(0xFF8450C4), 0.7f, Color(0xFFB266B7))
+    val Coral = hero(Color(0xFF8E2B3C), Color(0xFFC0486A), 0.75f, Color(0xFFD26381))
+    val Teal = hero(Color(0xFF0B3F5C), Color(0xFF0C6F80), 0.75f, Color(0xFF208F92))
+    val Orange = hero(Color(0xFF7A3410), Color(0xFFB4531A), 0.78f, Color(0xFFC96C34))
+
+    private fun hero(
+        start: Color,
+        middle: Color,
+        middleStop: Float,
+        end: Color,
+    ): Brush = Brush.linearGradient(0f to start, middleStop to middle, 1f to end)
+}
+
+/** The default hero card. */
+val HeroGradientBrush = HeroBrushes.Blue
 
 /**
  * Covers for courses without a thumbnail. Each course keeps one of these for good (picked from its
  * id), so a long catalog alternates colors instead of repeating one blue tile.
  */
 val CourseCoverBrushes: List<Brush> =
-    listOf(
-        HeroGradientBrush,
-        Brush.linearGradient(listOf(CoverCoralStart, CoverCoralEnd)),
-        Brush.linearGradient(listOf(CoverLagoonStart, CoverLagoonEnd)),
-        Brush.linearGradient(listOf(CoverDuskStart, CoverDuskEnd)),
-        Brush.linearGradient(listOf(CoverPeachStart, CoverPeachEnd)),
-        Brush.linearGradient(listOf(CoverIndigoStart, CoverIndigoEnd)),
-    )
+    with(HeroBrushes) { listOf(Blue, Coral, Teal, Purple, Orange, Green) }
 
-/**
- * Background of reading-heavy pages such as course detail: lighter than the shell's sky-to-sea, a
- * diagonal wash from sky to lilac to blush.
- */
-val SoftPageGradientBrush =
+/** Empty avatars: the mascot sits on this pearly wash. */
+val AvatarBrush =
     Brush.linearGradient(
-        0f to SoftPageSky,
-        0.55f to SoftPageLilac,
-        1f to SoftPageBlush,
-    )
-
-val BrandGradientBrush =
-    Brush.horizontalGradient(
-        colors = listOf(PrimaryGradientStart, PrimaryGradientCenter, PrimaryGradientEnd),
-    )
-
-val DisabledBrandGradientBrush =
-    Brush.horizontalGradient(
-        colors =
-            listOf(
-                PrimaryGradientStart.copy(alpha = 0.5f),
-                PrimaryGradientCenter.copy(alpha = 0.5f),
-                PrimaryGradientEnd.copy(alpha = 0.5f),
-            ),
+        0.2f to Color(0xFFD6F0FF),
+        0.65f to Color(0xFFE4DEFF),
+        1f to Color(0xFFFFDCE6),
     )

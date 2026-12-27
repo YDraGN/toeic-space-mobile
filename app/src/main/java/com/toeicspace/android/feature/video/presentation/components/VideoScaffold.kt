@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +22,8 @@ import androidx.compose.ui.res.stringResource
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.AppTopBar
 import com.toeicspace.android.core.ui.components.ToeicIconButton
-import com.toeicspace.android.core.ui.components.oceanBackground
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.Spacing
 
 /** Back button and title over the ocean; [content] scrolls itself. */
@@ -36,7 +36,7 @@ internal fun VideoScaffold(
     content: @Composable () -> Unit,
 ) {
     Scaffold(
-        modifier = modifier.oceanBackground(),
+        modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
@@ -59,7 +59,7 @@ internal fun VideoScaffold(
                 },
             )
         },
-        snackbarHost = { snackbarHostState?.let { SnackbarHost(hostState = it) } },
+        snackbarHost = { snackbarHostState?.let { ToeicSnackbarHost(hostState = it) } },
     ) { innerPadding ->
         Box(
             modifier =

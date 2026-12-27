@@ -27,9 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.LevelDotOff
 import com.toeicspace.android.core.ui.theme.SeaTurquoise
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.SubtleBorder
 import com.toeicspace.android.core.ui.theme.SunlitGold
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import kotlin.math.roundToInt
@@ -104,7 +104,7 @@ fun PixelStar(
     modifier: Modifier = Modifier,
     size: Dp = 16.dp,
     color: Color = SunlitGold,
-    emptyColor: Color = LevelDotOff,
+    emptyColor: Color = SubtleBorder,
 ) {
     Canvas(modifier = modifier.size(size)) {
         val cell = this.size.width / StarCells.size
@@ -152,7 +152,7 @@ fun PixelProgressBar(
     maxSegments: Int = 20,
     height: Dp = 10.dp,
     filledColor: Color = SeaTurquoise,
-    emptyColor: Color = LevelDotOff,
+    emptyColor: Color = SubtleBorder,
 ) {
     val segments = total.coerceIn(1, maxSegments)
     val filled =

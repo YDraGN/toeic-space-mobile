@@ -13,17 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.core.ui.theme.CardBorder
+import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.CoralBadge
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.InkSoft
-import com.toeicspace.android.core.ui.theme.PearlPaper
 import com.toeicspace.android.core.ui.theme.Spacing
-import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.core.ui.theme.softShadow
+import com.toeicspace.android.core.ui.theme.hardShadow
 
 // The notebook page: faint ink rules and a coral margin, like the journal cards on Home.
 private val RuleSpacing = 32.dp
@@ -38,7 +36,7 @@ private const val MARGIN_ALPHA = 0.55f
 val NotebookMarginInset: Dp = 40.dp
 
 /**
- * A cream notebook page: faint rules, a coral margin line and a soft shadow. Used by the
+ * A notebook page: faint rules, a coral margin line and a hard shadow. Used by the
  * vocabulary flashcards and the grammar roadmap's lesson pages. [ruleTop] leaves the heading area
  * free of rules.
  */
@@ -52,10 +50,10 @@ fun NotebookPage(
     val ruleColor = InkSoft.copy(alpha = RULE_ALPHA)
     val marginColor = CoralBadge.copy(alpha = MARGIN_ALPHA)
     Surface(
-        modifier = modifier.softShadow(shape),
+        modifier = modifier.hardShadow(shape),
         shape = shape,
-        color = PearlPaper,
-        border = BorderStroke(Dimens.borderHairline, CardBorder),
+        color = CardSurface,
+        border = BorderStroke(Dimens.strokeThin, CardBorder),
     ) {
         Box(
             modifier =
@@ -86,10 +84,10 @@ fun NotebookPage(
     }
 }
 
-@Preview(widthDp = 360)
+@ThemePreviews
 @Composable
 private fun NotebookPagePreview() {
-    ToeicSpaceTheme {
+    PreviewTheme {
         NotebookPage(
             modifier = Modifier.padding(Spacing.md).size(width = 320.dp, height = 220.dp),
         ) {
