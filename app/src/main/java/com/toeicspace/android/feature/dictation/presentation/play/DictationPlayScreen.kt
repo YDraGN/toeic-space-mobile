@@ -92,6 +92,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
@@ -205,6 +206,11 @@ internal fun DictationPlayRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val audioFailed = stringResource(R.string.dictation_msg_audio_failed)
     val actionFailed = stringResource(R.string.dictation_msg_action_failed)
+    // Leaving the screen or the app silences the sentence.
+    LifecycleStartEffect(viewModel) {
+        viewModel.onScreenStarted()
+        onStopOrDispose { viewModel.onScreenStopped() }
+    }
     val event = events.firstOrNull()
     LaunchedEffect(event) {
         if (event == null) return@LaunchedEffect

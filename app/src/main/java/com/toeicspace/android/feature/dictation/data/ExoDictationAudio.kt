@@ -1,13 +1,13 @@
 package com.toeicspace.android.feature.dictation.data
 
 import android.content.Context
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.toeicspace.android.core.media.foregroundPlayer
 import com.toeicspace.android.feature.dictation.domain.DictationAudio
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +42,14 @@ internal class ExoDictationAudio
                     }
                 }
 
+                // Headphones unplugged or another app took the audio: the clip stopped by itself.
+                override fun onPlayWhenReadyChanged(
+                    playWhenReady: Boolean,
+                    reason: Int,
+                ) {
+                    if (!playWhenReady) _isPlaying.value = false
+                }
+
                 override fun onPlayerError(error: PlaybackException) {
                     _isPlaying.value = false
                     currentUrl = null
@@ -50,20 +58,10 @@ internal class ExoDictationAudio
             }
 
         private fun player(): ExoPlayer =
-            player ?: ExoPlayer
-                .Builder(context)
-                .setAudioAttributes(
-                    AudioAttributes
-                        .Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
-                        .build(),
-                    true,
-                ).build()
-                .also {
-                    it.addListener(listener)
-                    player = it
-                }
+            player ?: foregroundPlayer(context, C.AUDIO_CONTENT_TYPE_SPEECH).also {
+                it.addListener(listener)
+                player = it
+            }
 
         override fun play(
             url: String,
@@ -81,7 +79,8 @@ internal class ExoDictationAudio
             exo.playbackParameters = PlaybackParameters(speed)
             exo.seekTo(0)
             exo.playWhenReady = true
-            _isPlaying.value = true
+            // Stays false when audio focus is refused (during a call).
+            _isPlaying.value = exo.playWhenReady
         }
 
         override fun stop() {
