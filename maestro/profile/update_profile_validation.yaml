@@ -22,8 +22,8 @@ tags:
 # No hideKeyboard: on Android it presses Back, which cancels the edit form once the
 # keyboard is already gone. scrollUntilVisible works with the keyboard open.
 - scrollUntilVisible:
-    element: "LƯU THAY ĐỔI"
-- tapOn: "LƯU THAY ĐỔI"
+    element: "Lưu thay đổi"
+- tapOn: "Lưu thay đổi"
 
 - scrollUntilVisible:
     element: "Vui lòng nhập thông tin này"

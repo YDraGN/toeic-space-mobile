@@ -47,7 +47,7 @@ object AppNotifications {
         return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    /** Shows [title]/[body]; tapping it opens the app. Does nothing without permission. */
+    /** Shows [title]/[body] with a way to be reminded again; tapping it opens the app. */
     fun show(
         context: Context,
         id: Int,
@@ -73,7 +73,11 @@ object AppNotifications {
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
                 .setContentIntent(openApp)
-                .build()
+                .addAction(
+                    R.drawable.ic_clock,
+                    context.getString(R.string.notification_action_snooze),
+                    SnoozeReceiver.snoozeIntent(context, id, title, body),
+                ).build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (_: SecurityException) {

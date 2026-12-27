@@ -58,6 +58,9 @@
         </provider>
 
         <!-- Firebase (PBL-110) -->
+        <receiver
+            android:name=".core.notifications.SnoozeReceiver"
+            android:exported="false" />
         <service
             android:name=".core.notifications.ToeicMessagingService"
             android:exported="false">

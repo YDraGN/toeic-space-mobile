@@ -55,6 +55,7 @@ import com.toeicspace.android.feature.main.presentation.MainTabPage
 import com.toeicspace.android.feature.main.presentation.PreviewMember
 import com.toeicspace.android.feature.main.presentation.Viewer
 import com.toeicspace.android.feature.main.presentation.noteRes
+import com.toeicspace.android.feature.notification.presentation.NotificationAsk
 import com.toeicspace.android.feature.practice.presentation.GameActions
 import com.toeicspace.android.feature.practice.presentation.gameTiles
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSummary
@@ -85,6 +86,7 @@ internal fun HomeTab(
             val viewModel: HomeViewModel = hiltViewModel()
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onRefresh() }
+            NotificationAsk()
             MemberHome(
                 chrome = chrome,
                 state = state,

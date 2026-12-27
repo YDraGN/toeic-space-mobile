@@ -1,4 +1,4 @@
-package com.toeicspace.android.feature.profile.presentation
+package com.toeicspace.android.feature.notification.presentation
 
 import android.Manifest
 import android.app.Activity

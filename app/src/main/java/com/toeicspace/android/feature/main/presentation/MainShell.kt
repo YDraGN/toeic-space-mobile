@@ -434,7 +434,13 @@ private fun MainTabsNavHost(
             MainTabPage(
                 chrome = chrome,
                 scene = ToeicScene.IGLOO,
-                title = stringResource(R.string.common_label_tab_profile),
+                title = stringResource(R.string.profile_title_tab),
+                note =
+                    if (chrome.viewer is Viewer.Guest) {
+                        stringResource(R.string.profile_note_guest)
+                    } else {
+                        null
+                    },
             ) {
                 ProfileTab(
                     viewer = chrome.viewer,

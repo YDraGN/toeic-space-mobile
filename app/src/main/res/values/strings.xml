@@ -57,7 +57,7 @@
 
     <!-- Profile tab -->
     <string name="profile_title_guest">Tạo tài khoản để lưu tiến trình</string>
-    <string name="profile_body_guest">Bạn đang dùng thử với tư cách khách. Đăng ký để giữ lại kết quả học trên mọi thiết bị.</string>
+    <string name="profile_body_guest">Giữ kết quả học trên mọi thiết bị.</string>
     <string name="profile_action_change_password">Đổi mật khẩu</string>
     <string name="profile_action_sign_out">Đăng xuất</string>
     <string name="profile_action_account_info">Thông tin tài khoản</string>
@@ -72,7 +72,7 @@
     <string name="profile_action_delete_account">Xoá tài khoản</string>
     <string name="account_info_hint_avatar">Chạm vào máy ảnh để chọn ảnh mới</string>
     <string name="account_info_hint_email">Email dùng để đăng nhập nên không đổi được.</string>
-    <string name="account_info_action_save">LƯU THAY ĐỔI</string>
+    <string name="account_info_action_save">Lưu thay đổi</string>
     <string name="account_info_action_saving">Đang lưu...</string>
     <string name="account_info_message_saved">Đã lưu thông tin tài khoản.</string>
     <string name="account_info_message_avatar_saved">Đã cập nhật ảnh đại diện.</string>
@@ -101,11 +101,11 @@
     <!-- Teacher application -->
     <string name="teacher_application_title">Đăng ký làm giáo viên</string>
     <string name="teacher_application_body_entry">Gửi đơn và theo dõi kết quả xét duyệt</string>
-    <string name="teacher_application_title_instructions">Hướng dẫn</string>
+    <string name="teacher_application_title_instructions">Trước khi gửi</string>
     <string name="teacher_application_label_statement">Kinh nghiệm và nguyện vọng giảng dạy</string>
     <string name="teacher_application_hint_statement">%1$s/1.500 ký tự</string>
-    <string name="teacher_application_body_role">Khi được duyệt, tài khoản sẽ chuyển từ Học viên sang Giáo viên.</string>
-    <string name="teacher_application_action_submit">GỬI ĐƠN ĐĂNG KÝ</string>
+    <string name="teacher_application_body_role">Khi được duyệt, tài khoản chuyển sang Giáo viên</string>
+    <string name="teacher_application_action_submit">Gửi đơn đăng ký</string>
     <string name="teacher_application_action_submitting">Đang gửi…</string>
     <string name="teacher_application_title_pending">Đơn đang chờ xét duyệt</string>
     <string name="teacher_application_body_pending">Quản trị viên đang xem đơn của bạn. Bạn quay lại đây để biết kết quả nhé.</string>
@@ -645,7 +645,6 @@
     <string name="dev_body_test_non_fatal">Ghi một lỗi không làm tắt app vào mục Non-fatals.</string>
     <string name="dev_action_copy_push_token">Sao chép FCM token</string>
     <string name="dev_body_copy_push_token">Dán vào Firebase để gửi thông báo thử tới máy này.</string>
-    <string name="dev_label_theme">Giao diện (đang thử)</string>
     <string name="theme_label_light">Sáng</string>
     <string name="theme_label_dark">Tối</string>
     <string name="theme_label_system">Theo máy</string>
@@ -1843,4 +1842,27 @@
     <string name="auth_rule_special">Ký tự đặc biệt</string>
     <string name="auth_cd_rule_met">Đã đạt</string>
     <string name="auth_cd_rule_not_met">Chưa đạt</string>
+    <string name="profile_action_create_account">Tạo tài khoản miễn phí</string>
+    <string name="profile_section_theme">Giao diện</string>
+    <string name="profile_label_goal">Mục tiêu %1$d+</string>
+    <string name="profile_action_edit">Sửa hồ sơ</string>
+    <string name="profile_label_streak">ngày chuỗi ôn từ</string>
+    <string name="profile_label_stages">màn đã qua</string>
+    <string name="profile_label_words">từ đã thuộc</string>
+    <string name="profile_title_tab">Hồ sơ của bạn</string>
+    <string name="profile_note_guest">Đang dùng thử</string>
+    <string name="teacher_application_body_email">Email của bạn đã được xác minh</string>
+    <string name="teacher_application_action_refreshing">Đang cập nhật…</string>
+    <string name="notification_section_today">Hôm nay</string>
+    <string name="notification_section_earlier">Trước đó</string>
+    <string name="notification_title_ask">Để Oysteic nhắc bạn nhé?</string>
+    <string name="notification_body_ask">Mình chỉ nhắc ba việc sau, bạn tắt được trong tab Cá nhân.</string>
+    <string name="notification_item_session">Buổi học sắp bắt đầu</string>
+    <string name="notification_item_assignment">Bài tập mới và hạn nộp</string>
+    <string name="notification_item_review">Từ đến hạn ôn trong ngày</string>
+    <string name="notification_action_allow">Bật thông báo</string>
+    <string name="notification_action_later">Để sau</string>
+    <string name="notification_action_view">Xem thông báo</string>
+    <string name="notification_action_snooze">Nhắc lại sau 10 phút</string>
+    <string name="notification_label_just_now">ToeicSpace · Bây giờ</string>
 </resources>
