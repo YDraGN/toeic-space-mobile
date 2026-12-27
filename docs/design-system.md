@@ -68,6 +68,8 @@ Cảnh tự thu gọn khi bàn phím mở hoặc cửa sổ chia đôi quá th�
 |---|---|
 | `PrimaryButton`, `SecondaryButton`, `TextLink`, `PillButton` | `compact = true` cho nút gọn trong thẻ |
 | `BottomActionBar` | Nút chính ghim ở đáy trang |
+| `AskSheet` | Hỏi lại trước việc khó hoàn tác (xóa, hủy, nộp, thoát), thay cho hộp thoại giữa màn |
+| `ToeicSheet` | Khung của mọi tờ trượt từ đáy: viền, tay kéo hoặc Oysteic ngồi trên mép |
 | `ToeicCard`, `DashedCard`, `HeroCard` | Thẻ thường, chỗ trống, thẻ nổi bật |
 | `ToeicSectionHeader`, `TaskRow`, `StatTile`, `IconTile` | Tiêu đề mục, việc cần làm, ô số liệu |
 | `SegmentedTabs`, `ToeicFilterChip`, `ToneLabel` | Chọn tab, lọc, nhãn |
