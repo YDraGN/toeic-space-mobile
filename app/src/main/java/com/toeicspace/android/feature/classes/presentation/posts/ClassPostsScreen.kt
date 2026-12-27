@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,13 +38,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
@@ -50,6 +59,7 @@ import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.PillButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.markdown.markdownExcerpt
@@ -68,6 +78,7 @@ import com.toeicspace.android.feature.classes.presentation.components.ClassesPag
 import com.toeicspace.android.feature.classes.presentation.components.ClassesTopBar
 import com.toeicspace.android.feature.classes.presentation.components.classMessageRes
 import com.toeicspace.android.feature.classes.presentation.components.staleBannerError
+import kotlinx.coroutines.launch
 
 private const val EXCERPT_LINES = 6
 private val WriteAvatarSize = 40.dp
@@ -82,6 +93,7 @@ data class ClassPostsActions(
     val onAssignmentClick: (assignmentId: String) -> Unit = {},
     val onMaterialsClick: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
+    val onShowNewPosts: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
 )
 
@@ -95,6 +107,10 @@ internal fun ClassPostsRoute(
     viewModel: ClassPostsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.followUpdates() }
+    }
     ClassPostsScreen(
         state = state,
         actions =
@@ -108,6 +124,7 @@ internal fun ClassPostsRoute(
                 onAssignmentClick = onAssignmentClick,
                 onMaterialsClick = onMaterialsClick,
                 onLoadMore = viewModel::onLoadMore,
+                onShowNewPosts = viewModel::onShowNewPosts,
                 onMessageShown = viewModel::onMessageShown,
             ),
     )
@@ -169,12 +186,15 @@ private fun ClassPostsBody(
     state: ClassPostsUiState,
     actions: ClassPostsActions,
 ) {
-    val posts = state.posts
+    val posts = state.visiblePosts
     val error = state.error
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     when {
         posts != null ->
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.widthIn(max = AssignmentMaxWidth).fillMaxSize(),
                     contentPadding =
                         PaddingValues(
@@ -186,6 +206,16 @@ private fun ClassPostsBody(
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     postItems(posts = posts, state = state, actions = actions)
+                }
+                if (state.newPostCount > 0) {
+                    NewPostsButton(
+                        count = state.newPostCount,
+                        onClick = {
+                            actions.onShowNewPosts()
+                            scope.launch { listState.scrollToItem(0) }
+                        },
+                        modifier = Modifier.padding(top = Spacing.sm),
+                    )
                 }
             }
         error != null && error.isFeedClosed && !state.isLoading ->
@@ -243,6 +273,24 @@ private fun LazyListScope.postItems(
             LoadingState(fullScreen = false, skeletonRows = 0)
         }
     }
+}
+
+/** Lies over the feed, so what is being read stays where it is. */
+@Composable
+private fun NewPostsButton(
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PillButton(
+        text = pluralStringResource(R.plurals.post_action_show_new, count, count),
+        onClick = onClick,
+        modifier =
+            modifier
+                .testTag(TestTags.POST_SHOW_NEW)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        isPrimary = true,
+    )
 }
 
 @Composable
@@ -343,7 +391,9 @@ private fun ClassPostsScreenPreview() {
                             previewPost("p1", PostType.ANNOUNCEMENT, title = "Nghỉ thứ Sáu"),
                             previewPost("p2"),
                             previewPost("p3", PostType.ASSIGNMENT, title = "Part 5 tuần 3"),
+                            previewPost("p4"),
                         ),
+                    unseenIds = setOf("p4"),
                 ),
             actions = ClassPostsActions(),
         )

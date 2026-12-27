@@ -12,6 +12,7 @@ import com.toeicspace.android.feature.classes.data.repository.ClassPostRepositor
 import com.toeicspace.android.feature.classes.data.repository.ClassSessionRepositoryImpl
 import com.toeicspace.android.feature.classes.data.repository.StudentClassRepositoryImpl
 import com.toeicspace.android.feature.classes.domain.ClassAssignmentRepository
+import com.toeicspace.android.feature.classes.domain.ClassFeedUpdates
 import com.toeicspace.android.feature.classes.domain.ClassMaterialRepository
 import com.toeicspace.android.feature.classes.domain.ClassPostRepository
 import com.toeicspace.android.feature.classes.domain.ClassResultsRepository
@@ -52,6 +53,9 @@ internal abstract class ClassesDataModule {
     @Binds
     @Singleton
     abstract fun bindClassPostRepository(impl: ClassPostRepositoryImpl): ClassPostRepository
+
+    @Binds
+    abstract fun bindClassFeedUpdates(impl: HubClassFeedUpdates): ClassFeedUpdates
 
     @Binds
     abstract fun bindClassMaterialRepository(

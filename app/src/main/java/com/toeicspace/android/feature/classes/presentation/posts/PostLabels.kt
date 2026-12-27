@@ -15,6 +15,7 @@ import com.toeicspace.android.feature.classes.domain.FileProblem
 import com.toeicspace.android.feature.classes.domain.PostType
 import com.toeicspace.android.feature.classes.presentation.components.classMessageRes
 
+private const val HTTP_FORBIDDEN = 403
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_TOO_LARGE = 413
 
@@ -95,6 +96,10 @@ internal val AppError.isFeedClosed: Boolean
 
 internal val AppError.isPostGone: Boolean
     get() = this is AppError.Server && status == HTTP_NOT_FOUND
+
+/** The class or the post was closed to this user, so a quiet reread must not hide it. */
+internal val AppError.isAccessLost: Boolean
+    get() = this is AppError.Server && (status == HTTP_NOT_FOUND || status == HTTP_FORBIDDEN)
 
 @StringRes
 internal fun PostMessage.textRes(): Int =
