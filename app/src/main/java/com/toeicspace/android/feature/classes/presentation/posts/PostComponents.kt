@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -284,31 +283,6 @@ private fun CountRow(
             modifier = Modifier.clearAndSetSemantics { },
         )
     }
-}
-
-@Composable
-internal fun ConfirmDialog(
-    title: String,
-    body: String,
-    confirmText: String,
-    dismissText: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    enabled: Boolean = true,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text = body, style = AppTextStyles.ReadingBody) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = enabled) {
-                Text(text = confirmText, color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = enabled) { Text(dismissText) }
-        },
-    )
 }
 
 internal fun previewPost(

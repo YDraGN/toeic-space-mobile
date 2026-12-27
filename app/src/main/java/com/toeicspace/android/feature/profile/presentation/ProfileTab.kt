@@ -17,6 +17,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -32,6 +35,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicListDivider
 import com.toeicspace.android.core.ui.components.ToeicListRow
@@ -167,6 +171,22 @@ internal fun ProfileContent(
     onThemeChange: (ThemePreference) -> Unit = {},
     devTools: DevTools? = null,
 ) {
+    var asksSignOut by rememberSaveable { mutableStateOf(false) }
+    if (asksSignOut) {
+        AskSheet(
+            title = stringResource(R.string.profile_dialog_sign_out_title),
+            body = stringResource(R.string.profile_dialog_sign_out_body),
+            confirmText = stringResource(R.string.profile_action_sign_out),
+            dismissText = stringResource(R.string.profile_action_stay),
+            mascotResId = R.drawable.oy2_waiting,
+            isDestructive = true,
+            onConfirm = {
+                asksSignOut = false
+                onSignOutClick()
+            },
+            onDismiss = { asksSignOut = false },
+        )
+    }
     Column(
         modifier =
             modifier
@@ -275,7 +295,7 @@ internal fun ProfileContent(
         if (viewer is Viewer.Member) {
             SecondaryButton(
                 text = stringResource(id = R.string.profile_action_sign_out),
-                onClick = onSignOutClick,
+                onClick = { asksSignOut = true },
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = {
                     Icon(

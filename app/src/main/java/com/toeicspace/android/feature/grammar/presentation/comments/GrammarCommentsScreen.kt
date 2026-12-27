@@ -51,6 +51,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -66,7 +67,6 @@ import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.presentation.components.RowSpinner
 import com.toeicspace.android.feature.classes.presentation.components.staleBannerError
-import com.toeicspace.android.feature.classes.presentation.posts.ConfirmDialog
 import com.toeicspace.android.feature.classes.presentation.posts.HeartButton
 import com.toeicspace.android.feature.grammar.domain.GrammarComment
 import com.toeicspace.android.feature.grammar.domain.GrammarCommentRules
@@ -227,7 +227,8 @@ internal fun GrammarCommentsScreen(
         }
     }
     state.removal?.let { comment ->
-        ConfirmDialog(
+        AskSheet(
+            isDestructive = true,
             title = stringResource(R.string.grammar_title_comment_delete),
             body =
                 stringResource(
@@ -241,7 +242,7 @@ internal fun GrammarCommentsScreen(
             dismissText = stringResource(R.string.grammar_action_comment_keep),
             onConfirm = actions.onRemoveConfirm,
             onDismiss = actions.onRemoveDismiss,
-            enabled = !state.isRemoving,
+            isBusy = state.isRemoving,
         )
     }
 }

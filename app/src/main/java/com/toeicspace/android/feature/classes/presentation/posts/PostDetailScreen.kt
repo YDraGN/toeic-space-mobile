@@ -47,6 +47,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
@@ -200,7 +201,8 @@ private fun RemovalDialog(
     actions: PostDetailActions,
 ) {
     val isPost = removal == PostRemoval.Post
-    ConfirmDialog(
+    AskSheet(
+        isDestructive = true,
         title =
             stringResource(
                 if (isPost) {
@@ -221,7 +223,7 @@ private fun RemovalDialog(
         dismissText = stringResource(R.string.assignment_action_cancel),
         onConfirm = actions.onRemoveConfirm,
         onDismiss = actions.onRemoveDismiss,
-        enabled = !state.isRemoving,
+        isBusy = state.isRemoving,
     )
 }
 

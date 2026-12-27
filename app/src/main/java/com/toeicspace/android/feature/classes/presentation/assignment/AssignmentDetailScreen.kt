@@ -19,14 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.HeroCard
@@ -394,25 +393,14 @@ private fun SubmitDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.assignment_dialog_submit_title)) },
-        text = {
-            Text(
-                text = stringResource(R.string.assignment_dialog_submit_body, fileCount),
-                style = AppTextStyles.ReadingBody,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.assignment_action_submit))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.assignment_action_not_yet))
-            }
-        },
+    AskSheet(
+        title = stringResource(R.string.assignment_dialog_submit_title),
+        body = stringResource(R.string.assignment_dialog_submit_body, fileCount),
+        confirmText = stringResource(R.string.assignment_action_submit),
+        dismissText = stringResource(R.string.assignment_action_not_yet),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        mascotResId = R.drawable.oy2_determined,
     )
 }
 

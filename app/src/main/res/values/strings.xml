@@ -1384,8 +1384,6 @@
     <string name="library_dialog_remove_title">Xóa “%1$s” khỏi sổ từ?</string>
     <string name="library_dialog_remove_body">Ghi chú của bạn cho từ này sẽ mất. Tiến độ học vẫn được giữ.</string>
     <string name="library_dialog_remove_custom_body">Đây là từ bạn tự thêm nên cả từ, ghi chú và tiến độ học đều bị xóa.</string>
-    <string name="library_action_save">Lưu</string>
-    <string name="library_action_delete">Xóa</string>
     <string name="library_action_cancel">Hủy</string>
     <string name="library_label_headword">Từ hoặc cụm từ tiếng Anh</string>
     <string name="library_label_meaning">Nghĩa tiếng Việt</string>
@@ -1883,4 +1881,10 @@
     <string name="word_import_body_done_folder">Các từ đã nằm trong thư mục %1$s.</string>
     <string name="word_import_body_retry">Thử lại không làm từ bị thêm hai lần.</string>
     <string name="word_import_tip_saved">Mở sổ từ rồi bấm “Ôn các từ này” để ôn ngay nhé.</string>
+    <string name="library_action_save_name">Lưu tên mới</string>
+    <string name="library_action_delete_word">Xóa từ</string>
+    <string name="library_action_keep">Giữ lại</string>
+    <string name="profile_dialog_sign_out_title">Đăng xuất?</string>
+    <string name="profile_dialog_sign_out_body">Tiến độ đã đồng bộ vẫn còn khi bạn đăng nhập lại.</string>
+    <string name="profile_action_stay">Ở lại</string>
 </resources>

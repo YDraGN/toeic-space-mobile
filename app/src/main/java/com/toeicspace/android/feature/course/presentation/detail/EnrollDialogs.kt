@@ -2,15 +2,9 @@ package com.toeicspace.android.feature.course.presentation.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,21 +13,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
-import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.AskBody
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SheetButtons
+import com.toeicspace.android.core.ui.components.SheetTitle
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSheet
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.InkSoft
@@ -50,13 +43,11 @@ import com.toeicspace.android.feature.course.presentation.components.ExamTypeBad
 import com.toeicspace.android.feature.course.presentation.components.PreviewCourses
 import com.toeicspace.android.feature.course.presentation.components.amountText
 
-private val DialogMaxWidth = 440.dp
 private val BillCoverSize = 64.dp
-private val SoldOutMascotSize = 112.dp
 
 /**
  * The summary a learner checks before enrolling, laid out like a receipt: the course, what it
- * includes and what it costs. The dialog stays open, with its button loading, until the server
+ * includes and what it costs. The sheet stays open, with its button loading, until the server
  * answers; the view model then closes it or switches it to [SoldOutDialog].
  */
 @Composable
@@ -66,52 +57,43 @@ internal fun EnrollConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties =
-            DialogProperties(
-                dismissOnBackPress = !isEnrolling,
-                dismissOnClickOutside = !isEnrolling,
-                usePlatformDefaultWidth = false,
-            ),
+    ToeicSheet(
+        onDismiss = onDismiss,
+        isBusy = isEnrolling,
+        modifier = Modifier.testTag(TestTags.COURSE_ENROLL_CONFIRM),
     ) {
-        DialogCard(modifier = Modifier.testTag(TestTags.COURSE_ENROLL_CONFIRM)) {
-            Text(
-                text = stringResource(R.string.course_dialog_enroll_title),
-                style = AppTextStyles.SectionTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(R.string.course_dialog_enroll_body),
-                style = AppTextStyles.Caption,
-                color = InkSoft,
-            )
+        SheetTitle(text = stringResource(R.string.course_dialog_enroll_title))
+        Text(
+            text = stringResource(R.string.course_dialog_enroll_body),
+            style = AppTextStyles.ReadingBody,
+            color = InkSoft,
+        )
+        ToeicCard(modifier = Modifier.fillMaxWidth(), raised = false) {
             BillCourseHeader(course = course)
             HorizontalDivider(color = SubtleBorder)
             BillRows(course = course)
             HorizontalDivider(color = SubtleBorder)
             BillTotal(course = course)
-            Text(
-                text = stringResource(R.string.course_dialog_enroll_note),
-                style = AppTextStyles.HelperText,
-                color = HintText,
+        }
+        Text(
+            text = stringResource(R.string.course_dialog_enroll_note),
+            style = AppTextStyles.HelperText,
+            color = HintText,
+        )
+        SheetButtons { buttonModifier ->
+            SecondaryButton(
+                text = stringResource(R.string.course_action_later),
+                onClick = onDismiss,
+                enabled = !isEnrolling,
+                modifier = buttonModifier,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-                SecondaryButton(
-                    text = stringResource(R.string.course_action_later),
-                    onClick = onDismiss,
-                    enabled = !isEnrolling,
-                    modifier = Modifier.weight(1f),
-                )
-                PrimaryButton(
-                    text = stringResource(R.string.course_action_confirm_enroll),
-                    onClick = onConfirm,
-                    isLoading = isEnrolling,
-                    loadingText = stringResource(R.string.course_label_enrolling),
-                    modifier = Modifier.weight(1f).testTag(TestTags.COURSE_ENROLL_CONFIRM_BUTTON),
-                )
-            }
+            PrimaryButton(
+                text = stringResource(R.string.course_action_confirm_enroll),
+                onClick = onConfirm,
+                isLoading = isEnrolling,
+                loadingText = stringResource(R.string.course_label_enrolling),
+                modifier = buttonModifier.testTag(TestTags.COURSE_ENROLL_CONFIRM_BUTTON),
+            )
         }
     }
 }
@@ -122,74 +104,34 @@ internal fun SoldOutDialog(
     course: CourseDetail,
     onDismiss: () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    val capacity = course.summary.capacity
+    ToeicSheet(
+        onDismiss = onDismiss,
+        mascotResId = R.drawable.oy2_tired,
+        modifier = Modifier.testTag(TestTags.COURSE_SOLD_OUT_DIALOG),
     ) {
-        DialogCard(modifier = Modifier.testTag(TestTags.COURSE_SOLD_OUT_DIALOG)) {
-            MascotView(
-                mascotResId = R.drawable.oy2_tired,
-                size = SoldOutMascotSize,
-                isFloating = false,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            Text(
-                text = stringResource(R.string.course_dialog_sold_out_title),
-                style = AppTextStyles.SectionTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().semantics { heading() },
-            )
-            val capacity = course.summary.capacity
-            Text(
-                text =
-                    if (capacity != null) {
-                        stringResource(
-                            R.string.course_dialog_sold_out_body,
-                            course.summary.title,
-                            capacity,
-                        )
-                    } else {
-                        stringResource(
-                            R.string.course_dialog_sold_out_body_no_capacity,
-                            course.summary.title,
-                        )
-                    },
-                style = AppTextStyles.Caption,
-                color = InkSoft,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            PrimaryButton(
-                text = stringResource(R.string.course_action_got_it),
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        AskBody(
+            title = stringResource(R.string.course_dialog_sold_out_title),
+            body =
+                if (capacity != null) {
+                    stringResource(
+                        R.string.course_dialog_sold_out_body,
+                        course.summary.title,
+                        capacity,
+                    )
+                } else {
+                    stringResource(
+                        R.string.course_dialog_sold_out_body_no_capacity,
+                        course.summary.title,
+                    )
+                },
+        )
+        PrimaryButton(
+            text = stringResource(R.string.course_action_got_it),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
-}
-
-/**
- * The card both dialogs sit on: the app's card, capped in width and scrollable on short screens.
- * The dialog window spans the screen (`usePlatformDefaultWidth = false`), so the outer padding is
- * what keeps the card off the edges on a phone.
- */
-@Composable
-private fun DialogCard(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    ToeicCard(
-        modifier =
-            modifier
-                .padding(Spacing.lg)
-                .widthIn(max = DialogMaxWidth)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-        itemSpacing = Spacing.md,
-        contentPadding = PaddingValues(Spacing.lg),
-        content = content,
-    )
 }
 
 @Composable

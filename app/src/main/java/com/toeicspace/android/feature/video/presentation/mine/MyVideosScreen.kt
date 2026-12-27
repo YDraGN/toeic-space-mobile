@@ -11,14 +11,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -51,7 +50,6 @@ import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicTextField
-import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.video.domain.WatchProgress
@@ -347,32 +345,18 @@ private fun ChangeDialog(
         if (isRemoving) R.string.video_dialog_remove_title else R.string.video_dialog_share_title
     val bodyRes =
         if (isRemoving) R.string.video_dialog_remove_body else R.string.video_dialog_share_body
-    AlertDialog(
-        onDismissRequest = actions.onDialogDismiss,
-        title = { Text(stringResource(titleRes)) },
-        text = {
-            Text(
-                text = stringResource(bodyRes, dialog.video.title),
-                style = AppTextStyles.ReadingBody,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = actions.onDialogConfirm) {
-                if (isRemoving) {
-                    Text(
-                        text = stringResource(R.string.video_action_remove),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                } else {
-                    Text(text = stringResource(R.string.video_action_share))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = actions.onDialogDismiss) {
-                Text(stringResource(R.string.video_action_cancel))
-            }
-        },
+    AskSheet(
+        title = stringResource(titleRes),
+        body = stringResource(bodyRes, dialog.video.title),
+        confirmText =
+            stringResource(
+                if (isRemoving) R.string.video_action_remove else R.string.video_action_share,
+            ),
+        dismissText = stringResource(R.string.video_action_cancel),
+        onConfirm = actions.onDialogConfirm,
+        onDismiss = actions.onDialogDismiss,
+        mascotResId = if (isRemoving) R.drawable.oy2_confused else R.drawable.oy2_teamwork,
+        isDestructive = isRemoving,
     )
 }
 

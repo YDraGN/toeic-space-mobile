@@ -16,12 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +43,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotMessage
@@ -56,7 +55,6 @@ import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.BrandDestructive
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.checkout.domain.CheckoutOrder
 import com.toeicspace.android.feature.checkout.domain.FulfillmentStatus
@@ -388,27 +386,13 @@ private fun ClosedContent(
 
 @Composable
 private fun CancelOrderDialog(actions: CheckoutActions) {
-    AlertDialog(
-        onDismissRequest = actions.onDismissCancel,
-        title = { Text(text = stringResource(R.string.checkout_dialog_cancel_title)) },
-        text = {
-            Text(
-                text = stringResource(R.string.checkout_dialog_cancel_body),
-                style = AppTextStyles.ReadingBody,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = actions.onConfirmCancel) {
-                Text(
-                    text = stringResource(R.string.checkout_dialog_cancel_confirm),
-                    color = BrandDestructive,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = actions.onDismissCancel) {
-                Text(text = stringResource(R.string.checkout_dialog_cancel_dismiss))
-            }
-        },
+    AskSheet(
+        title = stringResource(R.string.checkout_dialog_cancel_title),
+        body = stringResource(R.string.checkout_dialog_cancel_body),
+        confirmText = stringResource(R.string.checkout_dialog_cancel_confirm),
+        dismissText = stringResource(R.string.checkout_dialog_cancel_dismiss),
+        onConfirm = actions.onConfirmCancel,
+        onDismiss = actions.onDismissCancel,
+        isDestructive = true,
     )
 }

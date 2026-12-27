@@ -34,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -159,7 +160,8 @@ internal fun PostEditorScreen(
         }
     }
     if (state.isConfirmingDiscard) {
-        ConfirmDialog(
+        AskSheet(
+            isDestructive = true,
             title = stringResource(R.string.post_dialog_discard_title),
             body = stringResource(R.string.post_dialog_discard_body),
             confirmText = stringResource(R.string.post_action_discard),
