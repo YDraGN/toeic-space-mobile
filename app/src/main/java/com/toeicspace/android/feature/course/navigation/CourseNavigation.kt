@@ -30,6 +30,13 @@ private val SingleTop = navOptions { launchSingleTop = true }
 
 fun NavController.navigateToCourseList() = navigate(CourseListDestination, SingleTop)
 
+/** From a course page to the list: the one it was opened from if there is one. */
+fun NavController.navigateBackToCourseList() {
+    if (popBackStack<CourseListDestination>(inclusive = false)) return
+    popBackStack()
+    navigateToCourseList()
+}
+
 fun NavController.navigateToCourseDetail(courseId: String) =
     navigate(CourseDetailDestination(courseId), SingleTop)
 
@@ -66,10 +73,12 @@ fun NavGraphBuilder.courseDetailScreen(
     onOpenLesson: (courseId: String, lessonId: String, preview: Boolean) -> Unit,
     onOpenCheckout: (courseId: String) -> Unit,
     onCourseClick: (courseId: String) -> Unit = {},
+    onBrowseCourses: () -> Unit = {},
 ) {
     composable<CourseDetailDestination> {
         CourseDetailRoute(
             onCourseClick = onCourseClick,
+            onBrowseCourses = onBrowseCourses,
             onBackClick = onBack,
             onSignInRequired = onSignInRequired,
             onOpenCheckout = onOpenCheckout,

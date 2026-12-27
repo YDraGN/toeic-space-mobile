@@ -94,6 +94,7 @@ data class CourseDetailActions(
     val onConfirmEnroll: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onRelatedCourseClick: (courseId: String) -> Unit = {},
+    val onBrowseCoursesClick: () -> Unit = {},
 )
 
 /**
@@ -108,6 +109,7 @@ internal fun CourseDetailRoute(
     onOpenLesson: (courseId: String, lessonId: String, preview: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onCourseClick: (courseId: String) -> Unit = {},
+    onBrowseCourses: () -> Unit = {},
     viewModel: CourseDetailViewModel = hiltViewModel(),
     relatedViewModel: RelatedCoursesViewModel = hiltViewModel(),
 ) {
@@ -151,6 +153,7 @@ internal fun CourseDetailRoute(
                 onConfirmEnroll = viewModel::onConfirmEnroll,
                 onDialogDismiss = viewModel::onDialogDismiss,
                 onRelatedCourseClick = onCourseClick,
+                onBrowseCoursesClick = onBrowseCourses,
             ),
         relatedCourses = relatedCourses,
         snackbarHostState = snackbarHostState,
@@ -254,7 +257,14 @@ internal fun CourseDetailScreen(
                     onDismiss = actions.onDialogDismiss,
                 )
             CourseDetailDialog.SoldOut ->
-                SoldOutDialog(course = course, onDismiss = actions.onDialogDismiss)
+                SoldOutDialog(
+                    course = course,
+                    onBrowseClick = {
+                        actions.onDialogDismiss()
+                        actions.onBrowseCoursesClick()
+                    },
+                    onDismiss = actions.onDialogDismiss,
+                )
             null -> Unit
         }
     }

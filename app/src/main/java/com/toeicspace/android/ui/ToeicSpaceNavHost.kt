@@ -31,6 +31,7 @@ import com.toeicspace.android.feature.classes.navigation.navigateToPostEditor
 import com.toeicspace.android.feature.classes.navigation.navigateToStudyOverview
 import com.toeicspace.android.feature.course.navigation.courseDetailScreen
 import com.toeicspace.android.feature.course.navigation.courseListScreen
+import com.toeicspace.android.feature.course.navigation.navigateBackToCourseList
 import com.toeicspace.android.feature.course.navigation.navigateToCourseDetail
 import com.toeicspace.android.feature.course.navigation.navigateToCourseList
 import com.toeicspace.android.feature.course.navigation.navigateToRelatedCourse
@@ -50,6 +51,7 @@ import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarMistak
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarQuiz
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarRoadmap
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarTopic
+import com.toeicspace.android.feature.grammar.navigation.navigateToNextGrammarTopic
 import com.toeicspace.android.feature.lesson.navigation.lessonScreen
 import com.toeicspace.android.feature.lesson.navigation.navigateToLesson
 import com.toeicspace.android.feature.main.navigation.mainScreen
@@ -245,6 +247,7 @@ fun ToeicSpaceNavHost(
         grammarScreens(
             onBack = { navController.popBackStack() },
             onOpenTopic = { topic, part -> navController.navigateToGrammarTopic(topic, part) },
+            onOpenNextTopic = { navController.navigateToNextGrammarTopic(it) },
             onOpenQuiz = { navController.navigateToGrammarQuiz(it) },
             onOpenComments = { navController.navigateToGrammarComments(it) },
             onOpenMistakes = { navController.navigateToGrammarMistakes() },
@@ -259,6 +262,7 @@ fun ToeicSpaceNavHost(
             },
             onOpenCheckout = { navController.navigateToCheckout(it) },
             onCourseClick = { navController.navigateToRelatedCourse(it) },
+            onBrowseCourses = { navController.navigateBackToCourseList() },
         )
         // Paid: back to the course page, which re-checks the enrollment on resume and turns the
         // buy button into "Vào học".
