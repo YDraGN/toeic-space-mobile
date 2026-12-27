@@ -2,6 +2,7 @@ package com.toeicspace.android.testing
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.feature.vocabulary.domain.AiFillResult
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
@@ -10,6 +11,7 @@ import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyLibrary
 import com.toeicspace.android.feature.vocabulary.domain.WordDraft
+import kotlinx.coroutines.CompletableDeferred
 
 data class WordsRequest(
     val filter: LibraryFilter,
@@ -31,6 +33,11 @@ class FakeLibraryRepository : LibraryRepository {
     var failure: AppResult.Failure? = null
     var lookupResult: AppResult<LibraryLookup> = AppResult.Failure(AppError.Network)
     var savedIds: AppResult<Map<String, String>> = AppResult.Success(emptyMap())
+
+    var aiFillResult: AppResult<AiFillResult> = AppResult.Failure(AppError.Network)
+
+    /** Set to keep the AI fill waiting. */
+    var aiFillGate: CompletableDeferred<Unit>? = null
 
     val requests = mutableListOf<WordsRequest>()
     val changes = mutableListOf<String>()
@@ -91,6 +98,12 @@ class FakeLibraryRepository : LibraryRepository {
     ) = change("note:$savedWordId:$note", savedWord(savedWordId).copy(note = note))
 
     override suspend fun removeWord(savedWordId: String) = change("remove:$savedWordId", Unit)
+
+    override suspend fun aiFill(savedWordId: String): AppResult<AiFillResult> {
+        changes += "aiFill:$savedWordId"
+        aiFillGate?.await()
+        return aiFillResult
+    }
 
     override suspend fun lookup(text: String) = lookupResult
 

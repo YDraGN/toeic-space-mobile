@@ -7,6 +7,7 @@ import com.toeicspace.android.feature.vocabulary.data.repository.LibraryReposito
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.WordDraft
+import com.toeicspace.android.feature.vocabulary.domain.WordField
 import com.toeicspace.android.feature.vocabulary.domain.WordStatus
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -205,6 +206,27 @@ class LibraryRepositoryImplTest {
 
             assertEquals(mapOf("w1" to "s1"), repository.getSavedWordIds("set1").data())
             assertEquals("set1", server.takeRequest().url.queryParameter("setId"))
+        }
+
+    @Test
+    fun `an AI fill reads the new word and which fields were added`() =
+        runTest {
+            respond(
+                """{"id":"s1","word":{"id":"w1","headword":"agenda","meaningVi":"lịch họp",
+                "example":"The agenda is ready."},"filled":["example","exampleVi","unknown"]}""",
+            )
+
+            val result = repository.aiFill("s1").data()
+
+            assertEquals("The agenda is ready.", result.word.example)
+            assertEquals(listOf(WordField.EXAMPLE, WordField.EXAMPLE_VI), result.filled)
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals(
+                "/content/api/v1/vocabulary/me/words/s1/ai-fill",
+                request.url.encodedPath,
+            )
+            assertTrue(request.url.queryParameter("tzOffset") != null)
         }
 
     private companion object {

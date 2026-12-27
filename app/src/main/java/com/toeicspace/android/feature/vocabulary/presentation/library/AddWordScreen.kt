@@ -63,11 +63,13 @@ data class AddWordActions(
     val onFolderSelect: (String?) -> Unit = {},
     val onLookup: () -> Unit = {},
     val onSave: () -> Unit = {},
+    val onImportClick: () -> Unit = {},
 )
 
 @Composable
 internal fun AddWordRoute(
     onBackClick: () -> Unit,
+    onImportClick: (folderId: String?) -> Unit,
     viewModel: AddWordViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,6 +87,7 @@ internal fun AddWordRoute(
                 onFolderSelect = viewModel::onFolderSelect,
                 onLookup = viewModel::onLookup,
                 onSave = viewModel::onSave,
+                onImportClick = { onImportClick(state.folderId) },
             ),
     )
 }
@@ -124,6 +127,20 @@ internal fun AddWordScreen(
                         .padding(Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
+                SecondaryButton(
+                    text = stringResource(R.string.library_action_import),
+                    onClick = actions.onImportClick,
+                    enabled = !state.isSaving,
+                    shape = PillShape,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_file_text),
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.iconSm),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 LookupFields(state = state, actions = actions)
                 DetailFields(state = state, actions = actions)
                 PrimaryButton(
