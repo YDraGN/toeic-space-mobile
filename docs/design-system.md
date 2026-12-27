@@ -56,7 +56,7 @@ Cỡ nhỏ nhất là 12sp. Cần kiểu mới thì thêm vào `Type.kt`, không
 | Khung | Dùng cho |
 |---|---|
 | `ToeicScenePage` | Tab: cảnh vẽ cao, khung trang bo góc đè lên |
-| `SceneAppBar`, `DetailScaffold` | Trang mở từ tab: đầu trang có nút quay lại trên cảnh |
+| `SceneAppBar`, `DetailScaffold` | Trang mở từ tab: đầu trang có nút quay lại trên cảnh. `compact = true` cho trang cần nhiều chỗ đọc |
 | `SceneHeader` | Game toàn màn hình, có bản cảnh ban đêm cho giao diện tối |
 | `DeepSeaPage` | Tải app, giới thiệu, đăng nhập |
 
@@ -72,7 +72,7 @@ Cảnh tự thu gọn khi bàn phím mở hoặc cửa sổ chia đôi quá th�
 | `ToeicSheet` | Khung của mọi tờ trượt từ đáy: viền, tay kéo hoặc Oysteic ngồi trên mép |
 | `ToeicCard`, `DashedCard`, `HeroCard` | Thẻ thường, chỗ trống, thẻ nổi bật |
 | `ToeicSectionHeader`, `TaskRow`, `StatTile`, `IconTile` | Tiêu đề mục, việc cần làm, ô số liệu |
-| `SegmentedTabs`, `ToeicFilterChip`, `ToneLabel` | Chọn tab, lọc, nhãn |
+| `SegmentedTabs`, `ToeicFilterChip`, `ToneLabel` | Chọn tab (`isDone` thêm dấu tích), lọc, nhãn |
 | `ToeicProgressBar`, `SegmentStrip`, `StarRow` | Tiến độ, từng câu của màn, sao |
 | `MascotView`, `MascotTip`, `MascotMessage`, `SpeechBubble` | Oysteic |
 | `LoadingState`, `ErrorState`, `EmptyState`, `OfflineBanner` | Trạng thái của trang |
