@@ -1,13 +1,14 @@
 package com.toeicspace.android.feature.profile.presentation
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -40,6 +41,7 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.DetailScaffold
 import com.toeicspace.android.core.ui.components.EditableAvatar
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
@@ -51,6 +53,8 @@ import com.toeicspace.android.core.ui.components.ToeicListRow
 import com.toeicspace.android.core.ui.components.ToeicListSection
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.OceanicInk
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -279,7 +283,6 @@ private fun InfoRow(
     ToeicListRow(iconRes = iconRes, overline = stringResource(id = labelRes), label = value)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileEditForm(
     email: String,
@@ -328,12 +331,16 @@ private fun ProfileEditForm(
             keyboardActions = KeyboardActions.Default,
             testTag = TestTags.PROFILE_BIOGRAPHY,
         )
-        ChoiceGroup(label = stringResource(id = R.string.account_info_label_gender)) {
+        ChoiceGroup(
+            label = stringResource(id = R.string.account_info_label_gender),
+            iconRes = R.drawable.ic_users,
+        ) {
             Gender.entries.forEach { gender ->
                 ToeicFilterChip(
                     text = stringResource(id = gender.labelRes),
                     selected = form.gender == gender,
                     onClick = { actions.onGenderChange(gender) },
+                    dense = true,
                 )
             }
         }
@@ -353,21 +360,29 @@ private fun ProfileEditForm(
 
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
         CardTitle(R.string.account_info_section_goal)
-        ChoiceGroup(label = stringResource(id = R.string.account_info_label_target_score)) {
+        ChoiceGroup(
+            label = stringResource(id = R.string.account_info_label_target_score),
+            iconRes = R.drawable.ic_target,
+        ) {
             ProfileFormValidator.TargetScoreOptions.forEach { score ->
                 ToeicFilterChip(
                     text = stringResource(id = R.string.account_info_value_target_score, score),
                     selected = form.targetScore == score,
                     onClick = { actions.onTargetScoreChange(score) },
+                    dense = true,
                 )
             }
         }
-        ChoiceGroup(label = stringResource(id = R.string.account_info_label_level)) {
+        ChoiceGroup(
+            label = stringResource(id = R.string.account_info_label_level),
+            iconRes = R.drawable.ic_bar_chart,
+        ) {
             EnglishLevel.entries.forEach { level ->
                 ToeicFilterChip(
                     text = stringResource(id = level.labelRes),
                     selected = form.currentLevel == level,
                     onClick = { actions.onLevelChange(level) },
+                    dense = true,
                 )
             }
         }
@@ -419,23 +434,31 @@ private fun SaveBar(
     }
 }
 
-/** A labelled row of chips for a field with a few fixed answers. */
-@OptIn(ExperimentalLayoutApi::class)
+/** A field with a few fixed answers: its icon and name, then the answers side by side. */
 @Composable
 private fun ChoiceGroup(
     label: String,
+    @DrawableRes iconRes: Int,
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        FlowRow(
+        Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) { content() }
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = LocalToeicColors.current.accent,
+                modifier = Modifier.size(Dimens.iconSm),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        EvenButtonRow(spacing = Spacing.space6, content = content)
     }
 }
 
