@@ -73,6 +73,9 @@ import com.toeicspace.android.feature.profile.navigation.navigateToTeacherApplic
 import com.toeicspace.android.feature.profile.navigation.teacherApplicationScreen
 import com.toeicspace.android.feature.splash.navigation.SplashDestination
 import com.toeicspace.android.feature.splash.navigation.splashScreen
+import com.toeicspace.android.feature.studytools.domain.StudyContent
+import com.toeicspace.android.feature.studytools.navigation.studyToolsEntry
+import com.toeicspace.android.feature.studytools.navigation.studyToolsScreens
 import com.toeicspace.android.feature.video.navigation.navigateToLearningPath
 import com.toeicspace.android.feature.video.navigation.navigateToMyVideos
 import com.toeicspace.android.feature.video.navigation.navigateToVideoCatalog
@@ -111,12 +114,15 @@ internal fun NavController.openNotificationTarget(target: NotificationTarget) =
  * Root navigation graph: Splash → Onboarding → Auth / Main shell (tabs) → Account info, Change
  * password, Course list, Course detail, Checkout, My courses, Lesson, My classes, Vocabulary set, flashcards,
  * review session, the dictation game, practice exams (test, practice set, exam paper, result)
- * and the grammar roadmap (roadmap, topic, quiz, mistake book).
+ * and the grammar roadmap (roadmap, topic, quiz, mistake book), study reminders and the
+ * study timer.
+ * [onOpenStudyContent] opens the lesson a timer was set for.
  */
 @Composable
 fun ToeicSpaceNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    onOpenStudyContent: (StudyContent) -> Unit = {},
 ) {
     // Splash and onboarding are one-time screens, so they are removed from the back stack
     // once the user leaves them. Back from the next screen then exits the app.
@@ -191,6 +197,7 @@ fun ToeicSpaceNavHost(
             onNavigateToNotifications = { navController.navigateToNotifications() },
             onNavigateToCourseList = { navController.navigateToCourseList() },
             classes = navController.classesTabEntry(),
+            studyTools = navController.studyToolsEntry(),
         )
         courseListScreen(
             onBack = { navController.popBackStack() },
@@ -291,6 +298,12 @@ fun ToeicSpaceNavHost(
                 navController.navigateToAssignment(classId, assignmentId)
             },
             onOpenAttempt = { navController.navigateToExamPlayer(it, forAssignment = true) },
+        )
+        // --- Study reminders and timer (STUDY TOOLS) ---
+        studyToolsScreens(
+            navController = navController,
+            onOpenContent = onOpenStudyContent,
+            onSignInClick = { navController.navigateToSignIn() },
         )
         // --- News reader (G-1) ---
         newsScreens(

@@ -37,7 +37,9 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.notification.navigation.navigateToNotifications
 import com.toeicspace.android.feature.notification.presentation.InAppNoticeHost
 import com.toeicspace.android.feature.notification.presentation.NotificationTapViewModel
+import com.toeicspace.android.feature.studytools.presentation.open.StudyOpenViewModel
 import com.toeicspace.android.ui.OpenTappedNotification
+import com.toeicspace.android.ui.StudyToolsHost
 import com.toeicspace.android.ui.ToeicSpaceNavHost
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -56,6 +58,8 @@ class MainActivity : ComponentActivity() {
 
     private val notificationTapViewModel: NotificationTapViewModel by viewModels()
 
+    private val studyOpenViewModel: StudyOpenViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A recreated activity still has the intent it was first opened with.
@@ -73,9 +77,13 @@ class MainActivity : ComponentActivity() {
                     // Exposes Modifier.testTag as the view resource id, so Maestro can find fields by id.
                     Box(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
                         CompositionLocalProvider(LocalNetworkMonitor provides networkMonitor) {
-                            ToeicSpaceNavHost(navController = navController)
+                            ToeicSpaceNavHost(
+                                navController = navController,
+                                onOpenStudyContent = studyOpenViewModel::open,
+                            )
                         }
                         OpenTappedNotification(navController, notificationTapViewModel)
+                        StudyToolsHost(navController, studyOpenViewModel)
                         val session by sessionRepository.session.collectAsStateWithLifecycle(null)
                         val isSignedIn = (session as? SessionState.Ready)?.isSignedIn == true
                         InAppNoticeHost(
@@ -98,6 +106,7 @@ class MainActivity : ComponentActivity() {
         // Reopened from Recents: the same intent again, not a new tap.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         notificationTapViewModel.onTapped(intent::getStringExtra)
+        studyOpenViewModel.onTapped(intent::getStringExtra)
     }
 
     /** Bar icons and the window behind the page follow the app's theme, not the device's. */

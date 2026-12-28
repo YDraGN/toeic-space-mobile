@@ -9,6 +9,13 @@
         android:maxSdkVersion="28" />
     <!-- Firebase Cloud Messaging (PBL-110): Android 13+ asks before showing notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+      Study reminders and timer: on time to the minute. Android 14+ leaves the exact alarm off until
+      the learner allows it; without it the alarms still come, only later (docs/study-tools.md).
+    -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Vocabulary (PBL-124): Android 11+ hides the text-to-speech engines unless the app declares it looks for them. -->
     <queries>
@@ -61,6 +68,22 @@
         <!-- Firebase (PBL-110) -->
         <receiver
             android:name=".core.notifications.SnoozeReceiver"
+            android:exported="false" />
+        <!-- Study reminders and timer: their alarms, and what Android sends when alarms must be set again. -->
+        <receiver
+            android:name=".feature.studytools.alarm.StudyAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- The buttons on the notifications of the study tools. -->
+        <receiver
+            android:name=".feature.studytools.alarm.StudyActionReceiver"
             android:exported="false" />
         <service
             android:name=".core.notifications.ToeicMessagingService"

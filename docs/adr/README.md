@@ -11,5 +11,6 @@ Mỗi file ghi lại **một** quyết định kỹ thuật quan trọng: bối 
 | [0005](0005-stitch-mockups-as-reference.md) | Mockup Stitch là tham khảo, token là chuẩn | Superseded by ADR-0006 |
 | [0006](0006-game-style-and-full-font-scale.md) | Giao diện kiểu game học tập, cỡ chữ theo hệ thống | Accepted |
 | [0007](0007-offline-content-in-room.md) | Lưu nội dung đã mở vào Room để học offline | Accepted |
+| [0008](0008-study-tools-on-device.md) | Lịch nhắc học và bộ đếm giờ chỉ nằm trên máy | Accepted |
 
 Mẫu cho ADR mới: copy một file có sẵn, giữ các mục *Bối cảnh*, *Quyết định*, *Hệ quả*, *Xem lại khi*.

@@ -14,6 +14,7 @@ import com.toeicspace.android.core.ui.components.BottomNavTab
 import com.toeicspace.android.feature.classes.navigation.ClassesTabEntry
 import com.toeicspace.android.feature.exam.navigation.ExamEntry
 import com.toeicspace.android.feature.main.presentation.MainRoute
+import com.toeicspace.android.feature.studytools.navigation.StudyToolsEntry
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import kotlinx.serialization.Serializable
 
@@ -67,6 +68,7 @@ fun NavGraphBuilder.mainScreen(
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToCourseList: () -> Unit = {},
     classes: ClassesTabEntry = ClassesTabEntry(),
+    studyTools: StudyToolsEntry? = null,
 ) {
     composable<MainDestination> { entry ->
         val requestedTab by entry.savedStateHandle
@@ -97,6 +99,7 @@ fun NavGraphBuilder.mainScreen(
             onNavigateToNotifications = onNavigateToNotifications,
             onNavigateToCourseList = onNavigateToCourseList,
             classes = classes,
+            studyTools = studyTools,
         )
     }
 }

@@ -72,6 +72,7 @@ com.toeicspace.android/
     ├── classes/       # tab Lớp học        → Classroom (lớp, buổi học, bài tập)
     ├── practice/      # tab Luyện tập      → Assessment
     ├── vocabulary/    # tab Từ vựng        → Content (chưa có API)
+    ├── studytools/    # lịch nhắc học, bộ đếm giờ → chỉ trên máy (ADR-0008)
     └── profile/       # tab Cá nhân        → Identity (users/me, avatar, change-password)
 ```
 

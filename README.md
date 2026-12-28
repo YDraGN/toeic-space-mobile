@@ -110,6 +110,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | [Screens flow](docs/screens-flow.md) | Loading → Onboarding → Auth → Home, guest mode |
 | [API integration](docs/api-integration.md) | Gateway, authentication, Google Sign-In, error format |
 | [Push notifications](docs/push-notifications.md) | FCM token lifecycle, tap handling, how to test |
+| [Study tools](docs/study-tools.md) | Study reminders and timer: alarms, permissions, how to test |
 | [Release](docs/release.md) | Versioning, signing, building the APK |
 | [Decision records](docs/adr/) | Why we made the key technical choices |
 | [Contributing](CONTRIBUTING.md) | Branches, commits, pull requests, issues |
