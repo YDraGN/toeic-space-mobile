@@ -1,0 +1,574 @@
+package com.toeicspace.android.feature.news.presentation.list
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.toeicspace.android.R
+import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.WindowWidth
+import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.LoadingState
+import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
+import com.toeicspace.android.core.ui.components.SearchFieldLook
+import com.toeicspace.android.core.ui.components.ToeicSearchField
+import com.toeicspace.android.core.ui.components.isConnectivityError
+import com.toeicspace.android.core.ui.currentWindowWidth
+import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LocalReaderPaper
+import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
+import com.toeicspace.android.feature.news.domain.NewsFilter
+import com.toeicspace.android.feature.news.domain.NewsStage
+import com.toeicspace.android.feature.news.domain.NewsTopic
+import com.toeicspace.android.feature.news.domain.ReaderLook
+import com.toeicspace.android.feature.news.presentation.article.ReaderStyleSheet
+import com.toeicspace.android.feature.news.presentation.components.MetaStrip
+import com.toeicspace.android.feature.news.presentation.components.NewsPaperTheme
+import com.toeicspace.android.feature.news.presentation.components.PaperButton
+import com.toeicspace.android.feature.news.presentation.components.PaperChip
+import com.toeicspace.android.feature.news.presentation.components.PaperTopBar
+import com.toeicspace.android.feature.news.presentation.components.PreviewNewsSummaries
+import com.toeicspace.android.feature.news.presentation.components.nameRes
+import com.toeicspace.android.feature.news.presentation.components.paperDate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import java.time.LocalDate
+
+/** Everything the list can ask its host to do. */
+data class NewsListActions(
+    val onBackClick: () -> Unit = {},
+    val onLibraryClick: () -> Unit = {},
+    val onSearchQueryChange: (String) -> Unit = {},
+    val onSearchSubmit: () -> Unit = {},
+    val onTopicSelect: (NewsTopic?) -> Unit = {},
+    val onStageSelect: (NewsStage?) -> Unit = {},
+    val onClearFilters: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onRefresh: () -> Unit = {},
+    val onLoadMore: () -> Unit = {},
+    val onRetryLoadMore: () -> Unit = {},
+    val onArticleClick: (String) -> Unit = {},
+    val onLookChange: (ReaderLook) -> Unit = {},
+)
+
+/** The list never gets wider than two comfortable columns. */
+private val ListMaxWidth = 1040.dp
+
+/** Start loading the next page when this many items or fewer are left below the screen. */
+private const val LOAD_MORE_THRESHOLD = 4
+
+@Composable
+internal fun NewsListRoute(
+    onBackClick: () -> Unit,
+    onLibraryClick: () -> Unit,
+    onArticleClick: (String) -> Unit,
+    viewModel: NewsListViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onScreenResumed()
+        onPauseOrDispose { }
+    }
+    NewsListScreen(
+        state = state,
+        actions =
+            NewsListActions(
+                onBackClick = onBackClick,
+                onLibraryClick = onLibraryClick,
+                onSearchQueryChange = viewModel::onSearchQueryChange,
+                onSearchSubmit = viewModel::onSearchSubmit,
+                onTopicSelect = viewModel::onTopicSelect,
+                onStageSelect = viewModel::onStageSelect,
+                onClearFilters = viewModel::onClearFilters,
+                onRetry = viewModel::onRetry,
+                onRefresh = viewModel::onRefresh,
+                onLoadMore = viewModel::onLoadMore,
+                onRetryLoadMore = viewModel::onRetryLoadMore,
+                onArticleClick = onArticleClick,
+                onLookChange = viewModel::onLookChange,
+            ),
+        windowWidth = currentWindowWidth(),
+    )
+}
+
+/** Phones: one column. Tablets: two columns, centered at a readable width. */
+@Composable
+internal fun NewsListScreen(
+    state: NewsListUiState,
+    actions: NewsListActions,
+    windowWidth: WindowWidth,
+    modifier: Modifier = Modifier,
+) {
+    var isSearching by rememberSaveable { mutableStateOf(state.searchQuery.isNotEmpty()) }
+    var isStyleOpen by rememberSaveable { mutableStateOf(false) }
+    NewsPaperTheme(look = state.look, modifier = modifier.fillMaxSize()) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            PaperTopBar(
+                onBackClick = actions.onBackClick,
+                onLibraryClick = actions.onLibraryClick,
+            ) {
+                IconButton(onClick = { isSearching = !isSearching }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = stringResource(R.string.news_search_hint),
+                        tint = LocalReaderPaper.current.ink,
+                    )
+                }
+                IconButton(
+                    onClick = { isStyleOpen = true },
+                    modifier = Modifier.testTag(TestTags.NEWS_LIST_STYLE),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_newspaper),
+                        contentDescription = stringResource(R.string.news_cd_style),
+                        tint = LocalReaderPaper.current.ink,
+                    )
+                }
+            }
+            NewsGrid(
+                state = state,
+                actions = actions,
+                isSearching = isSearching || state.searchQuery.isNotEmpty(),
+                columns = if (windowWidth.isAtLeastMedium) 2 else 1,
+                modifier = Modifier.widthIn(max = ListMaxWidth).fillMaxSize(),
+            )
+        }
+        if (isStyleOpen) {
+            ReaderStyleSheet(
+                look = state.look,
+                onLookChange = actions.onLookChange,
+                onDismiss = { isStyleOpen = false },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NewsGrid(
+    state: NewsListUiState,
+    actions: NewsListActions,
+    isSearching: Boolean,
+    columns: Int,
+    modifier: Modifier = Modifier,
+) {
+    val gridState = rememberLazyGridState()
+    val onLoadMore by rememberUpdatedState(actions.onLoadMore)
+    LaunchedEffect(gridState) {
+        snapshotFlow {
+            val info = gridState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - LOAD_MORE_THRESHOLD
+        }.distinctUntilChanged()
+            .filter { it }
+            .collect { onLoadMore() }
+    }
+
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = actions.onRefresh,
+        modifier = modifier,
+    ) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            state = gridState,
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = Spacing.xs,
+                    // The paper runs on under the navigation bar; the last article ends above it.
+                    bottom =
+                        Spacing.xs +
+                            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+            verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            fullWidthItem(key = "header") { NewsMasthead(state = state) }
+            if (isSearching) {
+                fullWidthItem(key = "search") {
+                    NewsSearchField(
+                        query = state.searchQuery,
+                        onQueryChange = actions.onSearchQueryChange,
+                        onSearch = actions.onSearchSubmit,
+                    )
+                }
+            }
+            fullWidthItem(key = "topics") {
+                ChipRow(
+                    options = listOf(null) + NewsTopic.entries,
+                    selected = state.filter.topic,
+                    label = { topic ->
+                        stringResource(topic?.nameRes ?: R.string.news_filter_all_topics)
+                    },
+                    onSelect = actions.onTopicSelect,
+                )
+            }
+            fullWidthItem(key = "stages") {
+                ChipRow(
+                    options = listOf(null) + NewsStage.entries,
+                    selected = state.filter.stage,
+                    label = { stage ->
+                        if (stage == null) {
+                            stringResource(R.string.news_filter_all_stages)
+                        } else {
+                            stringResource(
+                                R.string.news_stage_full,
+                                stage.score,
+                                stringResource(stage.nameRes),
+                            )
+                        }
+                    },
+                    onSelect = actions.onStageSelect,
+                )
+            }
+            val refreshError = state.refreshError
+            if (refreshError != null && refreshError.isConnectivityError) {
+                fullWidthItem(
+                    key = "offline",
+                ) { OfflineBanner(error = refreshError, onRetry = actions.onRefresh) }
+            }
+            newsBody(state = state, actions = actions)
+        }
+        ScrollToTopButton(state = gridState)
+    }
+}
+
+private fun LazyGridScope.fullWidthItem(
+    key: String,
+    content: @Composable () -> Unit,
+) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+
+private fun LazyGridScope.newsBody(
+    state: NewsListUiState,
+    actions: NewsListActions,
+) {
+    val error = state.error
+    when {
+        state.isLoading ->
+            fullWidthItem(key = "loading") {
+                LoadingState(
+                    message = stringResource(R.string.news_loading_list),
+                    fullScreen = false,
+                )
+            }
+        error != null ->
+            fullWidthItem(key = "error") {
+                ErrorState(
+                    error = error,
+                    onRetry = actions.onRetry,
+                    fullScreen = false,
+                    title = stringResource(R.string.news_title_error),
+                )
+            }
+        state.isEmpty && state.hasActiveFilter ->
+            fullWidthItem(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.news_title_empty_filtered),
+                    body = stringResource(R.string.news_body_empty_filtered),
+                    fullScreen = false,
+                    mascotResId = R.drawable.oy2_search,
+                    actionText = stringResource(R.string.news_action_clear_filters),
+                    onAction = actions.onClearFilters,
+                )
+            }
+        state.isEmpty ->
+            fullWidthItem(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.news_title_empty),
+                    body = stringResource(R.string.news_body_empty),
+                    fullScreen = false,
+                    mascotResId = R.drawable.oy2_waiting,
+                )
+            }
+        else -> {
+            if (state.hasActiveFilter) {
+                fullWidthItem(key = "count") {
+                    Text(
+                        text = stringResource(R.string.news_label_result_count, state.total),
+                        style = AppTextStyles.Caption,
+                        color = LocalReaderPaper.current.inkSoft,
+                    )
+                }
+            }
+            // The front page opens with one large story; a filtered list is all rows.
+            val lead = state.articles.firstOrNull().takeIf { !state.hasActiveFilter }
+            if (lead != null) {
+                fullWidthItem(key = lead.slug) {
+                    NewsLeadStory(article = lead, onClick = { actions.onArticleClick(lead.slug) })
+                }
+            }
+            items(
+                items = if (lead == null) state.articles else state.articles.drop(1),
+                key = { it.slug },
+            ) { article ->
+                NewsArticleRow(
+                    article = article,
+                    onClick = { actions.onArticleClick(article.slug) },
+                )
+            }
+            fullWidthItem(
+                key = "footer",
+            ) { ListFooter(state = state, onRetry = actions.onRetryLoadMore) }
+        }
+    }
+}
+
+/** The line under the logo: today, and how much of the library the learner has read. */
+@Composable
+private fun NewsMasthead(state: NewsListUiState) {
+    val today = remember { paperDate(LocalDate.now()) }
+    val progress =
+        if (
+            state.isSignedIn && state.total > 0 && !state.hasActiveFilter && !state.isShowingOpened
+        ) {
+            stringResource(R.string.news_label_progress, state.doneCount, state.total)
+        } else {
+            null
+        }
+    MetaStrip(items = listOfNotNull(today, progress))
+}
+
+@Composable
+private fun <T> ChipRow(
+    options: List<T?>,
+    selected: T?,
+    label: @Composable (T?) -> String,
+    onSelect: (T?) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        items(options) { option ->
+            PaperChip(
+                text = label(option),
+                selected = option == selected,
+                onClick = { onSelect(option) },
+            )
+        }
+    }
+}
+
+/** Search box; the keyboard's search key searches at once instead of waiting for the debounce. */
+@Composable
+private fun NewsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val paper = LocalReaderPaper.current
+    ToeicSearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSearch = onSearch,
+        placeholder = stringResource(R.string.news_search_hint),
+        look =
+            SearchFieldLook(
+                background = paper.sheet,
+                border = BorderStroke(Dimens.borderHairline, paper.ink),
+                ink = paper.ink,
+                inkSoft = paper.inkSoft,
+                cursor = paper.mark,
+                shape = MaterialTheme.shapes.extraSmall,
+            ),
+        testTag = TestTags.NEWS_SEARCH,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun ListFooter(
+    state: NewsListUiState,
+    onRetry: () -> Unit,
+) {
+    val loadMoreError = state.loadMoreError
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        when {
+            state.isLoadingMore -> {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(Dimens.progressSm),
+                    strokeWidth = Dimens.strokeThin,
+                )
+                FooterText(stringResource(R.string.news_label_loading_more))
+            }
+            loadMoreError != null -> {
+                FooterText(stringResource(R.string.news_error_load_more))
+                PaperButton(
+                    text = stringResource(R.string.common_action_retry),
+                    onClick = onRetry,
+                )
+            }
+            state.isShowingOpened -> FooterText(stringResource(R.string.news_label_opened_only))
+            state.endReached -> FooterText(stringResource(R.string.news_label_end))
+        }
+    }
+}
+
+@Composable
+private fun FooterText(text: String) {
+    Text(
+        text = text,
+        style = AppTextStyles.Caption,
+        color = LocalReaderPaper.current.inkSoft,
+        textAlign = TextAlign.Center,
+    )
+}
+
+private val LoadedState =
+    NewsListUiState(
+        articles = PreviewNewsSummaries,
+        total = 40,
+        doneCount = 6,
+        isSignedIn = true,
+        isLoading = false,
+        endReached = true,
+    )
+
+@Preview(
+    name = "Phone",
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+    widthDp = 360,
+    heightDp = 800,
+)
+@Composable
+private fun NewsListPhonePreview() {
+    ToeicSpaceTheme { NewsListScreen(LoadedState, NewsListActions(), WindowWidth.COMPACT) }
+}
+
+@Preview(
+    name = "Tablet",
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+    widthDp = 1000,
+    heightDp = 760,
+)
+@Composable
+private fun NewsListTabletPreview() {
+    ToeicSpaceTheme { NewsListScreen(LoadedState, NewsListActions(), WindowWidth.EXPANDED) }
+}
+
+@Preview(
+    name = "Loading - Phone",
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+    widthDp = 360,
+    heightDp = 760,
+)
+@Composable
+private fun NewsListLoadingPreview() {
+    ToeicSpaceTheme { NewsListScreen(NewsListUiState(), NewsListActions(), WindowWidth.COMPACT) }
+}
+
+@Preview(
+    name = "Error - Tablet",
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+    widthDp = 840,
+    heightDp = 700,
+)
+@Composable
+private fun NewsListErrorPreview() {
+    ToeicSpaceTheme {
+        NewsListScreen(
+            NewsListUiState(isLoading = false, error = AppError.Network),
+            NewsListActions(),
+            WindowWidth.MEDIUM,
+        )
+    }
+}
+
+@Preview(
+    name = "Empty filtered - Phone",
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+    widthDp = 360,
+    heightDp = 760,
+)
+@Composable
+private fun NewsListEmptyPreview() {
+    ToeicSpaceTheme {
+        NewsListScreen(
+            NewsListUiState(
+                isLoading = false,
+                searchQuery = "zzz",
+                filter = NewsFilter(search = "zzz"),
+            ),
+            NewsListActions(),
+            WindowWidth.COMPACT,
+        )
+    }
+}
+
+@Preview(
+    name = "Offline - Phone",
+    showBackground = true,
+    backgroundColor = 0xFFE7FAFF,
+    widthDp = 360,
+    heightDp = 760,
+)
+@Composable
+private fun NewsListOfflinePreview() {
+    ToeicSpaceTheme {
+        NewsListScreen(
+            LoadedState.copy(refreshError = AppError.Network),
+            NewsListActions(),
+            WindowWidth.COMPACT,
+        )
+    }
+}
