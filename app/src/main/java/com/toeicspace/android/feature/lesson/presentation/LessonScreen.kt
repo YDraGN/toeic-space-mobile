@@ -1,10 +1,7 @@
 package com.toeicspace.android.feature.lesson.presentation
 
-import android.content.ActivityNotFoundException
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +39,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -65,6 +61,7 @@ import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.currentWindowWidth
+import com.toeicspace.android.core.ui.openInCustomTab
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -161,19 +158,6 @@ internal fun LessonRoute(
         modifier = modifier,
     )
 }
-
-/** False when no browser can show the link. */
-private fun Context.openInCustomTab(url: String): Boolean =
-    try {
-        CustomTabsIntent
-            .Builder()
-            .setShowTitle(true)
-            .build()
-            .launchUrl(this, url.toUri())
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    }
 
 /**
  * A lesson: video on top, then the title, the text and the files. Phones end with the course

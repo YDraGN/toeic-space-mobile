@@ -27,6 +27,7 @@
     <string name="common_action_sign_up_free">ĐĂNG KÝ MIỄN PHÍ</string>
     <string name="common_action_have_account">Tôi đã có tài khoản</string>
     <string name="common_msg_coming_soon">Tính năng đang được phát triển</string>
+    <string name="common_msg_no_browser">Không tìm thấy trình duyệt để mở trang này.</string>
     <string name="common_error_network">Không có kết nối mạng. Bạn kiểm tra Wi-Fi hoặc 4G rồi thử lại nhé.</string>
     <string name="common_error_server_unreachable">Chưa kết nối được tới máy chủ TOEICSpace. Bạn thử lại sau ít phút nhé.</string>
     <string name="common_error_server">Máy chủ đang bận. Bạn thử lại sau ít phút nhé.</string>
