@@ -3,6 +3,8 @@ package com.toeicspace.android.feature.video.presentation.watch
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -26,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.toeicspace.android.BuildConfig
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.theme.VideoBackdrop
@@ -33,8 +36,12 @@ import java.util.Locale
 
 private const val VIDEO_ASPECT_RATIO = 16f / 9f
 
-/** YouTube needs a real origin as referrer, or it refuses to embed (errors 152/153). */
-private const val PLAYER_ORIGIN = "https://www.youtube.com"
+/**
+ * How the app names itself to YouTube, sent as the page's referrer. YouTube asks for the application id written as an
+ * address and refuses to play for an empty referrer or for its own (errors 152/153):
+ * https://developers.google.com/youtube/terms/required-minimum-functionality#set-the-referer
+ */
+private const val PLAYER_ORIGIN = "https://${BuildConfig.APPLICATION_ID}"
 
 /** IFrame player state: playing. */
 private const val STATE_PLAYING = 1
@@ -90,6 +97,8 @@ internal fun YouTubePlayer(
     val webView =
         remember(videoId) {
             WebView(context).apply {
+                // Without a size of its own the WebView counts as wrap_content, and "height: 100%" in the page is 0.
+                layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
                 setBackgroundColor(VideoBackdrop.toArgb())
                 settings.javaScriptEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
@@ -190,6 +199,7 @@ private fun playerPage(
     <!DOCTYPE html>
     <html><head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <style>html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}#player{width:100%;height:100%}</style>
     </head><body>
     <div id="player"></div>
