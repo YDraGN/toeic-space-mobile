@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +34,7 @@ import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -91,11 +91,7 @@ internal fun GoalsPage(
     goals: List<String>,
 ) {
     LessonPage {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        ToeicSectionHeader(title = title, iconRes = R.drawable.ic_target, tone = LilacTone)
         if (goals.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.grammar_label_goals),
@@ -223,7 +219,7 @@ internal fun highlighted(
 
 @Composable
 private fun ExampleLine(example: KnowledgeExample) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(
             text = highlighted(example.sentence, example.label, PeachTone),
             style = AppTextStyles.ReadingBody,
@@ -231,8 +227,7 @@ private fun ExampleLine(example: KnowledgeExample) {
         )
         Text(
             text = example.translation,
-            style = AppTextStyles.Caption,
-            fontStyle = FontStyle.Italic,
+            style = AppTextStyles.TranslationSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         example.caption?.takeIf { it.isNotBlank() }?.let {
@@ -281,10 +276,10 @@ private fun TrapCard(trap: KnowledgeTrap) {
 @Composable
 internal fun SummaryPage(summary: List<String>) {
     LessonPage {
-        Text(
-            text = stringResource(R.string.grammar_label_summary),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.grammar_label_summary),
+            iconRes = R.drawable.ic_notepad,
+            tone = MintTone,
         )
         BulletList(summary)
     }
@@ -348,8 +343,7 @@ internal fun WordCard(
         word.exampleTranslation?.let {
             Text(
                 text = it,
-                style = AppTextStyles.Caption,
-                fontStyle = FontStyle.Italic,
+                style = AppTextStyles.TranslationSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

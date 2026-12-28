@@ -1,6 +1,7 @@
 package com.toeicspace.android.feature.classes.presentation.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,6 +34,7 @@ import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -155,14 +158,16 @@ private fun MyClassesScaffold(
 }
 
 @Composable
-private fun ClassGrid(
+private fun BoxScope.ClassGrid(
     state: MyClassesUiState,
     actions: MyClassesActions,
     windowWidth: WindowWidth,
 ) {
     // 16dp on every width, the same gutter as the sign-in screens.
     val horizontalPadding = Spacing.md
+    val gridState = rememberLazyGridState()
     LazyVerticalGrid(
+        state = gridState,
         columns =
             if (windowWidth.isAtLeastMedium) {
                 GridCells.Adaptive(
@@ -222,6 +227,7 @@ private fun ClassGrid(
             )
         }
     }
+    ScrollToTopButton(state = gridState)
 }
 
 private fun LazyGridScope.fullWidthItem(

@@ -15,8 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,6 +31,7 @@ import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -146,7 +145,7 @@ internal fun SummaryCard(results: ClassResults) {
                         text =
                             average?.let { percentText(it) }
                                 ?: stringResource(R.string.result_value_none),
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.displayLarge,
                         color = SunlitOnHero,
                     )
                     Text(
@@ -214,10 +213,10 @@ internal fun TrendCard(points: List<ScorePoint>) {
                 )
             }.joinToString(". ")
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.result_section_trend),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.result_section_trend),
+            iconRes = R.drawable.ic_bar_chart,
+            tone = SkyTone,
         )
         Column(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
             TrendLabels(shown.map { percentText(it.percent) }, OceanicInk)

@@ -18,7 +18,9 @@ class PracticeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeDictationRepository()
-    private val viewModel = PracticeViewModel(repository)
+
+    // Made inside a test, once the main dispatcher is replaced.
+    private val viewModel by lazy { PracticeViewModel(repository) }
 
     private fun started(authenticated: Boolean = true) =
         testRoadmap(

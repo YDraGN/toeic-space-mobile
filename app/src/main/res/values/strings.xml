@@ -18,6 +18,12 @@
     <string name="common_cd_close_navigation">Thu gọn thanh điều hướng</string>
     <string name="common_cd_change_avatar">Đổi ảnh đại diện</string>
     <string name="common_label_coming_soon">Sắp ra mắt</string>
+    <string name="common_label_playing">Đang phát</string>
+    <string name="common_cd_scroll_to_top">Lên đầu trang</string>
+    <string name="common_cd_theme_dark">Đổi sang giao diện tối</string>
+    <string name="common_cd_theme_light">Đổi sang giao diện sáng</string>
+    <string name="common_cd_close_search">Đóng tìm kiếm</string>
+    <string name="common_cd_clear_search">Xóa từ khóa</string>
     <string name="common_action_sign_up_free">ĐĂNG KÝ MIỄN PHÍ</string>
     <string name="common_action_have_account">Tôi đã có tài khoản</string>
     <string name="common_msg_coming_soon">Tính năng đang được phát triển</string>
@@ -69,7 +75,6 @@
     <string name="profile_label_terms">Điều khoản sử dụng</string>
     <string name="profile_label_privacy">Chính sách bảo mật</string>
     <string name="profile_label_version">Phiên bản</string>
-    <string name="profile_action_delete_account">Xoá tài khoản</string>
     <string name="account_info_hint_avatar">Chạm vào máy ảnh để chọn ảnh mới</string>
     <string name="account_info_hint_email">Email dùng để đăng nhập nên không đổi được.</string>
     <string name="account_info_action_save">Lưu thay đổi</string>
@@ -241,7 +246,6 @@
     <string name="course_cd_original_price">Giá gốc %1$s</string>
     <string name="course_cd_cover">Ảnh khoá học %1$s</string>
     <string name="course_hint_search">Tìm khoá học…</string>
-    <string name="course_cd_clear_search">Xoá từ khoá</string>
     <string name="course_cd_filter">Bộ lọc khoá học</string>
     <string name="course_label_all">Tất cả</string>
     <string name="course_label_result_count">%1$d khoá học</string>
@@ -711,8 +715,9 @@
     <string name="dictation_cd_voice">Đổi giọng đọc</string>
     <string name="dictation_cd_sentence">Câu %1$d</string>
     <string name="dictation_title_voice_sheet">Chọn giọng đọc</string>
-    <string name="dictation_body_voice_sheet">Bấm biểu tượng loa để nghe thử câu đang làm bằng giọng đó.</string>
+    <string name="dictation_body_voice_sheet">Bấm loa để nghe thử câu đang làm.</string>
     <string name="dictation_label_voice_group">Giọng %1$s</string>
+    <string name="dictation_action_confirm_voice">Dùng giọng này</string>
     <string name="dictation_cd_preview_voice">Nghe thử giọng %1$s</string>
     <string name="dictation_cd_listen_word">Nghe từ %1$s</string>
 
@@ -1139,7 +1144,6 @@
     <!-- News reader (G-1) -->
     <string name="news_label_progress">%1$d/%2$d bài đã đọc</string>
     <string name="news_search_hint">Tìm theo tiêu đề hoặc nguồn báo</string>
-    <string name="news_cd_clear_search">Xoá nội dung tìm kiếm</string>
     <string name="news_filter_all_topics">Tất cả chủ đề</string>
     <string name="news_filter_all_stages">Mọi chặng</string>
     <string name="news_stage_label">TOEIC %1$s</string>
@@ -1240,6 +1244,17 @@
     <string name="video_track_easy">Dễ</string>
     <string name="video_track_medium">Vừa</string>
     <string name="video_track_hard">Khó</string>
+    <string name="video_cd_search">Tìm video</string>
+    <string name="video_hint_search">Tìm theo tên video, kênh hoặc chủ đề</string>
+    <string name="video_hint_search_mine">Tìm theo tên video hoặc người chia sẻ</string>
+    <string name="video_cd_search_lines">Tìm trong lời thoại</string>
+    <string name="video_hint_search_lines">Tìm từ tiếng Anh hoặc tiếng Việt</string>
+    <string name="video_label_search_count">Tìm thấy %1$d video</string>
+    <string name="video_title_search_empty">Chưa thấy video nào khớp</string>
+    <string name="video_body_search_empty">Thử từ khóa ngắn hơn, hoặc từ khóa tiếng Anh nhé.</string>
+    <string name="video_body_search_more">Mới tìm trong các video đã tải. Bấm “Tải thêm video” để tìm tiếp.</string>
+    <string name="video_action_search_more">Tải thêm video</string>
+    <string name="video_body_search_lines_empty">Không có câu nào chứa từ này.</string>
     <string name="video_action_more">Xem thêm</string>
     <string name="video_cd_more_failed">Chưa tải thêm được video. Chạm để thử lại</string>
     <string name="video_cd_open">Xem video %1$s</string>
@@ -1707,6 +1722,7 @@
     <string name="vocab_title_tab">Sổ từ vựng</string>
     <string name="course_title_list">Khoá học</string>
     <string name="course_title_featured">Khoá học nổi bật</string>
+    <string name="course_title_featured_empty">Hiện tại chưa có khoá học nào</string>
     <string name="course_action_find">Tìm khoá học</string>
     <string name="classes_tab_title">Lớp của bạn</string>
     <string name="classes_tab_note_empty">Chưa có lớp nào</string>
@@ -1782,6 +1798,7 @@
     <string name="vocab_title_review_finished">Ôn xong %1$d từ!</string>
     <string name="vocab_label_remembered">đã nhớ</string>
     <string name="vocab_label_need_review">cần ôn lại</string>
+    <string name="news_cd_style">Đổi kiểu báo</string>
     <string name="news_title_style">Kiểu báo</string>
     <string name="news_label_language">Ngôn ngữ</string>
     <string name="news_label_background">Nền</string>

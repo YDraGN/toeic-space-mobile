@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
@@ -57,8 +56,8 @@ import com.toeicspace.android.feature.profile.presentation.components.ThemeCard
 private val ButtonIconSize = 20.dp
 
 /**
- * The learner's own space, and for now also the settings: account, app and support links, sign out
- * and delete account. When settings grow (theme, language) they move back to a screen of their own.
+ * The learner's own space, and for now also the settings: account, app and support links, sign out.
+ * When settings grow (theme, language) they move back to a screen of their own.
  */
 @Composable
 internal fun ProfileTab(
@@ -309,17 +308,6 @@ internal fun ProfileContent(
                     )
                 },
             )
-            // Google Play requires an in-app way to delete the account; the API is not ready yet.
-            ToeicListSection {
-                ToeicListRow(
-                    iconRes = R.drawable.ic_trash,
-                    label = stringResource(id = R.string.profile_action_delete_account),
-                    iconBackground = BlushTone.container,
-                    iconTint = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.error,
-                    onClick = onComingSoon,
-                )
-            }
         }
     }
 }

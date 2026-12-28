@@ -89,6 +89,10 @@ class HomeViewModel
 
         init {
             viewModelScope.launch {
+                // A load that is already running may have read the stage before it was saved.
+                dictationRepository.learnerStateSaved.collect { if (signedIn) load() }
+            }
+            viewModelScope.launch {
                 sessionRepository.session
                     .filterIsInstance<SessionState.Ready>()
                     .map { it.isSignedIn }

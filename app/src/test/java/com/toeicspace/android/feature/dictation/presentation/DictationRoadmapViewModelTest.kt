@@ -107,4 +107,14 @@ class DictationRoadmapViewModelTest {
         assertNull(vm.uiState.value.error)
         assertNotNull(vm.uiState.value.roadmap)
     }
+
+    @Test
+    fun `stars saved after leaving the stage bring the map up to date`() {
+        val vm = DictationRoadmapViewModel(repository)
+        assertNotNull(vm.uiState.value.roadmap)
+
+        repository.learnerStateSaved.tryEmit(Unit)
+
+        assertEquals(2, repository.roadmapCalls)
+    }
 }

@@ -51,13 +51,17 @@ fun ToneLabel(
     )
 }
 
-/** Selectable chip of a filter row: the brand gradient when selected, an outlined card otherwise. */
+/**
+ * Selectable chip of a filter row: the brand gradient when selected, an outlined card otherwise.
+ * [dense] trims the sides, for a few answers that should share one row.
+ */
 @Composable
 fun ToeicFilterChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    dense: Boolean = false,
 ) {
     val colors = LocalToeicColors.current
     val shape = ToeicSpaceShapes.small
@@ -69,13 +73,17 @@ fun ToeicFilterChip(
                 .background(if (selected) BrandGradientBrush else SolidColor(colors.card))
                 .border(Dimens.strokeThin, colors.line, shape)
                 .selectable(selected = selected, onClick = onClick)
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                .padding(
+                    horizontal = if (dense) Spacing.sm else Spacing.md,
+                    vertical = Spacing.sm,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             color = if (selected) OnHero else colors.ink,
+            maxLines = if (dense) 1 else Int.MAX_VALUE,
         )
     }
 }

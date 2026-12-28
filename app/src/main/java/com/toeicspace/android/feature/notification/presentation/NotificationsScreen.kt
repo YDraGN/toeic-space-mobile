@@ -35,9 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -52,9 +50,11 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PillButton
 import com.toeicspace.android.core.ui.components.SceneAppBar
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.pageBackground
@@ -221,6 +221,7 @@ private fun NotificationList(
                 item(key = "more") { MoreRow(state = state, onRetry = actions.onLoadMore) }
             }
         }
+        ScrollToTopButton(state = listState)
     }
 }
 
@@ -236,11 +237,15 @@ private fun LazyListScope.notificationItems(
     ).forEach { (titleRes, notifications) ->
         if (notifications.isEmpty()) return@forEach
         item(key = titleRes) {
-            Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.titleLarge,
-                color = OceanicInk,
-                modifier = Modifier.padding(top = Spacing.xs).semantics { heading() },
+            ToeicSectionHeader(
+                title = stringResource(titleRes),
+                iconRes =
+                    if (titleRes == R.string.notification_section_today) {
+                        R.drawable.ic_bell
+                    } else {
+                        R.drawable.ic_clock
+                    },
+                modifier = Modifier.padding(top = Spacing.xs),
             )
         }
         items(items = notifications, key = { it.id }) { notification ->

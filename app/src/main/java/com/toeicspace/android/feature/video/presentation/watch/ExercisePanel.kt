@@ -49,11 +49,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.BottomActionBar
+import com.toeicspace.android.core.ui.components.EvenButtonRow
+import com.toeicspace.android.core.ui.components.ListenButton
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SegmentedTabs
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
@@ -179,7 +182,7 @@ internal fun ExercisePanel(
                 if (isMeaningShown && line.translation != null) {
                     Text(
                         text = line.translation,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppTextStyles.Translation,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -439,25 +442,30 @@ private fun ExerciseTools(
     exercise: ExerciseState,
     actions: ExerciseActions,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        ExerciseTool(R.drawable.ic_volume, R.string.video_action_listen, Modifier.weight(1f)) {
-            actions.onListen(false)
-        }
-        ExerciseTool(R.drawable.ic_snail, R.string.video_action_slower, Modifier.weight(1f)) {
-            actions.onListen(true)
-        }
+    EvenButtonRow {
+        ListenButton(
+            text = stringResource(R.string.video_action_listen),
+            onClick = { actions.onListen(false) },
+            compact = true,
+            dense = true,
+        )
+        ListenButton(
+            text = stringResource(R.string.video_action_slower),
+            onClick = { actions.onListen(true) },
+            compact = true,
+            dense = true,
+            idleIcon = R.drawable.ic_snail,
+        )
         if (exercise.isLineDone) {
             ExerciseTool(
                 R.drawable.ic_rotate_ccw,
                 R.string.video_action_redo,
-                Modifier.weight(1f),
                 actions.onRetrySentence,
             )
         } else if (exercise.mode == ReaderMode.REWRITE) {
             ExerciseTool(
                 R.drawable.ic_lightbulb,
                 R.string.video_action_hint,
-                Modifier.weight(1f),
                 actions.onHint,
             )
         }
@@ -468,14 +476,13 @@ private fun ExerciseTools(
 private fun ExerciseTool(
     iconRes: Int,
     textRes: Int,
-    modifier: Modifier,
     onClick: () -> Unit,
 ) {
     SecondaryButton(
         text = stringResource(textRes),
         onClick = onClick,
-        modifier = modifier,
         compact = true,
+        dense = true,
         leadingIcon = {
             Icon(
                 painter = painterResource(iconRes),
@@ -512,19 +519,19 @@ private fun ExerciseBar(
                 .any { it.isNotBlank() }
         }
     BottomActionBar {
-        SecondaryButton(
-            text = stringResource(R.string.video_action_reveal),
-            onClick = actions.onReveal,
-            // Writing a sentence is tried once before its answer is given away.
-            enabled = !isRewrite || exercise.rewriteTurn.attempts > 0,
-            modifier = Modifier.weight(1f),
-        )
-        PrimaryButton(
-            text = stringResource(R.string.video_action_check),
-            onClick = actions.onCheck,
-            enabled = hasText,
-            modifier = Modifier.weight(1f),
-        )
+        EvenButtonRow(modifier = Modifier.weight(1f), spacing = Spacing.smd) {
+            SecondaryButton(
+                text = stringResource(R.string.video_action_reveal),
+                onClick = actions.onReveal,
+                // Writing a sentence is tried once before its answer is given away.
+                enabled = !isRewrite || exercise.rewriteTurn.attempts > 0,
+            )
+            PrimaryButton(
+                text = stringResource(R.string.video_action_check),
+                onClick = actions.onCheck,
+                enabled = hasText,
+            )
+        }
     }
 }
 

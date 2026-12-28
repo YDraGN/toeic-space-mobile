@@ -1,21 +1,21 @@
 package com.toeicspace.android.feature.classes.presentation.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,16 +24,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.theme.AppTextStyles
+import com.toeicspace.android.core.ui.theme.LilacTone
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
+import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PillShape
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.StudentClass
 import com.toeicspace.android.feature.classes.domain.StudentClassStatus
@@ -41,7 +47,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 private val InfoIconSize = 16.dp
-private val CardMascotSize = 76.dp
+private val CardTileSize = 46.dp
 
 /** Back and the screen title, like the course page. */
 @Composable
@@ -107,23 +113,6 @@ internal fun ClassStatusNote(
     }
 }
 
-/** Class code, the small kicker above the class name. */
-@Composable
-internal fun ClassCodeText(
-    code: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = code,
-        style = AppTextStyles.Caption,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-    )
-}
-
 /** A small icon and one line of text: the teacher or the dates on a class card. */
 @Composable
 internal fun ClassInfoLine(
@@ -152,29 +141,6 @@ internal fun ClassInfoLine(
     }
 }
 
-/** The status mascot on a soft circle in the status tone. Decorative: the status tag says it. */
-@Composable
-internal fun ClassMascot(
-    status: StudentClassStatus?,
-    size: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(status.mascotTone.container),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(status.mascotRes),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize().padding(Spacing.xs),
-        )
-    }
-}
-
 /** The sign-in screens' background picture behind both class screens. */
 @Composable
 internal fun ClassesPageBackground(
@@ -186,7 +152,7 @@ internal fun ClassesPageBackground(
     }
 }
 
-/** One class in the list: code and status, name, teacher and dates, with the status mascot. */
+/** One class in a list: its tile, name, teacher, dates with the status, and the next session. */
 @Composable
 internal fun ClassCard(
     studentClass: StudentClass,
@@ -194,34 +160,49 @@ internal fun ClassCard(
     modifier: Modifier = Modifier,
     nextSessionAt: Instant? = null,
 ) {
-    ToeicCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
+    val colors = LocalToeicColors.current
+    ToeicCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(Spacing.smd),
+        onClick = onClick,
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ClassCodeText(
-                        code = studentClass.code,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    studentClass.status?.let { ClassStatusTag(status = it) }
-                }
+            IconTile(
+                iconRes = R.drawable.ic_graduation_cap,
+                tone = classTone(studentClass.id),
+                size = CardTileSize,
+            )
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = studentClass.name,
-                    style = AppTextStyles.CourseTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                ClassInfoLine(iconRes = R.drawable.ic_account, text = studentClass.teacherText())
-                ClassInfoLine(iconRes = R.drawable.ic_calendar, text = studentClass.dateRangeText())
+                Text(
+                    text = studentClass.teacherText(),
+                    style = AppTextStyles.Caption,
+                    color = colors.inkSoft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    modifier = Modifier.padding(top = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = studentClass.dateRangeText(),
+                        style = AppTextStyles.Caption,
+                        color = colors.inkSoft,
+                        modifier = Modifier.weight(1f),
+                    )
+                    studentClass.status?.let { ClassStatusTag(status = it) }
+                }
                 nextSessionAt?.let {
                     ClassInfoLine(
                         iconRes = R.drawable.ic_clock,
@@ -231,12 +212,20 @@ internal fun ClassCard(
                                 it.sessionTimeText(),
                                 it.sessionShortDayText(),
                             ),
+                        modifier = Modifier.padding(top = Spacing.xs),
                     )
                 }
             }
-            ClassMascot(status = studentClass.status, size = CardMascotSize)
         }
     }
+}
+
+/** Neighbouring classes get different tiles; a class always keeps its own. */
+@Composable
+@ReadOnlyComposable
+private fun classTone(classId: String): TagTone {
+    val tones = listOf(SkyTone, LilacTone, PeachTone, MintTone)
+    return tones[Math.floorMod(classId.hashCode(), tones.size)]
 }
 
 internal val PreviewClasses =

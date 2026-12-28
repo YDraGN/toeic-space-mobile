@@ -5,8 +5,10 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.model.AuthUser
 import com.toeicspace.android.core.model.UserRole
+import com.toeicspace.android.feature.vocabulary.domain.SetProgress
 import com.toeicspace.android.feature.vocabulary.domain.StageProgress
 import com.toeicspace.android.feature.vocabulary.presentation.home.VocabularyHomeViewModel
+import com.toeicspace.android.testing.FakeFlashcardMarkRepository
 import com.toeicspace.android.testing.FakeSessionRepository
 import com.toeicspace.android.testing.FakeVocabularyRepository
 import com.toeicspace.android.testing.MainDispatcherRule
@@ -26,12 +28,14 @@ class VocabularyHomeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeVocabularyRepository()
+    private val marks = FakeFlashcardMarkRepository()
     private val user =
         AuthUser(id = "u1", fullName = "Lan", email = "lan@example.com", role = UserRole.User)
 
     private fun viewModel(signedIn: Boolean = false) =
         VocabularyHomeViewModel(
             repository = repository,
+            markRepository = marks,
             sessionRepository =
                 FakeSessionRepository(
                     isOnboardingCompleted = true,
@@ -198,5 +202,32 @@ class VocabularyHomeViewModelTest {
         assertFalse(state.isRefreshing)
         assertNull(state.error)
         assertEquals(2, state.stages.size)
+    }
+
+    @Test
+    fun `back from flashcards the progress is read again, after the last cards were sent`() {
+        val vm = viewModel(signedIn = true)
+        repository.progress["s1"] =
+            AppResult.Success(mapOf("set1" to SetProgress("set1", 50, 20, 5, 2)))
+        repository.stagesProgress =
+            AppResult.Success(mapOf("s1" to StageProgress("s1", 100, 30, 10, 2, 1)))
+
+        vm.onResume()
+
+        assertEquals(1, marks.flushCount)
+        assertEquals(
+            25,
+            vm.uiState.value.progress
+                .getValue("set1")
+                .learned,
+        )
+        assertEquals(2, repository.stagesProgressRequests)
+    }
+
+    @Test
+    fun `a guest has no progress to read again`() {
+        viewModel().onResume()
+
+        assertTrue(repository.progressRequests.isEmpty())
     }
 }

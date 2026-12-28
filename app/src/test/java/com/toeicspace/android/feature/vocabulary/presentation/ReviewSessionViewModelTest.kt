@@ -12,6 +12,7 @@ import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.navigation.ReviewSessionDestination
 import com.toeicspace.android.feature.vocabulary.presentation.review.ReviewSessionViewModel
 import com.toeicspace.android.feature.vocabulary.presentation.review.ReviewSummaryViewModel
+import com.toeicspace.android.testing.FakeFlashcardMarkRepository
 import com.toeicspace.android.testing.FakeNetworkMonitor
 import com.toeicspace.android.testing.FakeReviewRepository
 import com.toeicspace.android.testing.FakeSessionRepository
@@ -256,6 +257,7 @@ class ReviewSessionViewModelTest {
         val member =
             ReviewSummaryViewModel(
                 repository,
+                FakeFlashcardMarkRepository(),
                 FakeSessionRepository(isOnboardingCompleted = true, user = user),
             )
         assertEquals(true, member.uiState.value.isSignedIn)
@@ -274,6 +276,7 @@ class ReviewSessionViewModelTest {
         val guest =
             ReviewSummaryViewModel(
                 repository,
+                FakeFlashcardMarkRepository(),
                 FakeSessionRepository(isOnboardingCompleted = true, isGuest = true),
             )
         assertEquals(false, guest.uiState.value.isSignedIn)

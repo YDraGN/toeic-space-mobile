@@ -16,8 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -205,7 +203,7 @@ private fun WordDetails(
             if (info.exampleTranslation.isNotBlank()) {
                 Text(
                     text = info.exampleTranslation,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTextStyles.TranslationSmall,
                     color = colors.onSurfaceVariant,
                 )
             }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,12 +53,14 @@ import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SheetPage
 import com.toeicspace.android.core.ui.components.StarRow
 import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToeicSheet
 import com.toeicspace.android.core.ui.components.isConnectivityError
 import com.toeicspace.android.core.ui.components.stageMascot
@@ -199,7 +202,9 @@ internal fun GrammarRoadmapScreen(
                 }
             } else {
                 Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
+                    val listState = rememberLazyListState()
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxSize(),
                         contentPadding =
                             PaddingValues(
@@ -213,6 +218,7 @@ internal fun GrammarRoadmapScreen(
                             StageCard(stage = stage, state = state, actions = actions)
                         }
                     }
+                    ScrollToTopButton(state = listState)
                 }
             }
         }
@@ -399,17 +405,11 @@ private fun StageTitleRow(
     status: StageProgress,
 ) {
     val isDone = status.completedTopics >= stage.topics.size
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ToeicSectionHeader(
+        title = stringResource(R.string.grammar_label_stage_with_score, stage.order, stage.score),
+        iconRes = R.drawable.ic_map,
+        tone = stageTone(stage.order),
     ) {
-        Text(
-            text =
-                stringResource(R.string.grammar_label_stage_with_score, stage.order, stage.score),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
         Text(
             text =
                 stringResource(

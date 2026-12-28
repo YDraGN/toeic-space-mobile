@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -82,7 +83,8 @@ private val FocusRing = 3.dp
  * so UI tests (Maestro reads it as a resource id) tap and type into the field, not its helper text.
  * While focused, the whole field including the helper text is kept above the keyboard: by default
  * Compose only scrolls the input itself into view, which leaves hints such as the password rules
- * hidden behind it. [leadingIconRes] and [placeholder] hint at what goes in.
+ * hidden behind it. Hints of their own, such as `PasswordRules`, go in [hints] for the same reason.
+ * [leadingIconRes] and [placeholder] hint at what goes in.
  */
 @Composable
 fun ToeicTextField(
@@ -103,6 +105,7 @@ fun ToeicTextField(
     isValid: Boolean = false,
     placeholder: String? = null,
     @DrawableRes leadingIconRes: Int? = null,
+    hints: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalToeicColors.current
     var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
@@ -120,7 +123,10 @@ fun ToeicTextField(
     // Changes on every frame of the keyboard animation; the last run, once it settles, wins.
     val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(isFocused, imeBottom, helperText) {
-        if (isFocused) bringIntoViewRequester.bringIntoView()
+        if (!isFocused) return@LaunchedEffect
+        // The page takes its new, shorter height in this frame; scroll once it has it.
+        withFrameNanos {}
+        bringIntoViewRequester.bringIntoView()
     }
 
     Column(
@@ -200,6 +206,9 @@ fun ToeicTextField(
                 color = if (errorText != null) colors.error else colors.inkSoft,
                 modifier = Modifier.padding(start = Spacing.xs, top = Spacing.xs, end = Spacing.xs),
             )
+        }
+        if (hints != null) {
+            Box(modifier = Modifier.padding(top = Spacing.sm)) { hints() }
         }
     }
 }

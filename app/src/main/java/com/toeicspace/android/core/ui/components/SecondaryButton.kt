@@ -14,7 +14,11 @@ import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
 
-/** The second action beside or below a [PrimaryButton]. [compact] suits a button inside a card. */
+/**
+ * The second action beside or below a [PrimaryButton]. [compact] suits a button inside a card.
+ * [dense] packs the icon and the label closer, for three in an [EvenButtonRow]. [isActive] tints it
+ * while what it started, such as a sound, still runs.
+ */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -24,6 +28,8 @@ fun SecondaryButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     compact: Boolean = false,
+    isActive: Boolean = false,
+    dense: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
@@ -32,7 +38,7 @@ fun SecondaryButton(
         text = text,
         onClick = onClick,
         shape = shape,
-        background = SolidColor(colors.card),
+        background = SolidColor(if (isActive) colors.sky.container else colors.card),
         contentColor = colors.accent,
         borderColor = colors.line,
         lipColor = colors.shadow,
@@ -42,9 +48,15 @@ fun SecondaryButton(
         minHeight = if (compact) Dimens.smallKeySize else Dimens.buttonHeight,
         contentPadding =
             PaddingValues(
-                horizontal = if (compact) Spacing.smd else Spacing.space18,
+                horizontal =
+                    when {
+                        dense -> Spacing.sm
+                        compact -> Spacing.smd
+                        else -> Spacing.space18
+                    },
                 vertical = Spacing.sm,
             ),
+        iconGap = if (dense) Spacing.xs else Spacing.sm,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
     )

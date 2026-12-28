@@ -47,15 +47,17 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
+import com.toeicspace.android.core.ui.components.ListenIconButton
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
@@ -259,18 +261,18 @@ private fun ReviewBottomBar(
             }
         result != null && !state.isLoading && state.error == null ->
             BottomActionBar {
-                SecondaryButton(
-                    text = stringResource(R.string.vocab_action_back_to_vocabulary),
-                    onClick = actions.onBackToVocabulary,
-                    modifier = Modifier.weight(1f),
-                )
-                if (result.wordIds.isNotEmpty()) {
-                    PrimaryButton(
-                        text = stringResource(R.string.vocab_action_review_wrong_words),
-                        onClick = actions.onReviewWrongWords,
-                        enabled = !state.resultWaitingForNetwork,
-                        modifier = Modifier.weight(1f),
+                EvenButtonRow(modifier = Modifier.weight(1f), spacing = Spacing.smd) {
+                    SecondaryButton(
+                        text = stringResource(R.string.vocab_action_back_to_vocabulary),
+                        onClick = actions.onBackToVocabulary,
                     )
+                    if (result.wordIds.isNotEmpty()) {
+                        PrimaryButton(
+                            text = stringResource(R.string.vocab_action_review_wrong_words),
+                            onClick = actions.onReviewWrongWords,
+                            enabled = !state.resultWaitingForNetwork,
+                        )
+                    }
                 }
             }
     }
@@ -569,16 +571,14 @@ private fun FeedbackCard(
                         )
                     }
                 }
-                ToeicIconButton(
+                ListenIconButton(
                     onClick = onSpeak,
                     contentDescription =
                         stringResource(
                             R.string.vocab_cd_play_audio,
                             word.headword,
                         ),
-                ) {
-                    Icon(painter = painterResource(R.drawable.ic_volume), contentDescription = null)
-                }
+                )
             }
             word.example?.let {
                 Text(
@@ -646,7 +646,7 @@ private fun ResultContent(
         }
     }
     val wrong: @Composable () -> Unit = {
-        WrongWords(words = state.wrongWords, onSpeak = { speaker.speak(it) })
+        WrongWords(words = state.wrongWords, speaker = speaker)
     }
     if (windowWidth == WindowWidth.EXPANDED) {
         Row(
@@ -679,14 +679,14 @@ private fun ResultContent(
 @Composable
 private fun WrongWords(
     words: List<VocabularyWord>,
-    onSpeak: (String) -> Unit,
+    speaker: WordSpeaker,
 ) {
     if (words.isEmpty()) return
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.vocab_title_wrong_words, words.size),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.vocab_title_wrong_words, words.size),
+            iconRes = R.drawable.ic_refresh,
+            tone = BlushTone,
         )
         words.forEachIndexed { index, word ->
             if (index > 0) HorizontalDivider(color = SubtleBorder)
@@ -694,7 +694,8 @@ private fun WrongWords(
                 headword = word.headword,
                 phonetic = word.phonetic,
                 meaning = word.meaningVi,
-                onSpeak = { onSpeak(word.headword) },
+                onSpeak = { speaker.speak(word.headword) },
+                isSpeaking = speaker.speaking == word.headword,
             )
         }
     }

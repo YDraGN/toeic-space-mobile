@@ -21,6 +21,10 @@ object TestTags {
     const val TEACHER_APPLICATION_STATEMENT = "teacher_application_statement"
     const val TEACHER_APPLICATION_SUBMIT = "teacher_application_submit"
 
+    const val SEARCH_FIELD = "search_field"
+    const val SEARCH_TOGGLE = "search_toggle"
+    const val SCROLL_TO_TOP = "scroll_to_top"
+
     const val COURSE_SEARCH = "course_search"
     const val COURSE_FILTER = "course_filter"
     const val COURSE_ENROLL = "course_enroll"
@@ -38,6 +42,7 @@ object TestTags {
     // Practice hub and bilingual news (G-1)
     const val PRACTICE_NEWS = "practice_news"
     const val NEWS_SEARCH = "news_search"
+    const val NEWS_LIST_STYLE = "news_list_style"
     const val NEWS_MODE_SWITCH = "news_mode_switch"
     const val NEWS_ARTICLE_END = "news_article_end"
     const val NEWS_WORD_SHEET = "news_word_sheet"

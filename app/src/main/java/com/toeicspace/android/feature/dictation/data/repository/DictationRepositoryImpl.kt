@@ -19,6 +19,10 @@ import com.toeicspace.android.feature.dictation.domain.DictationRoadmap
 import com.toeicspace.android.feature.dictation.domain.DictationSkeleton
 import com.toeicspace.android.feature.dictation.domain.DictationVocabWord
 import com.toeicspace.android.feature.dictation.domain.HintMode
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -37,6 +41,13 @@ internal class DictationRepositoryImpl
     ) : DictationRepository {
         private val configMutex = Mutex()
         private var config: DictationConfig? = null
+
+        private val _learnerStateSaved =
+            MutableSharedFlow<Unit>(
+                extraBufferCapacity = 1,
+                onBufferOverflow = BufferOverflow.DROP_OLDEST,
+            )
+        override val learnerStateSaved: SharedFlow<Unit> = _learnerStateSaved.asSharedFlow()
 
         override suspend fun getConfig(): AppResult<DictationConfig> =
             configMutex.withLock {
@@ -118,6 +129,10 @@ internal class DictationRepositoryImpl
                     ),
                 )
             }.map { }
+                .also { result ->
+                    val isProgress = stars.isNotEmpty() || dailySeconds.isNotEmpty()
+                    if (isProgress && result is AppResult.Success) _learnerStateSaved.tryEmit(Unit)
+                }
 
         override fun audioUrl(
             itemId: Int,

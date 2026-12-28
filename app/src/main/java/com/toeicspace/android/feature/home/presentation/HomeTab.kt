@@ -72,7 +72,7 @@ private val GuestMascotSize = 112.dp
 
 /**
  * The first tab. Member: the word streak, the dictation stage in progress, the tasks of the day and
- * the games. Guest: an invitation to sign up, the same games to try and a look at the courses.
+ * the games and a look at the courses. Guest: an invitation to sign up, the same games to try and a look at the courses.
  */
 @Composable
 internal fun HomeTab(
@@ -105,7 +105,9 @@ internal fun HomeTab(
                         onClassClick = onClassClick,
                     ),
                 modifier = modifier,
-            )
+            ) {
+                FeaturedCourses(onCourseClick = onCourseClick, onAllClick = onCourseListClick)
+            }
         }
     }
 }
@@ -196,6 +198,7 @@ private fun MemberHome(
     games: GameActions,
     tasks: TaskActions,
     modifier: Modifier = Modifier,
+    courses: @Composable () -> Unit,
 ) {
     val firstName = (chrome.viewer as? Viewer.Member)?.givenName.orEmpty()
     MainTabPage(
@@ -242,6 +245,7 @@ private fun MemberHome(
                     TodaySection(state = state, actions = tasks)
                 }
                 GamesSection(title = stringResource(R.string.home_section_play), games = games)
+                courses()
             }
         }
     }
@@ -417,7 +421,7 @@ private fun MemberHomePreview() {
             state = PreviewToday,
             games = GameActions(),
             tasks = TaskActions(),
-        )
+        ) {}
     }
 }
 
@@ -430,7 +434,7 @@ private fun MemberHomeEmptyPreview() {
             state = HomeUiState(isLoading = false),
             games = GameActions(),
             tasks = TaskActions(),
-        )
+        ) {}
     }
 }
 

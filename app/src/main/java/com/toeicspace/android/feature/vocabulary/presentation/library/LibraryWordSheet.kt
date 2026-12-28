@@ -39,11 +39,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.components.ListenIconButton
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ThemePreviews
-import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.components.toErrorStateContent
@@ -155,12 +155,11 @@ private fun WordHeader(
                 }
                 ToneLabel(text = stringResource(word.partOfSpeech.labelRes()), tone = LilacTone)
             }
-            ToeicIconButton(
+            ListenIconButton(
                 onClick = { speaker.speak(word.headword) },
                 contentDescription = stringResource(R.string.vocab_cd_play_audio, word.headword),
-            ) {
-                Icon(painter = painterResource(R.drawable.ic_volume), contentDescription = null)
-            }
+                isPlaying = speaker.speaking == word.headword,
+            )
         }
     }
 }
@@ -184,10 +183,11 @@ private fun WordMeaning(word: VocabularyWord) {
                 .fillMaxWidth()
                 .drawBehind { drawRect(bar, size = Size(ExampleBar.toPx(), size.height)) }
                 .padding(start = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         Text(text = example, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
         word.exampleVi?.let {
-            Text(text = it, style = AppTextStyles.ReadingBody, color = colors.onSurfaceVariant)
+            Text(text = it, style = AppTextStyles.TranslationSmall, color = colors.onSurfaceVariant)
         }
     }
 }

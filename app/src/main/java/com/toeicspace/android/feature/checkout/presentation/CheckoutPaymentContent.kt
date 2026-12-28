@@ -30,16 +30,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
+import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.PriceGreen
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.checkout.domain.BankTransfer
 import com.toeicspace.android.feature.checkout.domain.CheckoutOrder
@@ -146,10 +150,10 @@ private fun QrCard(
     modifier: Modifier = Modifier,
 ) {
     ToeicCard(modifier = modifier.fillMaxWidth(), itemSpacing = Spacing.smd) {
-        Text(
-            text = stringResource(R.string.checkout_section_transfer),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.checkout_section_transfer),
+            iconRes = R.drawable.ic_phone,
+            tone = SkyTone,
         )
         Text(
             text = stringResource(R.string.checkout_hint_scan),
@@ -190,19 +194,17 @@ private fun QrCard(
             label = stringResource(R.string.checkout_label_order_code_name),
             value = order.orderCode,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        EvenButtonRow(spacing = Spacing.smd) {
             SecondaryButton(
                 text = stringResource(R.string.checkout_action_save_qr),
                 onClick = actions.onSaveQr,
                 isLoading = state.isSavingQr,
-                modifier = Modifier.weight(1f),
                 leadingIcon = { ButtonIcon(R.drawable.ic_download) },
             )
             SecondaryButton(
                 text = stringResource(R.string.checkout_action_share_qr),
                 onClick = actions.onShareQr,
                 isLoading = state.isPreparingShare,
-                modifier = Modifier.weight(1f),
                 leadingIcon = { ButtonIcon(R.drawable.ic_share) },
             )
         }
@@ -250,10 +252,10 @@ private fun TransferDetailsCard(
     val amountLabel = stringResource(R.string.checkout_label_amount)
     val memoLabel = stringResource(R.string.checkout_label_memo)
     ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.sm) {
-        Text(
-            text = stringResource(R.string.checkout_section_bank),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.checkout_section_bank),
+            iconRes = R.drawable.ic_copy,
+            tone = MintTone,
         )
         CopyableField(label = stringResource(R.string.checkout_label_bank), value = transfer.bank)
         CopyableField(

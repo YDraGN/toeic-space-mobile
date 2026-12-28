@@ -76,6 +76,8 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.ButtonFrame
 import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
+import com.toeicspace.android.core.ui.components.ListenButton
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
@@ -590,7 +592,7 @@ private fun CardSheet(
 }
 
 @Composable
-private fun headwordStyle() = MaterialTheme.typography.displayMedium
+private fun headwordStyle() = MaterialTheme.typography.displayLarge
 
 @Composable
 private fun CardFront(
@@ -628,17 +630,7 @@ private fun CardFront(
         word.phonetic?.let {
             Text(text = it, style = MaterialTheme.typography.bodyLarge, color = HintText)
         }
-        SecondaryButton(
-            text = stringResource(R.string.vocab_action_listen),
-            onClick = onSpeak,
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_volume),
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm),
-                )
-            },
-        )
+        ListenButton(text = stringResource(R.string.vocab_action_listen), onClick = onSpeak)
         Text(
             text = stringResource(R.string.vocab_hint_tap_to_flip),
             style = AppTextStyles.Caption,
@@ -723,14 +715,14 @@ private fun CardBack(word: VocabularyWord) {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 word.exampleVi?.let {
-                    Text(text = it, style = AppTextStyles.Caption, color = HintText)
+                    Text(text = it, style = AppTextStyles.TranslationSmall, color = HintText)
                 }
             }
         }
     }
 }
 
-/** Not yet / flip / known: the same as a swipe, for anyone who would rather tap. */
+/** Flip / not yet / known: the same as a swipe, for anyone who would rather tap. */
 @Composable
 private fun MarkControls(
     isFlipped: Boolean,
@@ -743,13 +735,6 @@ private fun MarkControls(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MarkButton(
-            mark = FlashcardMark.LEARNING,
-            text = stringResource(R.string.vocab_action_mark_learning),
-            enabled = enabled,
-            onClick = { onMark(FlashcardMark.LEARNING) },
-            modifier = Modifier.weight(1f),
-        )
         ToeicIconButton(
             onClick = onFlip,
             contentDescription =
@@ -759,13 +744,22 @@ private fun MarkControls(
         ) {
             Icon(painter = painterResource(R.drawable.ic_rotate_cw), contentDescription = null)
         }
-        MarkButton(
-            mark = FlashcardMark.KNOWN,
-            text = stringResource(R.string.vocab_action_mark_known),
-            enabled = enabled,
-            onClick = { onMark(FlashcardMark.KNOWN) },
-            modifier = Modifier.weight(1f).testTag(TestTags.VOCAB_FLASHCARD_NEXT),
-        )
+        // The two answers keep one height; with large letters they move under each other.
+        EvenButtonRow(modifier = Modifier.weight(1f)) {
+            MarkButton(
+                mark = FlashcardMark.LEARNING,
+                text = stringResource(R.string.vocab_action_mark_learning),
+                enabled = enabled,
+                onClick = { onMark(FlashcardMark.LEARNING) },
+            )
+            MarkButton(
+                mark = FlashcardMark.KNOWN,
+                text = stringResource(R.string.vocab_action_mark_known),
+                enabled = enabled,
+                onClick = { onMark(FlashcardMark.KNOWN) },
+                modifier = Modifier.testTag(TestTags.VOCAB_FLASHCARD_NEXT),
+            )
+        }
     }
 }
 
@@ -800,6 +794,8 @@ private fun MarkButton(
         enabled = enabled,
         leadingIcon = arrow.takeIf { !isKnown },
         trailingIcon = arrow.takeIf { isKnown },
+        contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.sm),
+        iconGap = Spacing.xs,
         modifier = modifier,
     )
 }

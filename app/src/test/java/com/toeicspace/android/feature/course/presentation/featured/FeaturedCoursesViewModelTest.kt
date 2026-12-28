@@ -4,7 +4,7 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.testing.FakeCourseRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,7 +20,7 @@ class FeaturedCoursesViewModelTest {
 
         viewModel.onResume()
 
-        assertEquals(listOf("1", "2"), viewModel.courses.value.map { it.id })
+        assertEquals(listOf("1", "2"), viewModel.courses.value?.map { it.id })
     }
 
     @Test
@@ -28,11 +28,21 @@ class FeaturedCoursesViewModelTest {
         repository.failure = AppError.Network
         val viewModel = FeaturedCoursesViewModel(repository)
         viewModel.onResume()
-        assertTrue(viewModel.courses.value.isEmpty())
+        assertNull(viewModel.courses.value)
 
         repository.failure = null
         viewModel.onResume()
 
-        assertEquals(2, viewModel.courses.value.size)
+        assertEquals(2, viewModel.courses.value?.size)
+    }
+
+    @Test
+    fun `a catalog without courses is empty, not still loading`() {
+        repository.courses = emptyList()
+        val viewModel = FeaturedCoursesViewModel(repository)
+
+        viewModel.onResume()
+
+        assertEquals(emptyList<Any>(), viewModel.courses.value)
     }
 }

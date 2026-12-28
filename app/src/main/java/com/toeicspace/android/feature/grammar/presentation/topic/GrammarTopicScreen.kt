@@ -49,6 +49,7 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SegmentedTabs
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToneLabel
@@ -275,6 +276,7 @@ private fun TopicBody(
                     LessonPart.EXERCISES -> exerciseItems(content, state.lesson, actions)
                 }
             }
+            ScrollToTopButton(state = listState)
         }
     }
 }

@@ -1,21 +1,30 @@
 package com.toeicspace.android.feature.course.presentation.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,9 +33,10 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
+import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.PeachTone
-import com.toeicspace.android.core.ui.theme.QuietFill
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.course.domain.CourseExamType
@@ -34,83 +44,90 @@ import com.toeicspace.android.feature.course.domain.CourseLevel
 import com.toeicspace.android.feature.course.domain.CoursePrice
 import com.toeicspace.android.feature.course.domain.CourseSummary
 
-private val CoverSize = 88.dp
-private val MetaRowHeight = 24.dp
+private val SideCoverWidth = 104.dp
+private val SideCardMinHeight = 92.dp
+private val TileWidth = 214.dp
+private val TileCoverHeight = 84.dp
 
 /**
- * A course in the catalog: square cover on the left, then exam, title, a two-line summary, level
- * and target score, and the price on a quiet strip. Fixed line counts keep the cards in a grid row
- * the same height.
+ * The card of a course in a list: the cover fills the left side from edge to edge, [content] sits
+ * beside it. The text decides the height, whatever the picture's own size.
  */
+@Composable
+internal fun CourseSideCard(
+    imageUrl: String?,
+    title: String,
+    seed: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCoverError: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ToeicCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(),
+        onClick = onClick,
+    ) {
+        Box {
+            Row(modifier = Modifier.matchParentSize()) {
+                CourseCover(
+                    imageUrl = imageUrl,
+                    courseTitle = title,
+                    seed = seed,
+                    shape = RectangleShape,
+                    aspectRatio = null,
+                    onImageError = onCoverError,
+                    modifier = Modifier.width(SideCoverWidth).fillMaxHeight(),
+                )
+                VerticalDivider(
+                    thickness = Dimens.strokeThin,
+                    color = LocalToeicColors.current.line,
+                )
+            }
+            Column(
+                modifier =
+                    Modifier
+                        .padding(start = SideCoverWidth + Dimens.strokeThin)
+                        .fillMaxWidth()
+                        .heightIn(min = SideCardMinHeight)
+                        .padding(horizontal = Spacing.smd, vertical = Spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
+                content = content,
+            )
+        }
+    }
+}
+
+/** A course in the catalog: cover on the left, then the title, its tags and a large price. */
 @Composable
 fun CourseCard(
     course: CourseSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ToeicCard(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(Spacing.md),
-        itemSpacing = Spacing.md,
+    CourseSideCard(
+        imageUrl = course.thumbnailUrl,
+        title = course.title,
+        seed = course.id,
         onClick = onClick,
+        modifier = modifier,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            CourseCover(
-                imageUrl = course.thumbnailUrl,
-                courseTitle = course.title,
-                seed = course.id,
-                modifier = Modifier.width(CoverSize),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                course.examType?.let { ExamTypeBadge(examType = it) }
-                // Every line keeps its height even when shorter or missing, so cards in a grid row
-                // line up instead of each ending at a different place.
-                Text(
-                    text = course.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = course.shortDescription.orEmpty(),
-                    style = AppTextStyles.Caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                CourseMetaRow(
-                    level = course.level,
-                    targetScore = course.targetScore,
-                    modifier = Modifier.padding(top = Spacing.xs),
-                )
-            }
-        }
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.small)
-                    .background(QuietFill)
-                    .padding(horizontal = Spacing.smd, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CoursePriceText(price = course.price)
-            Spacer(modifier = Modifier.weight(1f))
-            SeatsLabel(remainingSeats = course.remainingSeats)
-        }
+        Text(
+            text = course.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = LocalToeicColors.current.ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        CourseTags(course = course)
+        CoursePriceText(price = course.price, style = AppTextStyles.PriceBar)
     }
 }
 
 /**
- * A course as a narrow, tall tile: wide cover on top, then exam, title, a three-line summary, level
- * and target score, and the price strip. For rows of cards too narrow for [CourseCard]'s side cover,
- * such as the suggestions under a course. Fixed line counts keep tiles in a row the same height.
+ * A course as a narrow, tall tile: the cover on top from edge to edge, then title, tags and price.
+ * In a row whose height is the tallest tile's (`IntrinsicSize.Max`), pass `fillMaxHeight`: the
+ * prices then line up at the bottom.
  */
 @Composable
 fun CourseTileCard(
@@ -120,78 +137,84 @@ fun CourseTileCard(
 ) {
     ToeicCard(
         modifier = modifier,
-        contentPadding = PaddingValues(Spacing.md),
-        itemSpacing = Spacing.sm,
+        contentPadding = PaddingValues(),
+        itemSpacing = 0.dp,
         onClick = onClick,
     ) {
         CourseCover(
             imageUrl = course.thumbnailUrl,
             courseTitle = course.title,
             seed = course.id,
-            aspectRatio = TILE_COVER_RATIO,
-            modifier = Modifier.fillMaxWidth(),
+            shape = RectangleShape,
+            aspectRatio = null,
+            modifier = Modifier.fillMaxWidth().height(TileCoverHeight),
         )
-        course.examType?.let { ExamTypeBadge(examType = it) }
-        Text(
-            text = course.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            minLines = 2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+        HorizontalDivider(
+            thickness = Dimens.strokeThin,
+            color = LocalToeicColors.current.line,
         )
-        Text(
-            text = course.shortDescription.orEmpty(),
-            style = AppTextStyles.Caption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            minLines = TILE_SUMMARY_LINES,
-            maxLines = TILE_SUMMARY_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-        CourseMetaRow(level = course.level, targetScore = course.targetScore)
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.small)
-                    .background(QuietFill)
-                    .padding(horizontal = Spacing.smd, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.weight(1f).padding(Spacing.smd),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space6),
         ) {
-            CoursePriceText(price = course.price)
+            CourseTags(course = course)
+            Text(
+                text = course.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = LocalToeicColors.current.ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Spacer(modifier = Modifier.weight(1f))
-            SeatsLabel(remainingSeats = course.remainingSeats)
+            CoursePriceText(price = course.price)
         }
     }
 }
 
-private const val TILE_COVER_RATIO = 2.4f
-private const val TILE_SUMMARY_LINES = 3
-
-/**
- * Level meter and target score on one line: a course missing one or both still takes the same
- * room, and the line grows with large text.
- */
+/** Course tiles in a row that scrolls sideways, all as tall as the tallest. */
 @Composable
-fun CourseMetaRow(
-    level: CourseLevel?,
-    targetScore: Int?,
+internal fun CourseTileRow(
+    courses: List<CourseSummary>,
+    onCourseClick: (courseId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Not lazy: a handful of tiles, and this way they can share one height.
     Row(
-        modifier = modifier.heightIn(min = MetaRowHeight),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .horizontalScroll(rememberScrollState())
+                .height(IntrinsicSize.Max)
+                // Room for the shadows, which the scroll container would cut off.
+                .padding(end = Spacing.xs, bottom = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        level?.let { CourseLevelBadge(level = it) }
-        targetScore?.let {
+        courses.forEach { course ->
+            CourseTileCard(
+                course = course,
+                onClick = { onCourseClick(course.id) },
+                modifier = Modifier.width(TileWidth).fillMaxHeight(),
+            )
+        }
+    }
+}
+
+/** Exam, level, target score and seats, whichever the course has. */
+@Composable
+private fun CourseTags(course: CourseSummary) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space6),
+    ) {
+        course.examType?.let { ExamTypeBadge(examType = it) }
+        course.level?.let { CourseLevelBadge(level = it) }
+        course.targetScore?.let {
             ToneBadge(
                 text = stringResource(R.string.course_label_target, it),
                 tone = PeachTone,
                 iconRes = R.drawable.ic_target,
-                modifier = Modifier.weight(1f, fill = false),
             )
         }
+        SeatsLabel(remainingSeats = course.remainingSeats)
     }
 }
 
@@ -274,11 +297,15 @@ private fun CourseCardPreview() {
 private fun CourseTileCardPreview() {
     ToeicSpaceTheme {
         Row(
-            modifier = Modifier.padding(Spacing.md),
+            modifier = Modifier.padding(Spacing.md).height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
             PreviewCourses.forEach {
-                CourseTileCard(course = it, onClick = {}, modifier = Modifier.weight(1f))
+                CourseTileCard(
+                    course = it,
+                    onClick = {},
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
             }
         }
     }

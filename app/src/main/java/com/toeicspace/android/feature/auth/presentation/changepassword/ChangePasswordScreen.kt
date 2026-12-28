@@ -169,10 +169,12 @@ internal fun ChangePasswordScreen(
                             )
                         },
                     isPassword = true,
-                )
-                PasswordRules(
-                    password = uiState.newPassword,
-                    rules = AuthValidator.resetPasswordRules,
+                    hints = {
+                        PasswordRules(
+                            password = uiState.newPassword,
+                            rules = AuthValidator.resetPasswordRules,
+                        )
+                    },
                 )
                 ToeicTextField(
                     value = uiState.confirmPassword,

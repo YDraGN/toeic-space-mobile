@@ -56,6 +56,8 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
+import com.toeicspace.android.core.ui.components.ListenButton
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SceneAppBar
@@ -302,7 +304,7 @@ private fun SentenceCard(
         if (sentence.translation.isNotBlank()) {
             Text(
                 text = sentence.translation,
-                style = MaterialTheme.typography.bodyLarge,
+                style = AppTextStyles.TranslationLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -360,24 +362,17 @@ private fun ListenButtons(
     isPlaying: Boolean,
     actions: NewsDictationActions,
 ) {
-    val playing = stringResource(R.string.dictation_cd_listening)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        SecondaryButton(
+    EvenButtonRow {
+        ListenButton(
             text = stringResource(R.string.dictation_action_listen),
             onClick = actions.onPlay,
-            modifier =
-                Modifier.weight(1f).semantics {
-                    if (isPlaying) contentDescription = playing
-                },
-            leadingIcon = {
-                SmallIcon(if (isPlaying) R.drawable.ic_volume else R.drawable.ic_headphones)
-            },
+            isPlaying = isPlaying,
+            idleIcon = R.drawable.ic_headphones,
         )
-        SecondaryButton(
+        ListenButton(
             text = stringResource(R.string.dictation_action_slow),
             onClick = actions.onPlaySlow,
-            modifier = Modifier.weight(1f),
-            leadingIcon = { SmallIcon(R.drawable.ic_snail) },
+            idleIcon = R.drawable.ic_snail,
         )
     }
 }

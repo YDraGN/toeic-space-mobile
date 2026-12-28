@@ -2,6 +2,7 @@ package com.toeicspace.android.feature.grammar.presentation.mistakes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,6 +40,7 @@ import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -151,12 +154,14 @@ internal fun GrammarMistakesScreen(
 }
 
 @Composable
-private fun MistakesList(
+private fun BoxScope.MistakesList(
     state: GrammarMistakesUiState,
     actions: GrammarMistakesActions,
     columns: Int,
 ) {
+    val gridState = rememberLazyGridState()
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(columns),
         modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxSize(),
         contentPadding = PaddingValues(Spacing.md),
@@ -193,6 +198,7 @@ private fun MistakesList(
             }
         }
     }
+    ScrollToTopButton(state = gridState)
 }
 
 @Composable

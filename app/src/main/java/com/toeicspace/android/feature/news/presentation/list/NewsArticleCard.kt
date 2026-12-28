@@ -57,7 +57,7 @@ internal fun NewsLeadStory(
         Text(text = article.titleEn, style = paper.paperHeadline(LEAD_SIZE))
         Text(
             text = article.titleVi,
-            style = AppTextStyles.ReadingBody,
+            style = AppTextStyles.Translation,
             color = paper.inkSoft,
         )
         StoryMeta(article)
@@ -85,7 +85,7 @@ internal fun NewsArticleRow(
                 Text(text = article.titleEn, style = paper.paperHeadline(ROW_SIZE))
                 Text(
                     text = article.titleVi,
-                    style = AppTextStyles.Caption,
+                    style = AppTextStyles.TranslationSmall,
                     color = paper.inkSoft,
                 )
                 StoryMeta(article)

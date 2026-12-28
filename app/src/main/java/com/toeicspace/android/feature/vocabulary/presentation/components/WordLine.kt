@@ -4,20 +4,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.ListenIconButton
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.components.ToneLabel
@@ -36,6 +34,7 @@ internal fun WordLine(
     meaning: String,
     onSpeak: () -> Unit,
     modifier: Modifier = Modifier,
+    isSpeaking: Boolean = false,
     labels: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -69,13 +68,11 @@ internal fun WordLine(
             )
             labels?.invoke()
         }
-        IconButton(onClick = onSpeak) {
-            Icon(
-                painter = painterResource(R.drawable.ic_volume),
-                contentDescription = stringResource(R.string.vocab_cd_play_audio, headword),
-                tint = colors.accent,
-            )
-        }
+        ListenIconButton(
+            onClick = onSpeak,
+            contentDescription = stringResource(R.string.vocab_cd_play_audio, headword),
+            isPlaying = isSpeaking,
+        )
         actions()
     }
 }

@@ -174,8 +174,8 @@ private fun ToeicListSectionPreview() {
             )
             ToeicListDivider()
             ToeicListRow(
-                iconRes = R.drawable.ic_trash,
-                label = "Xóa tài khoản",
+                iconRes = R.drawable.ic_log_out,
+                label = "Đăng xuất",
                 iconBackground = BlushTone.container,
                 iconTint = MaterialTheme.colorScheme.error,
                 contentColor = MaterialTheme.colorScheme.error,

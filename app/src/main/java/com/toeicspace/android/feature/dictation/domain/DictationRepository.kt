@@ -1,6 +1,7 @@
 package com.toeicspace.android.feature.dictation.domain
 
 import com.toeicspace.android.core.common.AppResult
+import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * Content service dictation game (`content/api/v1/dictation`). Everything but the learner state
@@ -8,6 +9,12 @@ import com.toeicspace.android.core.common.AppResult
  * The server keeps the answers: a sentence is a frame of letter counts until it is checked.
  */
 interface DictationRepository {
+    /**
+     * The server took the stars or the study time of a stage. They are sent after the learner
+     * left the stage, so a page that shows them reads them again when this fires.
+     */
+    val learnerStateSaved: SharedFlow<Unit>
+
     /** Voices and unlock rules; read once and kept for the session of the app. */
     suspend fun getConfig(): AppResult<DictationConfig>
 

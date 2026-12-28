@@ -75,6 +75,9 @@ class NewsListViewModel
 
         init {
             viewModelScope.launch {
+                newsRepository.progressChanges.collect { showProgress() }
+            }
+            viewModelScope.launch {
                 loadLook()
                 val session =
                     sessionRepository.session
@@ -91,6 +94,13 @@ class NewsListViewModel
         private suspend fun loadLook() {
             val look = newsRepository.localReaderMode()?.look ?: return
             _uiState.update { it.copy(look = look) }
+        }
+
+        /** The same choice the reader keeps; its next article opens on this paper too. */
+        fun onLookChange(look: ReaderLook) {
+            if (_uiState.value.look == look) return
+            _uiState.update { it.copy(look = look) }
+            viewModelScope.launch { newsRepository.setLocalReaderLook(look) }
         }
 
         fun onSearchQueryChange(query: String) {
@@ -132,8 +142,16 @@ class NewsListViewModel
             if (_uiState.value.articles.isEmpty()) return
             viewModelScope.launch {
                 loadLook()
-                val progress = newsRepository.knownProgress()
-                _uiState.update { it.copy(articles = it.articles.withProgress(progress)) }
+                showProgress()
+            }
+        }
+
+        private suspend fun showProgress() {
+            val progress = newsRepository.knownProgress()
+            _uiState.update { state ->
+                val articles = state.articles.withProgress(progress)
+                val newlyDone = articles.count { it.done } - state.articles.count { it.done }
+                state.copy(articles = articles, doneCount = state.doneCount + newlyDone)
             }
         }
 

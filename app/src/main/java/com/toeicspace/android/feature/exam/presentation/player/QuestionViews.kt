@@ -181,7 +181,7 @@ private fun PassageSheet(
             if (translationOpen) {
                 Text(
                     text = richText(group.translation),
-                    style = AppTextStyles.ReadingBody,
+                    style = AppTextStyles.TranslationSmall,
                     color = HintText,
                 )
             }
@@ -397,7 +397,7 @@ private fun RevealBox(reveal: QuestionReveal) {
                 )
             }
             translation?.let {
-                Text(richText(it), style = MaterialTheme.typography.bodyMedium, color = HintText)
+                Text(richText(it), style = AppTextStyles.Translation, color = HintText)
             }
         }
         reveal.explanation?.takeIf { it.isNotBlank() }?.let {

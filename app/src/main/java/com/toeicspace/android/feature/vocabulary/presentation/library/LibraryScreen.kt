@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ScreenPreviews
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -273,7 +275,9 @@ private fun LibraryBody(
         onRefresh = actions.onRefresh,
         modifier = Modifier.widthIn(max = LibraryMaxWidth).fillMaxSize(),
     ) {
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
@@ -325,6 +329,7 @@ private fun LibraryBody(
                             word = word,
                             onClick = { actions.onWordClick(word) },
                             onSpeak = { speaker.speak(word.word.headword) },
+                            isSpeaking = speaker.speaking == word.word.headword,
                             modifier = Modifier.padding(horizontal = Spacing.md),
                         )
                     }
@@ -336,6 +341,7 @@ private fun LibraryBody(
                 }
             }
         }
+        ScrollToTopButton(state = listState)
     }
 }
 
@@ -529,6 +535,7 @@ private fun LibraryWordCard(
     onClick: () -> Unit,
     onSpeak: () -> Unit,
     modifier: Modifier = Modifier,
+    isSpeaking: Boolean = false,
 ) {
     ToeicCard(
         modifier = modifier.fillMaxWidth().testTag(TestTags.LIBRARY_WORD),
@@ -541,6 +548,7 @@ private fun LibraryWordCard(
             phonetic = word.word.phonetic,
             meaning = word.word.meaningVi,
             onSpeak = onSpeak,
+            isSpeaking = isSpeaking,
             modifier = Modifier.padding(vertical = Spacing.sm),
             labels = {
                 WordStateLabels(word)

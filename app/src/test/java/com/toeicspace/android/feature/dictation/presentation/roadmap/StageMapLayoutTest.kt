@@ -96,8 +96,41 @@ class StageMapLayoutTest {
     }
 
     @Test
-    fun anotherNumberOfStagesHasNoPainting() {
-        assertFalse(StageMapLayout(level = 1, stageCount = 99).hasPainting)
+    fun moreStagesStandCloserTogetherOnTheSamePainting() {
+        val painted = StageMapLayout(level = 2, stageCount = 80)
+        val layout = StageMapLayout(level = 2, stageCount = 90)
+        assertTrue(layout.hasPainting)
+        assertEquals(90, layout.stages.size)
+        assertEquals(painted.height, layout.height, 0f)
+        assertEquals(painted.stages.first().y, layout.stages.first().y, 0.1f)
+        assertEquals(painted.stages.last().x, layout.stages.last().x, 0.1f)
+        assertEquals(painted.stages.last().y, layout.stages.last().y, 0.1f)
+        val steps = layout.stages.zipWithNext { a, b -> b.y - a.y }
+        assertTrue("nodes would overlap: ${steps.min()}", steps.min() > 85f)
+    }
+
+    @Test
+    fun aShortLevelUsesTheTopOfThePainting() {
+        val painted = StageMapLayout(level = 3, stageCount = 80)
+        val layout = StageMapLayout(level = 3, stageCount = 12)
+        assertTrue(layout.hasPainting)
+        assertEquals(painted.stages.take(12), layout.stages)
+        assertTrue(layout.height < painted.height)
+        assertEquals(painted.height, layout.paintingHeight, 0f)
+    }
+
+    @Test
+    fun everyLevelKeepsItsPaintingWhenItsCoursesChange() {
+        (1..5).forEach { level ->
+            listOf(1, 40, 79, 80, 90, 100).forEach { count ->
+                assertTrue("$level/$count", StageMapLayout(level, count).hasPainting)
+            }
+        }
+    }
+
+    @Test
+    fun farTooManyStagesHaveNoPainting() {
+        assertFalse(StageMapLayout(level = 2, stageCount = 200).hasPainting)
         assertFalse(StageMapLayout(level = 9, stageCount = 80).hasPainting)
     }
 

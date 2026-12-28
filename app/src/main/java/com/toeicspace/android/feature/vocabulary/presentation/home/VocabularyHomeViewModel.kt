@@ -7,6 +7,7 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
+import com.toeicspace.android.feature.vocabulary.domain.FlashcardMarkRepository
 import com.toeicspace.android.feature.vocabulary.domain.SetProgress
 import com.toeicspace.android.feature.vocabulary.domain.StageProgress
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyRepository
@@ -61,6 +62,7 @@ class VocabularyHomeViewModel
     @Inject
     constructor(
         private val repository: VocabularyRepository,
+        private val markRepository: FlashcardMarkRepository,
         sessionRepository: SessionRepository,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(VocabularyHomeUiState())
@@ -95,6 +97,19 @@ class VocabularyHomeViewModel
         fun onRetry() {
             if (_uiState.value.isLoading) return
             loadStages(refreshing = false)
+        }
+
+        /** Back from flashcards or a review: the words learned in the sets have moved on. */
+        fun onResume() {
+            val state = _uiState.value
+            val stageId = state.selectedStageId ?: return
+            if (!state.isSignedIn) return
+            viewModelScope.launch {
+                // The last cards may still be on their way; their answers count as well.
+                markRepository.flushPending()
+                loadProgress(stageId)
+                loadStagesProgress()
+            }
         }
 
         fun onRefresh() {

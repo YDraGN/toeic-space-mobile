@@ -67,6 +67,7 @@ import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.currentWindowWidth
@@ -253,6 +254,7 @@ internal fun NewsArticleScreen(
                         actions = actions,
                         listState = listState,
                     )
+                    if (state.article != null) ScrollToTopButton(state = listState)
                 }
                 if (state.article != null) {
                     ReadingLine(listState)
@@ -550,7 +552,7 @@ private fun ArticleHead(
             text = article.titleVi,
             style =
                 paper.paperBody(fontSize).copy(
-                    fontStyle = if (paper.isClassic) FontStyle.Italic else FontStyle.Normal,
+                    fontStyle = FontStyle.Italic,
                     color = paper.inkSoft,
                 ),
         )
@@ -619,6 +621,9 @@ private fun ArticlePicture(article: NewsArticle) {
     }
 }
 
+/** A translation is set this much smaller than the English above it. */
+private const val TRANSLATION_STEP = 2
+
 /** English (tappable words), Vietnamese, or English followed by its translation. */
 @Composable
 private fun ParagraphBlock(
@@ -646,7 +651,10 @@ private fun ParagraphBlock(
                 text = paragraph.translation,
                 style =
                     if (mode == NewsReadingMode.BILINGUAL) {
-                        paper.paperBody(fontSize - 1).copy(color = paper.inkSoft)
+                        paper.paperBody(fontSize - TRANSLATION_STEP).copy(
+                            fontStyle = FontStyle.Italic,
+                            color = paper.inkSoft,
+                        )
                     } else {
                         style
                     },

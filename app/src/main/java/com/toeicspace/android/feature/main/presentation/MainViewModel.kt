@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.Clock
 import com.toeicspace.android.core.data.repository.SessionRepository
+import com.toeicspace.android.core.data.repository.ThemeRepository
 import com.toeicspace.android.core.model.SessionState
+import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
@@ -87,6 +89,7 @@ class MainViewModel
         private val sessionRepository: SessionRepository,
         private val profileRepository: ProfileRepository,
         private val clock: Clock,
+        private val themeRepository: ThemeRepository,
     ) : ViewModel() {
         private val hour = MutableStateFlow(currentHour())
 
@@ -141,6 +144,15 @@ class MainViewModel
         /** Back in the app, maybe in another part of the day: the greeting and the scene follow. */
         fun onResume() {
             hour.value = currentHour()
+        }
+
+        /** The key in the header: from now on this look, whatever the device is set to. */
+        fun onThemeToggle(isDark: Boolean) {
+            viewModelScope.launch {
+                themeRepository.setTheme(
+                    if (isDark) ThemePreference.DARK else ThemePreference.LIGHT,
+                )
+            }
         }
 
         fun onSignOutClick() {

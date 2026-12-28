@@ -52,6 +52,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.BottomActionBar
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.PrimaryButton
@@ -431,18 +432,18 @@ private fun LessonNavButtons(
 ) {
     val previous = state.previous
     val next = state.next
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+    EvenButtonRow(modifier = modifier, spacing = Spacing.smd) {
         SecondaryButton(
             text = stringResource(R.string.lesson_action_previous),
             onClick = { previous?.let { onLessonSelect(it.id) } },
             enabled = previous != null,
-            modifier = Modifier.weight(1f).testTag(TestTags.LESSON_PREVIOUS),
+            modifier = Modifier.testTag(TestTags.LESSON_PREVIOUS),
         )
         PrimaryButton(
             text = stringResource(R.string.lesson_action_next),
             onClick = { next?.let { onLessonSelect(it.id) } },
             enabled = next != null,
-            modifier = Modifier.weight(1f).testTag(TestTags.LESSON_NEXT),
+            modifier = Modifier.testTag(TestTags.LESSON_NEXT),
         )
     }
 }

@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.news.domain
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.common.Loaded
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * Bilingual news ("Báo song ngữ"). Reading is open to everyone; the signed-in calls ([openArticle],
@@ -10,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
  * stays on this device until they sign in.
  */
 interface NewsRepository {
+    /** [knownProgress] changed: an article was read further or to its end. */
+    val progressChanges: SharedFlow<Unit>
+
     suspend fun getArticles(
         filter: NewsFilter,
         page: Int,

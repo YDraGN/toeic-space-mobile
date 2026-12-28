@@ -4,6 +4,8 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.feature.news.domain.NewsProgress
 import com.toeicspace.android.feature.news.domain.NewsStage
 import com.toeicspace.android.feature.news.domain.NewsTopic
+import com.toeicspace.android.feature.news.domain.ReaderLook
+import com.toeicspace.android.feature.news.domain.ReaderStyle
 import com.toeicspace.android.feature.news.presentation.list.NEWS_SEARCH_DEBOUNCE_MILLIS
 import com.toeicspace.android.feature.news.presentation.list.NewsListViewModel
 import com.toeicspace.android.testing.FakeNewsRepository
@@ -212,5 +214,37 @@ class NewsListViewModelTest {
             assertFalse(first.done)
             assertTrue(second.done)
             assertEquals(300, second.readingSeconds)
+        }
+
+    @Test
+    fun `an article finished in the reader is ticked and counted`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started(signedIn = true)
+            val before = viewModel.uiState.value.doneCount
+            repository.progress = mapOf("a1" to NewsProgress(done = true, readingSeconds = 90))
+
+            repository.progressChanges.tryEmit(Unit)
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertTrue(state.articles.first { it.slug == "a1" }.done)
+            assertEquals(before + 1, state.doneCount)
+
+            viewModel.onScreenResumed()
+            runCurrent()
+            assertEquals(before + 1, viewModel.uiState.value.doneCount)
+        }
+
+    @Test
+    fun `the paper picked on the list is kept for the reader`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            val look = ReaderLook(style = ReaderStyle.MODERN, isDark = true)
+
+            viewModel.onLookChange(look)
+            runCurrent()
+
+            assertEquals(look, viewModel.uiState.value.look)
+            assertEquals(look, repository.localReaderMode()?.look)
         }
 }

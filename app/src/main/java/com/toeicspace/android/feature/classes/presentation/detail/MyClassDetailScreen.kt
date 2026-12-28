@@ -782,10 +782,10 @@ private fun FactsSection(studentClass: StudentClass) {
 @Composable
 private fun DescriptionCard(description: String?) {
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.my_classes_label_description),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.my_classes_label_description),
+            iconRes = R.drawable.ic_info,
+            tone = SkyTone,
         )
         Text(
             text = description ?: stringResource(R.string.my_classes_value_no_description),

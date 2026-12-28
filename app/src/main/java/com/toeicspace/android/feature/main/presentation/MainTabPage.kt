@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicScenePage
 import com.toeicspace.android.core.ui.components.UserAvatar
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.studytools.navigation.StudyToolsEntry
 import com.toeicspace.android.feature.studytools.presentation.entry.StudyToolsKey
@@ -42,6 +44,7 @@ data class MainTabChrome(
     val homeScene: ToeicScene = ToeicScene.LIGHTHOUSE_MORNING,
     val unreadCount: Int = 0,
     val onNotificationsClick: () -> Unit = {},
+    val onThemeToggle: (isDark: Boolean) -> Unit = {},
     val onSignInClick: () -> Unit = {},
     val onSignUpClick: () -> Unit = {},
     val onAvatarClick: () -> Unit = {},
@@ -75,9 +78,11 @@ internal fun MainTabPage(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 BrandLogoTile()
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
+                // On a narrow phone a running timer beside "Đăng nhập" needs a second line.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) { HeaderKeys(chrome = chrome) }
             }
             Row(
@@ -109,33 +114,59 @@ internal fun MainTabPage(
     }
 }
 
-/** The study tools and the bell for a member; a guest gets "Đăng nhập" instead of the bell. */
+/** The study tools and light or dark, then the bell for a member or "Đăng nhập" for a guest. */
 @Composable
 private fun HeaderKeys(chrome: MainTabChrome) {
+    chrome.studyTools?.let { StudyToolsKey(entry = it) }
+    ThemeKey(onThemeToggle = chrome.onThemeToggle)
     when (chrome.viewer) {
-        Viewer.Guest -> {
+        Viewer.Guest ->
             PillButton(
                 text = stringResource(id = R.string.auth_action_go_to_sign_in),
                 onClick = chrome.onSignInClick,
             )
-            chrome.studyTools?.let { StudyToolsKey(entry = it) }
-        }
-        is Viewer.Member -> {
-            chrome.studyTools?.let { StudyToolsKey(entry = it) }
-            val unread = chrome.unreadCount
-            ToeicIconButton(
+        is Viewer.Member ->
+            NotificationKey(
+                unread = chrome.unreadCount,
                 onClick = chrome.onNotificationsClick,
-                badgeCount = unread.takeIf { it > 0 },
-                contentDescription =
-                    if (unread > 0) {
-                        stringResource(R.string.notification_cd_bell_unread, unread)
-                    } else {
-                        stringResource(R.string.common_cd_notifications)
-                    },
-            ) {
-                Icon(painter = painterResource(id = R.drawable.ic_bell), contentDescription = null)
-            }
-        }
+            )
+    }
+}
+
+/** Shows the look it switches to: a moon by day, a sun by night. */
+@Composable
+private fun ThemeKey(onThemeToggle: (isDark: Boolean) -> Unit) {
+    val isDark = LocalToeicColors.current.isDark
+    ToeicIconButton(
+        onClick = { onThemeToggle(!isDark) },
+        contentDescription =
+            stringResource(
+                if (isDark) R.string.common_cd_theme_light else R.string.common_cd_theme_dark,
+            ),
+    ) {
+        Icon(
+            painter = painterResource(if (isDark) R.drawable.ic_sun else R.drawable.ic_moon),
+            contentDescription = null,
+        )
+    }
+}
+
+@Composable
+private fun NotificationKey(
+    unread: Int,
+    onClick: () -> Unit,
+) {
+    ToeicIconButton(
+        onClick = onClick,
+        badgeCount = unread.takeIf { it > 0 },
+        contentDescription =
+            if (unread > 0) {
+                stringResource(R.string.notification_cd_bell_unread, unread)
+            } else {
+                stringResource(R.string.common_cd_notifications)
+            },
+    ) {
+        Icon(painter = painterResource(id = R.drawable.ic_bell), contentDescription = null)
     }
 }
 

@@ -62,7 +62,7 @@ internal val StudentClassStatus.tone: TagTone
         }
 
 /**
- * The mascot on a class card and the class header: reading while the class runs, waiting while it
+ * The mascot on the class header: reading while the class runs, waiting while it
  * is paused, determined before it opens, proud once it is done, warm when it is kept as a memory.
  * A status this app version does not know gets the plain mascot.
  */
@@ -77,11 +77,6 @@ internal val StudentClassStatus?.mascotRes: Int
             StudentClassStatus.ARCHIVED -> R.drawable.oy2_warm
             null -> R.drawable.oy2_base
         }
-
-/** Soft circle behind the mascot, in the status tone; sky for an unknown status. */
-internal val StudentClassStatus?.mascotTone: TagTone
-    @Composable @ReadOnlyComposable
-    get() = this?.tone ?: SkyTone
 
 @Composable
 internal fun LocalDate?.classDateText(): String =

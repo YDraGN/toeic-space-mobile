@@ -23,6 +23,7 @@ import com.toeicspace.android.feature.news.domain.NewsVocabularyItem
 import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 
 fun testNewsSummary(slug: String) =
@@ -88,6 +89,8 @@ class FakeNewsRepository(
     var articles: List<NewsArticleSummary> = (1..5).map { testNewsSummary("a$it") },
     private val pageSize: Int = 2,
 ) : NewsRepository {
+    override val progressChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     var failure: AppError? = null
     var failOnPage: Int? = null
     var article: AppResult<NewsArticle> = AppResult.Success(testNewsArticle("a1"))

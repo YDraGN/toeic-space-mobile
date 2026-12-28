@@ -64,6 +64,7 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MAX_STARS
@@ -735,81 +736,76 @@ private fun QuizBottomBar(
     val inQuestion = state.phase == QuizPhase.ANSWERING || state.phase == QuizPhase.REVIEW
     if (!inQuestion || question == null) return
     BottomActionBar {
-        val isLast = state.index == state.questions.lastIndex
-        val revealed = state.reveal(question).isNotEmpty()
-        val graded = state.isGraded(question)
-        val correct = graded && state.isCorrect(question)
-        val checking = question.id in state.checking
-        val complete = state.answers[question.id].isComplete(question)
-        when {
-            state.mode == QuizMode.TEST && state.phase == QuizPhase.ANSWERING -> {
-                SecondaryButton(
-                    text = stringResource(R.string.grammar_action_previous),
-                    onClick = actions.onPrevious,
-                    enabled = state.index > 0,
-                    modifier = Modifier.weight(1f),
-                )
-                if (isLast) {
-                    PrimaryButton(
-                        text = stringResource(R.string.grammar_action_submit),
-                        onClick = onSubmitClick,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    PrimaryButton(
-                        text = stringResource(R.string.grammar_action_next),
-                        onClick = actions.onNext,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            correct || revealed -> {
-                if (state.phase == QuizPhase.REVIEW) {
+        EvenButtonRow(modifier = Modifier.weight(1f), spacing = Spacing.smd) {
+            val isLast = state.index == state.questions.lastIndex
+            val revealed = state.reveal(question).isNotEmpty()
+            val graded = state.isGraded(question)
+            val correct = graded && state.isCorrect(question)
+            val checking = question.id in state.checking
+            val complete = state.answers[question.id].isComplete(question)
+            when {
+                state.mode == QuizMode.TEST && state.phase == QuizPhase.ANSWERING -> {
                     SecondaryButton(
-                        text = stringResource(R.string.grammar_action_finish),
-                        onClick = actions.onBackToResult,
-                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.grammar_action_previous),
+                        onClick = actions.onPrevious,
+                        enabled = state.index > 0,
+                    )
+                    if (isLast) {
+                        PrimaryButton(
+                            text = stringResource(R.string.grammar_action_submit),
+                            onClick = onSubmitClick,
+                        )
+                    } else {
+                        PrimaryButton(
+                            text = stringResource(R.string.grammar_action_next),
+                            onClick = actions.onNext,
+                        )
+                    }
+                }
+                correct || revealed -> {
+                    if (state.phase == QuizPhase.REVIEW) {
+                        SecondaryButton(
+                            text = stringResource(R.string.grammar_action_finish),
+                            onClick = actions.onBackToResult,
+                        )
+                    }
+                    PrimaryButton(
+                        text =
+                            stringResource(
+                                if (isLast) {
+                                    R.string.grammar_action_finish
+                                } else {
+                                    R.string.grammar_action_next
+                                },
+                            ),
+                        onClick =
+                            when {
+                                !isLast -> actions.onNext
+                                state.phase == QuizPhase.REVIEW -> actions.onBackToResult
+                                else -> actions.onFinish
+                            },
                     )
                 }
-                PrimaryButton(
-                    text =
-                        stringResource(
-                            if (isLast) {
-                                R.string.grammar_action_finish
-                            } else {
-                                R.string.grammar_action_next
-                            },
-                        ),
-                    onClick =
-                        when {
-                            !isLast -> actions.onNext
-                            state.phase == QuizPhase.REVIEW -> actions.onBackToResult
-                            else -> actions.onFinish
+                else -> {
+                    SecondaryButton(
+                        text = stringResource(R.string.grammar_action_reveal),
+                        onClick = actions.onReveal,
+                        isLoading = question.id in state.revealing,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_eye),
+                                contentDescription = null,
+                                modifier = Modifier.size(Dimens.iconSm),
+                            )
                         },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            else -> {
-                SecondaryButton(
-                    text = stringResource(R.string.grammar_action_reveal),
-                    onClick = actions.onReveal,
-                    isLoading = question.id in state.revealing,
-                    modifier = Modifier.weight(1f),
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_eye),
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.iconSm),
-                        )
-                    },
-                )
-                PrimaryButton(
-                    text = stringResource(R.string.grammar_action_check),
-                    onClick = actions.onCheck,
-                    enabled = complete && !graded,
-                    isLoading = checking,
-                    modifier = Modifier.weight(1f),
-                )
+                    )
+                    PrimaryButton(
+                        text = stringResource(R.string.grammar_action_check),
+                        onClick = actions.onCheck,
+                        enabled = complete && !graded,
+                        isLoading = checking,
+                    )
+                }
             }
         }
     }
@@ -1105,39 +1101,36 @@ private fun ResultBar(
     val passed = passMark != null && (attempt?.score ?: 0) >= passMark
     val nextTopic = state.nextTopic?.takeIf { state.mode == QuizMode.TEST && passed }
     BottomActionBar {
-        when (state.mode) {
-            QuizMode.TEST ->
-                SecondaryButton(
-                    text = stringResource(R.string.grammar_action_review_answers),
-                    onClick = actions.onReview,
-                    modifier = Modifier.weight(1f),
+        EvenButtonRow(modifier = Modifier.weight(1f), spacing = Spacing.smd) {
+            when (state.mode) {
+                QuizMode.TEST ->
+                    SecondaryButton(
+                        text = stringResource(R.string.grammar_action_review_answers),
+                        onClick = actions.onReview,
+                    )
+                QuizMode.PRACTICE ->
+                    SecondaryButton(
+                        text = stringResource(R.string.grammar_action_retake),
+                        onClick = actions.onRetake,
+                    )
+                QuizMode.MISTAKES -> Unit
+            }
+            if (nextTopic != null) {
+                PrimaryButton(
+                    text = stringResource(R.string.grammar_action_next_topic, topicKey(nextTopic)),
+                    onClick = { actions.onNextTopic(nextTopic) },
                 )
-            QuizMode.PRACTICE ->
-                SecondaryButton(
+            } else if (state.mode == QuizMode.TEST && !passed) {
+                PrimaryButton(
                     text = stringResource(R.string.grammar_action_retake),
                     onClick = actions.onRetake,
-                    modifier = Modifier.weight(1f),
                 )
-            QuizMode.MISTAKES -> Unit
-        }
-        if (nextTopic != null) {
-            PrimaryButton(
-                text = stringResource(R.string.grammar_action_next_topic, topicKey(nextTopic)),
-                onClick = { actions.onNextTopic(nextTopic) },
-                modifier = Modifier.weight(1f),
-            )
-        } else if (state.mode == QuizMode.TEST && !passed) {
-            PrimaryButton(
-                text = stringResource(R.string.grammar_action_retake),
-                onClick = actions.onRetake,
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            PrimaryButton(
-                text = stringResource(R.string.grammar_action_back_to_topic),
-                onClick = actions.onBackClick,
-                modifier = Modifier.weight(1f),
-            )
+            } else {
+                PrimaryButton(
+                    text = stringResource(R.string.grammar_action_back_to_topic),
+                    onClick = actions.onBackClick,
+                )
+            }
         }
     }
 }
