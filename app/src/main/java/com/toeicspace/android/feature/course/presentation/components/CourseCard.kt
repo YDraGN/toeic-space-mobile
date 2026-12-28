@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,9 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.ToeicCard
@@ -48,6 +49,8 @@ private val SideCoverWidth = 104.dp
 private val SideCardMinHeight = 92.dp
 private val TileWidth = 214.dp
 private val TileCoverHeight = 84.dp
+private const val TITLE_MAX_LINES = 2
+private const val TAG_MAX_ROWS = 3
 
 /**
  * The card of a course in a list: the cover fills the left side from edge to edge, [content] sits
@@ -116,7 +119,7 @@ fun CourseCard(
             text = course.title,
             style = MaterialTheme.typography.titleMedium,
             color = LocalToeicColors.current.ink,
-            maxLines = 2,
+            maxLines = TITLE_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
         )
         CourseTags(course = course)
@@ -125,9 +128,10 @@ fun CourseCard(
 }
 
 /**
- * A course as a narrow, tall tile: the cover on top from edge to edge, then title, tags and price.
- * In a row whose height is the tallest tile's (`IntrinsicSize.Max`), pass `fillMaxHeight`: the
- * prices then line up at the bottom.
+ * A course as a narrow, tall tile: the cover on top from edge to edge, then tags, title and price.
+ * Every tile keeps room for [TAG_MAX_ROWS] rows of tags and a full title, so the price always sits
+ * at the same place at the bottom. In a row as tall as its tallest tile (`IntrinsicSize.Max`), pass
+ * `fillMaxHeight`.
  */
 @Composable
 fun CourseTileCard(
@@ -157,17 +161,34 @@ fun CourseTileCard(
             modifier = Modifier.weight(1f).padding(Spacing.smd),
             verticalArrangement = Arrangement.spacedBy(Spacing.space6),
         ) {
-            CourseTags(course = course)
-            Text(
-                text = course.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = LocalToeicColors.current.ink,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.weight(1f))
+            // Weighted, so the price below is measured first and is never cut off.
+            Column(
+                modifier = Modifier.weight(1f).heightIn(min = tileInfoMinHeight()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.space6),
+            ) {
+                CourseTags(course = course)
+                Text(
+                    text = course.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = LocalToeicColors.current.ink,
+                    maxLines = TITLE_MAX_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             CoursePriceText(price = course.price)
         }
+    }
+}
+
+/** Room for [TAG_MAX_ROWS] rows of tags and a title of [TITLE_MAX_LINES] lines, at any font size. */
+@Composable
+private fun tileInfoMinHeight(): Dp {
+    val typography = MaterialTheme.typography
+    return with(LocalDensity.current) {
+        val tagRow = typography.labelSmall.lineHeight.toDp() + Spacing.space2 * 2
+        val title = typography.titleSmall.lineHeight.toDp() * TITLE_MAX_LINES
+        // One gap after each row of tags, the last one before the title.
+        (tagRow + Spacing.space6) * TAG_MAX_ROWS + title
     }
 }
 
@@ -198,12 +219,13 @@ internal fun CourseTileRow(
     }
 }
 
-/** Exam, level, target score and seats, whichever the course has. */
+/** Exam, level, target score and seats, whichever the course has, in [TAG_MAX_ROWS] rows at most. */
 @Composable
 private fun CourseTags(course: CourseSummary) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
         verticalArrangement = Arrangement.spacedBy(Spacing.space6),
+        maxLines = TAG_MAX_ROWS,
     ) {
         course.examType?.let { ExamTypeBadge(examType = it) }
         course.level?.let { CourseLevelBadge(level = it) }
