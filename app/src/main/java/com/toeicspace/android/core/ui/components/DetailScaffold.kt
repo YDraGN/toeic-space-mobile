@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.core.ui.theme.Spacing
 
@@ -28,7 +29,8 @@ private val DetailMaxWidth = 600.dp
 
 /**
  * Full-screen page opened from the shell, such as Account info: back button and title on a painted
- * [scene], a scrolling column on the sheet below and room for a snackbar.
+ * [scene], a scrolling column on the sheet below and room for a snackbar. A page that puts panes
+ * side by side on wide windows sets a larger [maxWidth].
  */
 @Composable
 fun DetailScaffold(
@@ -38,6 +40,8 @@ fun DetailScaffold(
     scene: ToeicScene = ToeicScene.IGLOO,
     snackbarHostState: SnackbarHostState? = null,
     compact: Boolean = false,
+    maxWidth: Dp = DetailMaxWidth,
+    itemSpacing: Dp = Spacing.lg,
     bottomBar: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -62,11 +66,11 @@ fun DetailScaffold(
                 modifier =
                     Modifier
                         .align(Alignment.TopCenter)
-                        .widthIn(max = DetailMaxWidth)
+                        .widthIn(max = maxWidth)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = Spacing.md, vertical = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(itemSpacing),
                 content = content,
             )
         }

@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat
 import com.toeicspace.android.MainActivity
 import com.toeicspace.android.R
 
-/** Notification channels and posting, shared by the FCM service and future local reminders. */
+/** Notification channels and posting, shared by the FCM service and the study tools. */
 object AppNotifications {
     /** Announcements and learning updates; the id the manifest gives FCM as its default channel. */
     const val CHANNEL_GENERAL = "general"
@@ -60,16 +60,6 @@ object AppNotifications {
         data: Map<String, String> = emptyMap(),
     ) {
         if (!canPost(context)) return
-        val openApp =
-            PendingIntent.getActivity(
-                context,
-                // Its own request code, or every notification would open what the newest one is about.
-                id,
-                Intent(context, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    .apply { data.forEach { (key, value) -> putExtra(key, value) } },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL_GENERAL)
@@ -79,7 +69,7 @@ object AppNotifications {
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
-                .setContentIntent(openApp)
+                .setContentIntent(openAppIntent(context, id, data))
                 .addAction(
                     R.drawable.ic_clock,
                     context.getString(R.string.notification_action_snooze),
@@ -91,4 +81,24 @@ object AppNotifications {
             // The permission was revoked between the check and the post.
         }
     }
+
+    /**
+     * Opens the app with [data] as intent extras. [requestCode] is its own per notification, or
+     * every one of them would open what the newest is about.
+     */
+    fun openAppIntent(
+        context: Context,
+        requestCode: Int,
+        data: Map<String, String>,
+        action: String? = null,
+    ): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            requestCode,
+            Intent(context, MainActivity::class.java)
+                .setAction(action)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .apply { data.forEach { (key, value) -> putExtra(key, value) } },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 }
