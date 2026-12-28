@@ -22,6 +22,8 @@ import javax.inject.Inject
 import kotlin.time.Duration
 
 data class StudyToolsKeyUiState(
+    /** Reminders need an account. */
+    val isGuest: Boolean = false,
     /** Null when no reminder is on. */
     val nextRing: Instant? = null,
     val now: Instant = Instant.EPOCH,
@@ -46,13 +48,15 @@ class StudyToolsKeyViewModel
 
         val uiState: StateFlow<StudyToolsKeyUiState> =
             combine(
+                manager.isGuest,
                 manager.reminders,
                 controller.timer,
                 store.timerDefaults,
                 now,
-            ) { reminders, timer, defaults, now ->
+            ) { isGuest, reminders, timer, defaults, now ->
                 val zone = zones.current()
                 StudyToolsKeyUiState(
+                    isGuest = isGuest,
                     nextRing = reminders.nextToRing(now, zone)?.second?.ringAt,
                     now = now,
                     zone = zone,

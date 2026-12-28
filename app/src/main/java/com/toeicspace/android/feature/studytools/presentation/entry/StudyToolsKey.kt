@@ -192,12 +192,15 @@ private fun ToolMenu(
             tone = SkyTone,
             title = stringResource(R.string.reminder_title),
             body =
-                uiState.nextRing?.let {
-                    stringResource(
-                        R.string.reminder_label_next_at,
-                        momentText(resources, it, uiState.now, uiState.zone),
-                    )
-                } ?: stringResource(R.string.reminder_label_none),
+                when {
+                    uiState.isGuest -> stringResource(R.string.reminder_label_guest)
+                    uiState.nextRing == null -> stringResource(R.string.reminder_label_none)
+                    else ->
+                        stringResource(
+                            R.string.reminder_label_next_at,
+                            momentText(resources, uiState.nextRing, uiState.now, uiState.zone),
+                        )
+                },
             onClick = onRemindersClick,
         )
         ToolRow(

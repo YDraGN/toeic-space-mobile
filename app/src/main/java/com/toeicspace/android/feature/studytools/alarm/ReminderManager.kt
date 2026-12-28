@@ -1,6 +1,7 @@
 package com.toeicspace.android.feature.studytools.alarm
 
 import com.toeicspace.android.core.common.Clock
+import com.toeicspace.android.core.database.GUEST_OWNER_ID
 import com.toeicspace.android.core.database.OfflineOwner
 import com.toeicspace.android.feature.studytools.data.StudyToolsStore
 import com.toeicspace.android.feature.studytools.domain.Reminder
@@ -10,6 +11,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -24,7 +27,8 @@ fun interface ZoneProvider {
 
 /**
  * The only way to change reminders: every change saves the list, shows what is due and moves the
- * one alarm to whatever rings next. Only the reminders of whoever uses the app now ring.
+ * one alarm to whatever rings next. Only the reminders of the account in use ring; a guest has
+ * none and cannot make any.
  */
 @Singleton
 class ReminderManager
@@ -39,8 +43,14 @@ class ReminderManager
     ) {
         private val mutex = Mutex()
 
+        /** Reminders need an account; the timer does not. */
+        val isGuest: Flow<Boolean> = owner.id.map { it == GUEST_OWNER_ID }
+
         @OptIn(ExperimentalCoroutinesApi::class)
-        val reminders: Flow<List<Reminder>> = owner.id.flatMapLatest(store::reminders)
+        val reminders: Flow<List<Reminder>> =
+            owner.id.flatMapLatest { ownerId ->
+                if (ownerId == GUEST_OWNER_ID) flowOf(emptyList()) else store.reminders(ownerId)
+            }
 
         /** Runs for as long as the app does. */
         suspend fun followOwner() =
@@ -99,6 +109,10 @@ class ReminderManager
         private suspend fun update(change: (List<Reminder>, Instant) -> List<Reminder>) =
             mutex.withLock {
                 val ownerId = owner.currentId()
+                if (ownerId == GUEST_OWNER_ID) {
+                    alarms.setReminderCheck(null)
+                    return@withLock
+                }
                 val before = store.reminders(ownerId).first()
                 val now = Instant.ofEpochMilli(clock.nowMillis())
                 val check = checkReminders(change(before, now), now, zones.current())

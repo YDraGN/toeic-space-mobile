@@ -17,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -27,6 +28,8 @@ import javax.inject.Inject
 
 data class ReminderUiState(
     val isLoading: Boolean = true,
+    /** A guest is asked to sign in instead. */
+    val isGuest: Boolean = false,
     /** By time of day. */
     val reminders: List<Reminder> = emptyList(),
     val next: Pair<Reminder, ReminderOccurrence>? = null,
@@ -56,10 +59,12 @@ class ReminderViewModel
 
         init {
             viewModelScope.launch {
-                manager.reminders.collect { reminders ->
+                val access = combine(manager.isGuest, manager.reminders, ::Pair)
+                access.collect { (isGuest, reminders) ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isGuest = isGuest,
                             reminders =
                                 reminders.sortedWith(
                                     compareBy({ r -> r.time }, { r -> r.id }),
@@ -67,8 +72,7 @@ class ReminderViewModel
                             // Gone with the account it belongs to.
                             editor =
                                 it.editor?.takeIf { e ->
-                                    e.isNew ||
-                                        reminders.any { r -> r.id == e.id }
+                                    !isGuest && (e.isNew || reminders.any { r -> r.id == e.id })
                                 },
                         )
                     }
@@ -93,6 +97,7 @@ class ReminderViewModel
             }
 
         fun onAddClick(time: LocalTime = DefaultStudyTime) {
+            if (_uiState.value.isGuest) return
             refresh()
             _uiState.update {
                 val today = it.now.atZone(it.zone).toLocalDate()

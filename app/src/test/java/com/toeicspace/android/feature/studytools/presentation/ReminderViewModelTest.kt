@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.studytools.presentation
 
+import com.toeicspace.android.feature.studytools.alarm.testUser
 import com.toeicspace.android.feature.studytools.domain.PermissionNotice
 import com.toeicspace.android.feature.studytools.domain.RemindBefore
 import com.toeicspace.android.feature.studytools.domain.StudyPermissions
@@ -106,6 +107,28 @@ class ReminderViewModelTest {
             viewModel.onSaveClick()
             assertFalse(state.isAskingForNotifications)
             assertEquals(PermissionNotice.NOTIFICATIONS_OFF, state.notice)
+        }
+
+    @Test
+    fun `a guest is asked to sign in and cannot open the form`() =
+        runTest {
+            rig.session.signOut()
+            assertTrue(state.isGuest)
+            viewModel.onAddClick(LocalTime.of(20, 0))
+            assertNull(state.editor)
+
+            rig.session.signIn(testUser("an"))
+            assertFalse(state.isGuest)
+            viewModel.onAddClick(LocalTime.of(20, 0))
+            assertNotNull(state.editor)
+        }
+
+    @Test
+    fun `signing out closes a new reminder that was not saved`() =
+        runTest {
+            viewModel.onAddClick(LocalTime.of(20, 0))
+            rig.session.signOut()
+            assertNull(state.editor)
         }
 
     @Test

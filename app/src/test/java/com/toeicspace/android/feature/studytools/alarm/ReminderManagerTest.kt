@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.studytools.alarm
 
+import com.toeicspace.android.core.database.GUEST_OWNER_ID
 import com.toeicspace.android.core.database.OfflineOwner
 import com.toeicspace.android.feature.studytools.data.StudyToolsStore
 import com.toeicspace.android.feature.studytools.domain.RemindBefore
@@ -90,6 +91,21 @@ class ReminderManagerTest {
             newManager().sync()
             assertEquals(listOf("evening"), notifier.shownReminders)
             assertEquals(at("2026-12-29T19:30"), alarms.reminderCheck)
+        }
+
+    @Test
+    fun `a guest has no reminders, not even ones saved before they needed an account`() =
+        runTest {
+            StudyToolsStore(dataStore).saveReminders(GUEST_OWNER_ID, listOf(reminder()))
+            session.signOut()
+            assertTrue(manager.isGuest.first())
+            manager.save(reminder(id = "morning", hour = 7))
+            assertTrue(manager.reminders.first().isEmpty())
+            assertNull(alarms.reminderCheck)
+
+            now = at("2026-12-28T19:30")
+            manager.sync()
+            assertTrue(notifier.shownReminders.isEmpty())
         }
 
     @Test
