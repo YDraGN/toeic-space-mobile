@@ -71,6 +71,7 @@ import com.toeicspace.android.feature.notification.presentation.NotificationBadg
 import com.toeicspace.android.feature.practice.presentation.GameActions
 import com.toeicspace.android.feature.practice.presentation.PracticeTab
 import com.toeicspace.android.feature.profile.presentation.ProfileTab
+import com.toeicspace.android.feature.studytools.navigation.StudyToolsEntry
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.presentation.home.VocabularyTab
 import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryEntryCard
@@ -107,6 +108,7 @@ internal fun MainRoute(
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToCourseList: () -> Unit = {},
     classes: ClassesTabEntry = ClassesTabEntry(),
+    studyTools: StudyToolsEntry? = null,
     viewModel: MainViewModel = hiltViewModel(),
     badgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
 ) {
@@ -151,6 +153,7 @@ internal fun MainRoute(
                 onNotificationsClick = onNavigateToNotifications,
                 onCourseListClick = onNavigateToCourseList,
                 classes = classes,
+                studyTools = studyTools,
                 unreadCount = unreadCount,
             )
         // The session is read from local storage, so this lasts a frame or two.
@@ -192,6 +195,7 @@ internal fun MainShell(
     onNotificationsClick: () -> Unit = {},
     onCourseListClick: () -> Unit = {},
     classes: ClassesTabEntry = ClassesTabEntry(),
+    studyTools: StudyToolsEntry? = null,
     unreadCount: Int = 0,
     navController: NavHostController = rememberNavController(),
 ) {
@@ -300,6 +304,7 @@ internal fun MainShell(
                                 onSignInClick = onSignInClick,
                                 onSignUpClick = onSignUpClick,
                                 onAvatarClick = { onTabSelected(BottomNavTab.PROFILE) },
+                                studyTools = studyTools,
                             ),
                         onTabSelected = onTabSelected,
                         onAccountInfoClick = onAccountInfoClick,

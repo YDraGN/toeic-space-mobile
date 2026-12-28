@@ -27,6 +27,8 @@ import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicScenePage
 import com.toeicspace.android.core.ui.components.UserAvatar
 import com.toeicspace.android.core.ui.theme.Spacing
+import com.toeicspace.android.feature.studytools.navigation.StudyToolsEntry
+import com.toeicspace.android.feature.studytools.presentation.entry.StudyToolsKey
 
 /** Content stays readable on wide screens; past this it is centered on the sheet. */
 private val ContentMaxWidth = 840.dp
@@ -43,6 +45,8 @@ data class MainTabChrome(
     val onSignInClick: () -> Unit = {},
     val onSignUpClick: () -> Unit = {},
     val onAvatarClick: () -> Unit = {},
+    /** Null leaves the key of the study tools out, as in previews. */
+    val studyTools: StudyToolsEntry? = null,
 )
 
 /**
@@ -71,7 +75,10 @@ internal fun MainTabPage(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 BrandLogoTile()
-                HeaderKeys(chrome = chrome)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { HeaderKeys(chrome = chrome) }
             }
             Row(
                 modifier = Modifier.padding(horizontal = Spacing.xs),
@@ -102,16 +109,19 @@ internal fun MainTabPage(
     }
 }
 
-/** The bell for a member; a guest gets "Đăng nhập" instead. */
+/** The study tools and the bell for a member; a guest gets "Đăng nhập" instead of the bell. */
 @Composable
 private fun HeaderKeys(chrome: MainTabChrome) {
     when (chrome.viewer) {
-        Viewer.Guest ->
+        Viewer.Guest -> {
             PillButton(
                 text = stringResource(id = R.string.auth_action_go_to_sign_in),
                 onClick = chrome.onSignInClick,
             )
+            chrome.studyTools?.let { StudyToolsKey(entry = it) }
+        }
         is Viewer.Member -> {
+            chrome.studyTools?.let { StudyToolsKey(entry = it) }
             val unread = chrome.unreadCount
             ToeicIconButton(
                 onClick = chrome.onNotificationsClick,

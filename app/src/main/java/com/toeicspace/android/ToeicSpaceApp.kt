@@ -9,6 +9,8 @@ import com.toeicspace.android.core.di.ApplicationScope
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.core.notifications.AppNotifications
 import com.toeicspace.android.core.notifications.PushTokenRegistrar
+import com.toeicspace.android.feature.studytools.alarm.ReminderManager
+import com.toeicspace.android.feature.studytools.alarm.StudyTimerController
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,6 +31,10 @@ class ToeicSpaceApp : Application() {
 
     @Inject lateinit var offlineContentCleaner: OfflineContentCleaner
 
+    @Inject lateinit var reminderManager: ReminderManager
+
+    @Inject lateinit var studyTimer: StudyTimerController
+
     @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
@@ -38,6 +44,9 @@ class ToeicSpaceApp : Application() {
         AppNotifications.createChannels(this)
         applicationScope.launch { pushTokenRegistrar.followSession() }
         applicationScope.launch { offlineContentCleaner.followSession() }
+        applicationScope.launch { reminderManager.followOwner() }
+        applicationScope.launch { studyTimer.follow() }
+        applicationScope.launch { studyTimer.followOwner() }
         // Crashes and analytics carry the signed-in user's id only, never their email or name.
         applicationScope.launch {
             sessionRepository.session
