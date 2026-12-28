@@ -41,6 +41,20 @@ class TimerViewModelTest {
         }
 
     @Test
+    fun `a guest times without a lesson`() =
+        runTest {
+            viewModel.onContentChange(lesson)
+            rig.session.signOut()
+            assertTrue(state.isGuest)
+            assertNull(state.content)
+            viewModel.onContentChange(lesson)
+            viewModel.onStartClick()
+            assertEquals(TimerPhase.RUNNING, state.timer?.phase)
+            assertNull(state.timer?.content)
+            assertNull(state.contentToOpen)
+        }
+
+    @Test
     fun `nothing starts with no time on the wheels`() =
         runTest {
             viewModel.onLengthChange(Duration.ZERO)

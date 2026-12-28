@@ -22,6 +22,8 @@ import javax.inject.Inject
 import kotlin.time.Duration
 
 data class TimerUiState(
+    /** Choosing a lesson needs an account. */
+    val isGuest: Boolean = false,
     /** What the wheels say. */
     val length: Duration = StudyTimer.DefaultLength,
     val hasAlert: Boolean = true,
@@ -58,6 +60,13 @@ class TimerViewModel
                 _uiState.update { it.copy(length = defaults.length, hasAlert = defaults.hasAlert) }
             }
             viewModelScope.launch {
+                controller.isGuest.collect { isGuest ->
+                    _uiState.update {
+                        it.copy(isGuest = isGuest, content = it.content.takeUnless { isGuest })
+                    }
+                }
+            }
+            viewModelScope.launch {
                 controller.timer.collect { timer ->
                     _uiState.update {
                         it.copy(timer = timer?.takeIf { t -> t.phase != TimerPhase.FINISHED })
@@ -82,7 +91,8 @@ class TimerViewModel
 
         fun onAlertChange(hasAlert: Boolean) = _uiState.update { it.copy(hasAlert = hasAlert) }
 
-        fun onContentChange(content: StudyContent?) = _uiState.update { it.copy(content = content) }
+        fun onContentChange(content: StudyContent?) =
+            _uiState.update { it.copy(content = content.takeUnless { _ -> it.isGuest }) }
 
         /** Counts from the tap on; the question about notifications must not hold it up. */
         fun onStartClick() {

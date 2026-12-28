@@ -2160,6 +2160,7 @@
     <string name="timer_label_alert">Rung và chuông khi hết giờ</string>
     <string name="timer_label_no_content">Chỉ đếm giờ</string>
     <string name="timer_body_no_content">Chọn bài để vào học ngay khi bắt đầu</string>
+    <string name="timer_body_guest">Đăng nhập để chọn bài học khi đếm giờ</string>
     <string name="timer_body_content">Vào bài này khi bắt đầu</string>
     <string name="timer_body_paused">Khi chạy tiếp, giờ kết thúc được tính lại.</string>
     <string name="timer_value_waiting">Chờ chạy tiếp</string>

@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.studytools.alarm
 
+import com.toeicspace.android.core.database.GUEST_OWNER_ID
 import com.toeicspace.android.core.database.OfflineOwner
 import com.toeicspace.android.feature.studytools.data.StudyToolsStore
 import com.toeicspace.android.feature.studytools.data.TimerDefaults
@@ -9,6 +10,7 @@ import com.toeicspace.android.feature.studytools.domain.StudyContent
 import com.toeicspace.android.feature.studytools.domain.StudyTimer
 import com.toeicspace.android.feature.studytools.domain.TimerPhase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +42,9 @@ class StudyTimerController
         /** Null when no timer is set. */
         val timer: StateFlow<StudyTimer?> = _timer.asStateFlow()
 
+        /** A guest times without a lesson. */
+        val isGuest: Flow<Boolean> = owner.isGuest
+
         fun now(): DeviceTime = clock.now()
 
         /**
@@ -60,11 +65,12 @@ class StudyTimerController
             }
         }
 
-        /** Another account does not get to see what the last one was going to study. */
+        /** What an account was going to study is not for another account, nor for a guest. */
         suspend fun followOwner() =
             owner.id.collect { ownerId ->
                 update { timer, _ ->
-                    if (timer?.content != null && timer.ownerId != ownerId) {
+                    val isTheirs = timer?.ownerId == ownerId && ownerId != GUEST_OWNER_ID
+                    if (timer?.content != null && !isTheirs) {
                         timer.copy(content = null)
                     } else {
                         timer
@@ -79,8 +85,9 @@ class StudyTimerController
         ) {
             store.saveTimerDefaults(TimerDefaults(length = length, hasAlert = hasAlert))
             val ownerId = owner.currentId()
+            val allowedContent = content.takeUnless { ownerId == GUEST_OWNER_ID }
             update { _, now ->
-                StudyTimer.start(length, now, content, hasAlert, ownerId = ownerId)
+                StudyTimer.start(length, now, allowedContent, hasAlert, ownerId = ownerId)
             }
         }
 

@@ -48,6 +48,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.DetailScaffold
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.PillButton
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
@@ -97,7 +98,6 @@ import kotlin.time.Duration.Companion.seconds
 private const val HOURS = 24
 private const val SIXTY = 60
 private const val MINUTE_MILLIS = 60_000L
-private const val MAIN_BUTTON_WEIGHT = 1.3f
 
 private val PhoneRingSize = 294.dp
 private val TabletRingSize = 420.dp
@@ -152,7 +152,9 @@ internal fun TimerRoute(
                 onRemindersClick = onOpenReminders,
                 onLengthChange = viewModel::onLengthChange,
                 onAlertChange = viewModel::onAlertChange,
-                onContentClick = { isPickingContent = true },
+                onContentClick = {
+                    if (uiState.isGuest) onSignInClick() else isPickingContent = true
+                },
                 onStartClick = viewModel::onStartClick,
                 onStudyClick = viewModel::onStudyClick,
                 onPauseClick = viewModel::onPauseClick,
@@ -161,7 +163,7 @@ internal fun TimerRoute(
                 onEndClick = viewModel::onEndClick,
             ),
     )
-    if (isPickingContent) {
+    if (isPickingContent && !uiState.isGuest) {
         ContentPicker(
             selected = uiState.content,
             noneText = stringResource(R.string.timer_action_count_only),
@@ -200,7 +202,9 @@ internal fun TimerScreen(
         if (timer == null) {
             StartButton(uiState = uiState, onClick = actions.onStartClick)
         } else {
-            RunningButtons(timer = timer, actions = actions)
+            EvenButtonRow(modifier = Modifier.weight(1f)) {
+                RunningButtons(timer = timer, actions = actions)
+            }
         }
     }
     val isTwoPane = width == WindowWidth.EXPANDED
@@ -300,11 +304,15 @@ private fun TimerDetails(
         emptyTitle = stringResource(R.string.timer_label_no_content),
         body =
             stringResource(
-                if (uiState.content == null) {
-                    R.string.timer_body_no_content
-                } else {
-                    R.string.timer_body_content
+                when {
+                    uiState.isGuest -> R.string.timer_body_guest
+                    uiState.content == null -> R.string.timer_body_no_content
+                    else -> R.string.timer_body_content
                 },
+            ),
+        emptyAction =
+            stringResource(
+                if (uiState.isGuest) R.string.auth_action_sign_in else R.string.study_action_choose,
             ),
         onClick = actions.onContentClick,
         raised = false,
@@ -588,22 +596,20 @@ private fun RowScope.StartButton(
 }
 
 @Composable
-private fun RowScope.RunningButtons(
+private fun RunningButtons(
     timer: StudyTimer,
     actions: TimerActions,
 ) {
     SecondaryButton(
         text = stringResource(R.string.timer_action_end),
         onClick = actions.onEndClick,
-        compact = true,
-        modifier = Modifier.weight(1f).heightIn(min = Dimens.buttonHeight),
+        dense = true,
     )
     SecondaryButton(
         text = stringResource(R.string.timer_action_add_short),
         onClick = actions.onAddTimeClick,
-        compact = true,
+        dense = true,
         leadingIcon = { ButtonIcon(R.drawable.ic_plus) },
-        modifier = Modifier.weight(1f).heightIn(min = Dimens.buttonHeight),
     )
     val isPaused = timer.phase == TimerPhase.PAUSED
     PrimaryButton(
@@ -613,7 +619,7 @@ private fun RowScope.RunningButtons(
             ),
         onClick = if (isPaused) actions.onResumeClick else actions.onPauseClick,
         leadingIcon = { ButtonIcon(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause) },
-        modifier = Modifier.weight(MAIN_BUTTON_WEIGHT),
+        dense = true,
     )
 }
 
@@ -668,6 +674,14 @@ private val PreviewTimer =
 private fun TimerSetPreview() {
     PreviewTheme {
         TimerScreen(uiState = TimerUiState(content = PreviewContent), actions = TimerActions())
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun TimerGuestPreview() {
+    PreviewTheme {
+        TimerScreen(uiState = TimerUiState(isGuest = true), actions = TimerActions())
     }
 }
 
