@@ -23,6 +23,7 @@ import com.toeicspace.android.feature.profile.data.remote.ProfileApiService
 import com.toeicspace.android.feature.profile.data.remote.UserProfileDto
 import com.toeicspace.android.feature.profile.data.remote.toDomain
 import com.toeicspace.android.feature.profile.data.remote.toUpdateRequest
+import com.toeicspace.android.feature.profile.domain.AvatarCrop
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
 import com.toeicspace.android.feature.profile.domain.UserProfile
 import kotlinx.coroutines.CoroutineDispatcher
@@ -104,12 +105,15 @@ internal class ProfileRepositoryImpl
                 .map { dto -> store(user, dto) }
         }
 
-        override suspend fun updateAvatar(imageUri: String): AppResult<UserProfile> {
+        override suspend fun updateAvatar(
+            imageUri: String,
+            crop: AvatarCrop,
+        ): AppResult<UserProfile> {
             val user = signedInUser.first() ?: return AppResult.Failure(AppError.Unauthorized)
             uploadingAvatar.value = true
             try {
                 val image =
-                    avatarImageEncoder.encode(imageUri)
+                    avatarImageEncoder.encode(imageUri, crop)
                         ?: return AppResult.Failure(AppError.Unknown)
                 val uploadUrl =
                     when (

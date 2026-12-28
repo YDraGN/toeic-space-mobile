@@ -1,6 +1,7 @@
 package com.toeicspace.android.testing
 
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.feature.profile.domain.AvatarCrop
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
 import com.toeicspace.android.feature.profile.domain.UserProfile
 import kotlinx.coroutines.flow.Flow
@@ -30,12 +31,18 @@ class FakeProfileRepository(
 
     var uploadedImageUri: String? = null
         private set
+    var uploadedCrop: AvatarCrop? = null
+        private set
 
     /** Null means succeed and set a fixed avatar URL. */
     var avatarResult: AppResult<UserProfile>? = null
 
-    override suspend fun updateAvatar(imageUri: String): AppResult<UserProfile> {
+    override suspend fun updateAvatar(
+        imageUri: String,
+        crop: AvatarCrop,
+    ): AppResult<UserProfile> {
         uploadedImageUri = imageUri
+        uploadedCrop = crop
         val result =
             avatarResult
                 ?: AppResult.Success(

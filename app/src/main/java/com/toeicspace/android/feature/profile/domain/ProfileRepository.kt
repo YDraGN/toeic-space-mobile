@@ -51,8 +51,11 @@ interface ProfileRepository {
     val isUploadingAvatar: Flow<Boolean>
 
     /**
-     * Shrinks the picked image ([imageUri], a content URI), uploads it to storage and saves the new
-     * avatar URL on the profile.
+     * Cuts [crop] out of the picked image ([imageUri], a content URI), shrinks and uploads it to
+     * storage and saves the new avatar URL on the profile.
      */
-    suspend fun updateAvatar(imageUri: String): AppResult<UserProfile>
+    suspend fun updateAvatar(
+        imageUri: String,
+        crop: AvatarCrop,
+    ): AppResult<UserProfile>
 }

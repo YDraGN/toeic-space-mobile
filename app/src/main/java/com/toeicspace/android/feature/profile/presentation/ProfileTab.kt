@@ -48,6 +48,8 @@ import com.toeicspace.android.feature.main.presentation.Viewer
 import com.toeicspace.android.feature.notification.presentation.rememberNotificationToggle
 import com.toeicspace.android.feature.profile.domain.EnglishLevel
 import com.toeicspace.android.feature.profile.domain.UserProfile
+import com.toeicspace.android.feature.profile.presentation.avatar.AvatarCropRoute
+import com.toeicspace.android.feature.profile.presentation.avatar.AvatarCropViewModel
 import com.toeicspace.android.feature.profile.presentation.components.GuestCard
 import com.toeicspace.android.feature.profile.presentation.components.MemberCard
 import com.toeicspace.android.feature.profile.presentation.components.ThemeCard
@@ -74,6 +76,7 @@ internal fun ProfileTab(
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
     statsViewModel: ProfileStatsViewModel = hiltViewModel(),
+    cropViewModel: AvatarCropViewModel = hiltViewModel(),
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val isUploadingAvatar by viewModel.isUploadingAvatar.collectAsStateWithLifecycle()
@@ -106,6 +109,7 @@ internal fun ProfileTab(
         viewModel.onPushTokenCopied()
     }
 
+    AvatarCropRoute(viewModel = cropViewModel, onCropped = viewModel::onAvatarCropped)
     ProfileContent(
         viewer = viewer,
         profile = profile,
@@ -118,7 +122,7 @@ internal fun ProfileTab(
         onSignOutClick = onSignOutClick,
         modifier = modifier,
         isUploadingAvatar = isUploadingAvatar,
-        onAvatarPicked = viewModel::onAvatarPicked,
+        onAvatarPicked = cropViewModel::onPhotoPicked,
         onMyCoursesClick = onMyCoursesClick,
         onMyClassesClick = onMyClassesClick,
         onTeacherApplicationClick = onTeacherApplicationClick,
