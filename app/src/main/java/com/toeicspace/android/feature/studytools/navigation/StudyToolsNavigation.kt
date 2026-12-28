@@ -51,12 +51,14 @@ fun NavController.studyToolsEntry() =
 fun NavGraphBuilder.studyToolsScreens(
     navController: NavController,
     onOpenContent: (StudyContent) -> Unit,
+    onSignUpClick: () -> Unit,
     onSignInClick: () -> Unit,
 ) {
     composable<ReminderDestination> {
         ReminderRoute(
             onBack = { navController.popBackStack() },
             onOpenTimer = { navController.navigateToTimer() },
+            onSignUpClick = onSignUpClick,
             onSignInClick = onSignInClick,
         )
     }

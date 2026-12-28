@@ -10,7 +10,7 @@ Lịch nhắc và bộ đếm giờ phải chạy khi mất mạng, khi app đã
 ## Quyết định
 
 1. **Lưu trong một file Preferences DataStore riêng** (`toeic_space_study_tools`), mỗi danh sách là một chuỗi JSON. Vài chục lịch thì không cần bảng, và đổi trường dữ liệu không phải viết migration. Không dùng chung file với phiên đăng nhập hay cài đặt.
-2. **Lịch nhắc tách theo tài khoản.** Đăng xuất hoặc đổi tài khoản thì lịch cũ được giữ trên máy nhưng ngừng kêu, đăng nhập lại thì chạy tiếp. Khách có danh sách riêng. File không vào bản sao lưu của Android.
+2. **Lịch nhắc tách theo tài khoản.** Đăng xuất hoặc đổi tài khoản thì lịch cũ được giữ trên máy nhưng ngừng kêu, đăng nhập lại thì chạy tiếp. Khách không đặt được lịch nhắc, chỉ dùng bộ đếm giờ. File không vào bản sao lưu của Android.
 3. **Bộ đếm giờ là của máy.** Đổi tài khoản thì đồng hồ vẫn chạy, nhưng bài học đi kèm được bỏ đi.
 4. **Thời gian còn lại luôn tính từ giờ kết thúc đã lưu**, không đếm lùi trong bộ nhớ. Trong cùng một lần bật máy thì dùng `elapsedRealtime`, sau khi khởi động lại thì dùng đồng hồ thật.
 5. **`AlarmManager`, không dùng WorkManager hay foreground service.** WorkManager có thể trễ nhiều phút. Đồng hồ đang chạy chỉ cần một thông báo có chronometer của hệ thống, nên không cần giữ app sống.

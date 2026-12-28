@@ -28,8 +28,8 @@ import kotlin.time.Duration.Companion.milliseconds
 annotation class StudyToolsDataStore
 
 /**
- * Reminders and the study timer, kept on this device only. Reminders are kept per account (and
- * for the guest), so they are back when that account signs in again.
+ * Reminders and the study timer, kept on this device only. Reminders are kept per account,
+ * so they are back when that account signs in again.
  */
 @Singleton
 class StudyToolsStore

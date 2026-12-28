@@ -44,6 +44,7 @@ import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicScene
@@ -109,12 +110,15 @@ internal class ReminderActions(
     val onSaveClick: () -> Unit = {},
     val onDeleteClick: () -> Unit = {},
     val onCloseEditor: () -> Unit = {},
+    val onSignUpClick: () -> Unit = {},
+    val onSignInClick: () -> Unit = {},
 )
 
 @Composable
 internal fun ReminderRoute(
     onBack: () -> Unit,
     onOpenTimer: () -> Unit,
+    onSignUpClick: () -> Unit,
     onSignInClick: () -> Unit,
     viewModel: ReminderViewModel = hiltViewModel(),
 ) {
@@ -149,6 +153,8 @@ internal fun ReminderRoute(
                 onSaveClick = viewModel::onSaveClick,
                 onDeleteClick = { isDeleting = true },
                 onCloseEditor = viewModel::onCloseEditor,
+                onSignUpClick = onSignUpClick,
+                onSignInClick = onSignInClick,
             ),
     )
     if (isPickingContent && editor != null) {
@@ -201,9 +207,30 @@ internal fun ReminderScreen(
     val isWide = currentWindowWidth().isAtLeastMedium
     val editor = uiState.editor
     when {
+        uiState.isGuest -> GuestPage(actions = actions)
         isWide -> WideReminders(uiState = uiState, actions = actions)
         editor != null -> EditorPage(editor = editor, uiState = uiState, actions = actions)
         else -> ListPage(uiState = uiState, actions = actions)
+    }
+}
+
+/** The timer stays one tap away, because it needs no account. */
+@Composable
+private fun GuestPage(actions: ReminderActions) {
+    DetailScaffold(
+        title = stringResource(R.string.reminder_title),
+        onBackClick = actions.onBackClick,
+        scene = ToeicScene.VILLAGE,
+        compact = true,
+        actions = { TimerKey(onClick = actions.onTimerClick) },
+    ) {
+        SignInRequiredState(
+            onSignUpClick = actions.onSignUpClick,
+            onSignInClick = actions.onSignInClick,
+            title = stringResource(R.string.reminder_title_sign_in),
+            body = stringResource(R.string.reminder_body_sign_in),
+            fullScreen = false,
+        )
     }
 }
 
@@ -637,6 +664,17 @@ private fun ReminderEmptyPreview() {
     PreviewTheme {
         ReminderScreen(
             uiState = PreviewState.copy(reminders = emptyList(), next = null),
+            actions = ReminderActions(),
+        )
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun ReminderGuestPreview() {
+    PreviewTheme {
+        ReminderScreen(
+            uiState = ReminderUiState(isLoading = false, isGuest = true),
             actions = ReminderActions(),
         )
     }

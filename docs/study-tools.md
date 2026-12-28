@@ -17,6 +17,7 @@ Hai công cụ trong `feature/studytools`, chạy hoàn toàn trên máy. Lý do
 
 - Danh sách bài lấy từ repository có sẵn của từng phần qua `StudyCatalog`. Thêm loại nội dung mới thì sửa `StudyKind`, `RepositoryStudyCatalog` và `openStudyContent`.
 - Bài đã bị gỡ hoặc cần đăng nhập thì trang của bài tự báo, app không văng.
+- Khách chỉ dùng được bộ đếm giờ. Trang lịch nhắc mời đăng nhập, và `ReminderManager` không lưu hay đặt chuông cho khách.
 - Ba kênh thông báo tách riêng: lịch nhắc, đồng hồ đang chạy, hết giờ.
 
 ## Quyền

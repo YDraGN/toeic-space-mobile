@@ -303,6 +303,7 @@ fun ToeicSpaceNavHost(
         studyToolsScreens(
             navController = navController,
             onOpenContent = onOpenStudyContent,
+            onSignUpClick = { navController.navigateToSignUp() },
             onSignInClick = { navController.navigateToSignIn() },
         )
         // --- News reader (G-1) ---

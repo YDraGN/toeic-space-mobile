@@ -1997,6 +1997,9 @@
     <string name="reminder_notification_now">Đến giờ học rồi</string>
     <string name="reminder_notification_soon">%1$s nữa đến giờ học</string>
     <string name="reminder_action_study_now">Học luôn</string>
+    <string name="reminder_label_guest">Đăng nhập để đặt lịch nhắc</string>
+    <string name="reminder_title_sign_in">Đăng nhập để đặt lịch nhắc</string>
+    <string name="reminder_body_sign_in">Oysteic cần biết bạn là ai để nhắc đúng bài. Còn bộ đếm giờ thì bạn dùng được ngay.</string>
     <string name="reminder_label_daily">Hằng ngày</string>
     <string name="reminder_label_day_range">%1$s đến %2$s</string>
     <string name="reminder_label_on_time">Nhắc đúng giờ</string>
