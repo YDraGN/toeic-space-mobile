@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,7 +31,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,17 +59,21 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.SceneAppBar
+import com.toeicspace.android.core.ui.components.SearchToggleKey
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSearchField
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AccentBlue
+import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
@@ -79,6 +87,7 @@ import com.toeicspace.android.core.ui.theme.VideoBackdrop
 import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.video.domain.OpenedVideo
 import com.toeicspace.android.feature.video.domain.TranscriptLine
+import com.toeicspace.android.feature.video.domain.searchLines
 
 /** Scroll the transcript so the spoken line sits this many rows below the top. */
 private const val ACTIVE_LINE_OFFSET_ROWS = 1
@@ -182,6 +191,9 @@ internal fun VideoWatchScreen(
         )
     },
 ) {
+    // Null while the search box over the transcript is closed.
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    val canSearch = state.lines.isNotEmpty() && !state.exercise.isActive
     Scaffold(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
@@ -191,7 +203,15 @@ internal fun VideoWatchScreen(
                 onBackClick = actions.onBackClick,
                 scene = ToeicScene.LIGHTHOUSE_MORNING,
                 compact = true,
-            )
+            ) {
+                if (canSearch) {
+                    SearchToggleKey(
+                        isOpen = query != null,
+                        onToggle = { query = if (query == null) "" else null },
+                        contentDescription = stringResource(R.string.video_cd_search_lines),
+                    )
+                }
+            }
         },
     ) { innerPadding ->
         Box(
@@ -219,7 +239,19 @@ internal fun VideoWatchScreen(
                         body = load.error.videoMessage(),
                         onSignInClick = actions.onSignInClick,
                     )
-                is VideoLoad.Ready -> Reader(load, state, actions, windowWidth, playerContent)
+                is VideoLoad.Ready ->
+                    Reader(
+                        load = load,
+                        state = state,
+                        actions = actions,
+                        search =
+                            TranscriptSearch(
+                                query = query.takeIf { canSearch },
+                                onQueryChange = { query = it },
+                            ),
+                        windowWidth = windowWidth,
+                        playerContent = playerContent,
+                    )
             }
         }
     }
@@ -234,11 +266,18 @@ internal fun VideoWatchScreen(
     }
 }
 
+/** The search over the transcript; a null [query] shows every line. */
+private data class TranscriptSearch(
+    val query: String?,
+    val onQueryChange: (String?) -> Unit,
+)
+
 @Composable
 private fun Reader(
     load: VideoLoad.Ready,
     state: VideoWatchUiState,
     actions: VideoWatchActions,
+    search: TranscriptSearch,
     windowWidth: WindowWidth,
     playerContent: @Composable (OpenedVideo, Int, YouTubePlayerController) -> Unit,
 ) {
@@ -283,12 +322,12 @@ private fun Reader(
             ) {
                 player()
             }
-            Transcript(state = state, actions = actions, modifier = Modifier.weight(1f))
+            Transcript(state, actions, search, modifier = Modifier.weight(1f))
         }
     } else {
         Column(modifier = Modifier.fillMaxSize()) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) { player() }
-            Transcript(state = state, actions = actions, modifier = Modifier.weight(1f))
+            Transcript(state, actions, search, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -373,6 +412,7 @@ private fun Controls(
 private fun Transcript(
     state: VideoWatchUiState,
     actions: VideoWatchActions,
+    search: TranscriptSearch,
     modifier: Modifier = Modifier,
 ) {
     when (val subtitles = state.subtitles) {
@@ -412,6 +452,19 @@ private fun Transcript(
                         actions = actions.exercise,
                         modifier = Modifier.weight(1f),
                     )
+                } else if (search.query != null) {
+                    ToeicSearchField(
+                        query = search.query,
+                        onQueryChange = search.onQueryChange,
+                        placeholder = stringResource(R.string.video_hint_search_lines),
+                        autoFocus = true,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.md)
+                                .padding(top = Spacing.smd),
+                    )
+                    FoundLines(state, actions, search, Modifier.weight(1f).imePadding())
                 } else {
                     TranscriptList(state, actions, Modifier.weight(1f))
                     if (state.lines.isNotEmpty() && state.playerErrorCode == null) {
@@ -425,18 +478,18 @@ private fun Transcript(
 @Composable
 private fun LineBar(actions: VideoWatchActions) {
     BottomActionBar {
-        SecondaryButton(
-            text = stringResource(R.string.video_action_replay),
-            onClick = actions.onReplayLine,
-            modifier = Modifier.weight(1f),
-            leadingIcon = { BarIcon(R.drawable.ic_refresh) },
-        )
-        SecondaryButton(
-            text = stringResource(R.string.video_action_slow),
-            onClick = actions.onSlowLine,
-            modifier = Modifier.weight(1f),
-            leadingIcon = { BarIcon(R.drawable.ic_snail) },
-        )
+        EvenButtonRow(modifier = Modifier.weight(1f), spacing = Spacing.smd) {
+            SecondaryButton(
+                text = stringResource(R.string.video_action_replay),
+                onClick = actions.onReplayLine,
+                leadingIcon = { BarIcon(R.drawable.ic_refresh) },
+            )
+            SecondaryButton(
+                text = stringResource(R.string.video_action_slow),
+                onClick = actions.onSlowLine,
+                leadingIcon = { BarIcon(R.drawable.ic_snail) },
+            )
+        }
     }
 }
 
@@ -471,6 +524,57 @@ private fun TranscriptNotice(
     }
 }
 
+/** The lines that hold the typed words; tapping one plays it and goes back to the whole transcript. */
+@Composable
+private fun FoundLines(
+    state: VideoWatchUiState,
+    actions: VideoWatchActions,
+    search: TranscriptSearch,
+    modifier: Modifier,
+) {
+    val query = search.query.orEmpty()
+    val found = remember(query, state.lines) { state.lines.searchLines(query) }
+    if (found.isEmpty()) {
+        Text(
+            text = stringResource(R.string.video_body_search_lines_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier.padding(Spacing.lg),
+        )
+        return
+    }
+    LazyColumn(
+        modifier = modifier.transcriptCard(),
+        contentPadding = PaddingValues(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        items(found, key = { it }) { index ->
+            TranscriptRow(
+                line = state.lines[index],
+                active = index == state.activeIndex,
+                showTranslation = state.showTranslation,
+                linkStyles = TextLinkStyles(style = SpanStyle(color = OceanicInk)),
+                onClick = {
+                    actions.onLineClick(index)
+                    search.onQueryChange(null)
+                },
+                onWordClick = actions.onWordClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Modifier.transcriptCard(): Modifier {
+    val shape = MaterialTheme.shapes.medium
+    return fillMaxWidth()
+        .padding(horizontal = Spacing.md, vertical = Spacing.smd)
+        .hardShadow(shape)
+        .clip(shape)
+        .background(CardSurface)
+        .border(Dimens.strokeThin, CardBorder, shape)
+}
+
 @Composable
 private fun TranscriptList(
     state: VideoWatchUiState,
@@ -483,21 +587,19 @@ private fun TranscriptList(
             listState.animateScrollToItem(
                 (state.activeIndex - ACTIVE_LINE_OFFSET_ROWS).coerceAtLeast(0),
             )
+            // Under the player there may be room for one line only: then it goes to the top, so
+            // its translation is not cut off at the bottom.
+            val info = listState.layoutInfo
+            val row = info.visibleItemsInfo.find { it.index == state.activeIndex }
+            if (row == null || row.offset + row.size > info.viewportEndOffset) {
+                listState.animateScrollToItem(state.activeIndex)
+            }
         }
     }
     val linkStyles = TextLinkStyles(style = SpanStyle(color = OceanicInk))
-    val shape = MaterialTheme.shapes.medium
     LazyColumn(
         state = listState,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.smd)
-                .hardShadow(shape)
-                .clip(shape)
-                .background(CardSurface)
-                .border(Dimens.strokeThin, CardBorder, shape)
-                .testTag(TestTags.VIDEO_TRANSCRIPT),
+        modifier = modifier.transcriptCard().testTag(TestTags.VIDEO_TRANSCRIPT),
         contentPadding = PaddingValues(Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
@@ -533,7 +635,7 @@ private fun TranscriptRow(
     ) {
         Column(
             modifier = Modifier.padding(horizontal = Spacing.smd, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space6),
         ) {
             Text(
                 text = text,
@@ -544,7 +646,7 @@ private fun TranscriptRow(
             if (showTranslation && line.translation != null) {
                 Text(
                     text = line.translation,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTextStyles.Translation,
                     color = InkSoft,
                 )
             }

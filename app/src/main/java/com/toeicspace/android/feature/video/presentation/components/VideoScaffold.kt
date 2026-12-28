@@ -1,7 +1,9 @@
 package com.toeicspace.android.feature.video.presentation.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +32,8 @@ internal fun VideoScaffold(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState? = null,
-    content: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable BoxScope.() -> Unit,
 ) {
     Scaffold(
         modifier = modifier.pageBackground(),
@@ -40,6 +43,7 @@ internal fun VideoScaffold(
                 title = title,
                 onBackClick = onBackClick,
                 scene = ToeicScene.LIGHTHOUSE_MORNING,
+                actions = actions,
             )
         },
         snackbarHost = { snackbarHostState?.let { ToeicSnackbarHost(hostState = it) } },

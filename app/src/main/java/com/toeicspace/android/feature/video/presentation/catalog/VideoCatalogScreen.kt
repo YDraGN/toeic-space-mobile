@@ -4,18 +4,25 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,10 +69,15 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.SceneAppBar
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
+import com.toeicspace.android.core.ui.components.SearchToggleKey
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSearchField
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.pageBackground
+import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.CardSurface
 import com.toeicspace.android.core.ui.theme.Dimens
@@ -79,6 +91,8 @@ import com.toeicspace.android.core.ui.theme.hardShadow
 import com.toeicspace.android.feature.video.domain.CatalogTopic
 import com.toeicspace.android.feature.video.domain.CatalogVideo
 import com.toeicspace.android.feature.video.domain.VideoTrack
+import com.toeicspace.android.feature.video.domain.searchVideos
+import com.toeicspace.android.feature.video.presentation.components.NoVideoFound
 import com.toeicspace.android.feature.video.presentation.components.PlayBadge
 import com.toeicspace.android.feature.video.presentation.components.VideoThumbnail
 import com.toeicspace.android.feature.video.presentation.components.videoFacts
@@ -90,6 +104,7 @@ private val ListMaxWidth = 1040.dp
 
 /** Start the next page when this many cards or fewer are left to the right of the screen. */
 private const val LOAD_MORE_THRESHOLD = 3
+private const val TITLE_LINES = 3
 
 data class VideoCatalogActions(
     val onBackClick: () -> Unit = {},
@@ -133,6 +148,8 @@ internal fun VideoCatalogScreen(
     actions: VideoCatalogActions,
     modifier: Modifier = Modifier,
 ) {
+    // Null while the search box is closed.
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
@@ -142,6 +159,13 @@ internal fun VideoCatalogScreen(
                 onBackClick = actions.onBackClick,
                 scene = ToeicScene.LIGHTHOUSE_MORNING,
             ) {
+                if (!state.isLoading && state.error == null && !state.isEmpty) {
+                    SearchToggleKey(
+                        isOpen = query != null,
+                        onToggle = { query = if (query == null) "" else null },
+                        contentDescription = stringResource(R.string.video_cd_search),
+                    )
+                }
                 SecondaryButton(
                     text = stringResource(R.string.video_action_mine),
                     onClick = actions.onMyVideosClick,
@@ -181,15 +205,115 @@ internal fun VideoCatalogScreen(
                         onRefresh = actions.onRefresh,
                         modifier = Modifier.widthIn(max = ListMaxWidth).fillMaxSize(),
                     ) {
-                        CatalogList(state = state, actions = actions)
+                        val search = query
+                        if (search == null) {
+                            CatalogList(state = state, actions = actions)
+                        } else {
+                            CatalogSearch(
+                                query = search,
+                                onQueryChange = { query = it },
+                                state = state,
+                                actions = actions,
+                            )
+                        }
                     }
             }
         }
     }
 }
 
+/**
+ * The videos on this device that hold the typed words. The server has no search for videos, so the
+ * button at the end brings the next page of every topic to look further.
+ */
 @Composable
-private fun CatalogList(
+private fun CatalogSearch(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    state: VideoCatalogUiState,
+    actions: VideoCatalogActions,
+) {
+    val found =
+        remember(query, state.topics) {
+            if (query.isBlank()) emptyList() else state.topics.searchVideos(query)
+        }
+    val unfinished = state.topics.filter { it.hasMore }
+    val gridState = rememberLazyGridState()
+    Column(modifier = Modifier.fillMaxSize()) {
+        ToeicSearchField(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = stringResource(R.string.video_hint_search),
+            autoFocus = true,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = Spacing.md, end = Spacing.md, top = Spacing.md),
+        )
+        if (query.isBlank()) return@Column
+        Box(modifier = Modifier.weight(1f)) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(CardWidth),
+                state = gridState,
+                modifier = Modifier.fillMaxSize().imePadding(),
+                contentPadding = PaddingValues(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                item(key = "count", span = { GridItemSpan(maxLineSpan) }) {
+                    if (found.isEmpty()) {
+                        NoVideoFound()
+                    } else {
+                        Text(
+                            text = stringResource(R.string.video_label_search_count, found.size),
+                            style = AppTextStyles.Caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                items(found, key = { it.videoId }) { video ->
+                    VideoCard(
+                        video = video,
+                        onClick = { actions.onVideoClick(video.videoId, video.title) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (unfinished.isNotEmpty()) {
+                    item(key = "more", span = { GridItemSpan(maxLineSpan) }) {
+                        SearchMore(
+                            isLoading = state.loadingMore.isNotEmpty(),
+                            onClick = { unfinished.forEach { actions.onLoadMore(it.slug) } },
+                        )
+                    }
+                }
+            }
+            ScrollToTopButton(state = gridState)
+        }
+    }
+}
+
+@Composable
+private fun SearchMore(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(
+            text = stringResource(R.string.video_body_search_more),
+            style = AppTextStyles.Caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SecondaryButton(
+            text = stringResource(R.string.video_action_search_more),
+            onClick = onClick,
+            isLoading = isLoading,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.CatalogList(
     state: VideoCatalogUiState,
     actions: VideoCatalogActions,
 ) {
@@ -197,9 +321,12 @@ private fun CatalogList(
     // Null shows every topic as a row; a chosen one fills the page with large cards.
     var selectedSlug by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = topics.find { it.slug == selectedSlug }
+    val listState = rememberLazyListState()
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Spacing.lg),
+        // The header ends in round corners: without this the first chips lie under them.
+        contentPadding = PaddingValues(top = Spacing.md, bottom = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         state.refreshError?.let { error ->
@@ -251,6 +378,7 @@ private fun CatalogList(
             }
         }
     }
+    ScrollToTopButton(state = listState)
 }
 
 @Composable
@@ -339,19 +467,11 @@ private fun TopicRow(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ToeicSectionHeader(
+            title = topic.title,
+            iconRes = R.drawable.ic_video,
+            modifier = Modifier.padding(horizontal = Spacing.md),
         ) {
-            Text(
-                text = topic.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
             if (topic.totalCount > 0) {
                 Text(
                     text = stringResource(R.string.video_label_topic_count, topic.totalCount),
@@ -425,13 +545,18 @@ private fun VideoCard(
                     text = video.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = OceanicInk,
-                    maxLines = 3,
+                    // Always three lines tall, so the cards of a row end at the same height.
+                    minLines = TITLE_LINES,
+                    maxLines = TITLE_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = videoFacts(video.durationSeconds, video.track, video.cefr),
                     style = MaterialTheme.typography.bodySmall,
                     color = InkSoft,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

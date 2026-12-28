@@ -2,10 +2,12 @@ package com.toeicspace.android.feature.video.presentation.mine
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,8 +23,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -46,14 +51,19 @@ import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PrimaryButton
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
+import com.toeicspace.android.core.ui.components.SearchToggleKey
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
+import com.toeicspace.android.core.ui.components.ToeicSearchField
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.video.domain.WatchProgress
 import com.toeicspace.android.feature.video.domain.WatchedVideo
+import com.toeicspace.android.feature.video.domain.searchWatched
+import com.toeicspace.android.feature.video.presentation.components.NoVideoFound
 import com.toeicspace.android.feature.video.presentation.components.ProgressMissingNotice
 import com.toeicspace.android.feature.video.presentation.components.VideoRow
 import com.toeicspace.android.feature.video.presentation.components.VideoScaffold
@@ -127,11 +137,23 @@ internal fun MyVideosScreen(
         snackbarHostState.showSnackbar(messageText)
         actions.onMessageShown()
     }
+    // Null while the search box is closed.
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    val canSearch = state.mine.isNotEmpty() || state.shared.isNotEmpty()
     VideoScaffold(
         title = stringResource(R.string.video_title_mine),
         onBackClick = actions.onBackClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
+        actions = {
+            if (canSearch) {
+                SearchToggleKey(
+                    isOpen = query != null,
+                    onToggle = { query = if (query == null) "" else null },
+                    contentDescription = stringResource(R.string.video_cd_search),
+                )
+            }
+        },
     ) {
         val error = state.error
         when {
@@ -150,7 +172,25 @@ internal fun MyVideosScreen(
                     title = stringResource(R.string.video_title_mine_error),
                     onSignInClick = actions.onSignInClick,
                 )
-            else -> VideoLists(state, actions)
+            else ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val search = query.takeIf { canSearch }
+                    if (search != null) {
+                        ToeicSearchField(
+                            query = search,
+                            onQueryChange = { query = it },
+                            placeholder = stringResource(R.string.video_hint_search_mine),
+                            autoFocus = true,
+                            modifier =
+                                Modifier
+                                    .widthIn(max = ListMaxWidth)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = Spacing.md)
+                                    .padding(top = Spacing.md),
+                        )
+                    }
+                    VideoLists(state, search, actions)
+                }
         }
     }
     state.dialog?.let { ChangeDialog(it, actions) }
@@ -160,8 +200,11 @@ internal fun MyVideosScreen(
 @Composable
 private fun VideoLists(
     state: MyVideosUiState,
+    query: String?,
     actions: MyVideosActions,
 ) {
+    val videos =
+        remember(state.videos, query) { query?.let(state.videos::searchWatched) ?: state.videos }
     val linkFocus = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -174,13 +217,20 @@ private fun VideoLists(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding =
-                PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.lg),
+                PaddingValues(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = Spacing.md,
+                    bottom = Spacing.lg,
+                ),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
             state.refreshError?.let { error ->
                 item(key = "stale") { OfflineBanner(error = error, onRetry = actions.onRefresh) }
             }
-            item(key = "link") { LinkCard(state, actions, linkFocus) }
+            if (query == null) {
+                item(key = "link") { LinkCard(state, actions, linkFocus) }
+            }
             item(key = "tabs") {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     MyVideosTab.entries.forEach { tab ->
@@ -195,7 +245,7 @@ private fun VideoLists(
             if (state.isProgressMissing && state.videos.isNotEmpty()) {
                 item(key = "progress") { ProgressMissingNotice(onRetry = actions.onRefresh) }
             }
-            if (state.videos.isEmpty()) {
+            if (state.videos.isEmpty() && query == null) {
                 item(key = "empty") {
                     EmptyVideos(
                         tab = state.tab,
@@ -209,7 +259,10 @@ private fun VideoLists(
                     )
                 }
             }
-            items(state.videos, key = { it.id }) { video ->
+            if (videos.isEmpty() && query != null) {
+                item(key = "not-found") { NoVideoFound() }
+            }
+            items(videos, key = { it.id }) { video ->
                 VideoRow(
                     videoId = video.videoId,
                     title = video.title,
@@ -228,6 +281,7 @@ private fun VideoLists(
                 )
             }
         }
+        ScrollToTopButton(state = listState)
     }
 }
 

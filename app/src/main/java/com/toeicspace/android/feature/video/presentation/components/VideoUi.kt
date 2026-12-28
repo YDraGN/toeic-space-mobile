@@ -14,8 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.BrandGradientBrush
 import com.toeicspace.android.core.ui.theme.CardBorder
@@ -162,6 +161,17 @@ internal fun VideoThumbnail(
             )
         }
     }
+}
+
+/** No loaded video holds the typed words. */
+@Composable
+internal fun NoVideoFound() {
+    EmptyState(
+        title = stringResource(R.string.video_title_search_empty),
+        body = stringResource(R.string.video_body_search_empty),
+        fullScreen = false,
+        mascotResId = R.drawable.oy2_search,
+    )
 }
 
 /** "4 phút · Dễ · B1": how long and how hard, whatever of it is known. */

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import com.toeicspace.android.core.ui.components.HeroButton
 import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MascotView
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
@@ -122,10 +124,17 @@ internal fun LearningPathScreen(
         onBackClick = actions.onBackClick,
         modifier = modifier,
     ) {
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             modifier = Modifier.widthIn(max = ListMaxWidth).fillMaxSize(),
             contentPadding =
-                PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.lg),
+                PaddingValues(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = Spacing.md,
+                    bottom = Spacing.lg,
+                ),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
             item(key = "tracks") { TrackChips(state, actions.onTrackSelect) }
@@ -182,6 +191,7 @@ internal fun LearningPathScreen(
                 }
             }
         }
+        ScrollToTopButton(state = listState)
     }
 }
 
