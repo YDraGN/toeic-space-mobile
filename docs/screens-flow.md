@@ -80,7 +80,7 @@ Quy tắc chung của các màn Auth, nhằm giảm tải cho backend:
 | Đổi tab | Mỗi tab giữ state riêng (`saveState` / `restoreState`). Back quay về Trang chủ rồi mới thoát app |
 | Mất mạng | Tên và loại người dùng lấy từ `SessionState` trên máy. Từ vựng, báo ([ADR-0007](adr/0007-offline-content-in-room.md)) và chủ đề ngữ pháp đã mở vẫn đọc được. Có mạng lại thì trang đang báo lỗi tự tải lại |
 
-Dòng Điều khoản và Chính sách ở tab Cá nhân mới chỉ hiện snackbar "Tính năng đang được phát triển" (`rememberComingSoonAction`).
+Dòng Điều khoản và Chính sách ở tab Cá nhân mở trang `/terms` và `/privacy` của web ngay trong app (`openInCustomTab`, địa chỉ ở `WebPages`).
 
 ### 5.2 Nội dung từng tab
 

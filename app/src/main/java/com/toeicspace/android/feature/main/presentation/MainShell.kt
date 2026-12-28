@@ -54,7 +54,6 @@ import com.toeicspace.android.core.ui.components.ToeicNavigationRail
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.pageBackground
-import com.toeicspace.android.core.ui.components.rememberComingSoonAction
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.classes.navigation.ClassesTabEntry
@@ -221,7 +220,6 @@ internal fun MainShell(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val onComingSoon = rememberComingSoonAction(snackbarHostState)
 
     val windowWidth = currentWindowWidth()
     val useRail = windowWidth.isAtLeastMedium
@@ -328,7 +326,6 @@ internal fun MainShell(
                         exam = exam,
                         onGrammarClick = onGrammarClick,
                         onSignOutClick = onSignOutClick,
-                        onComingSoon = onComingSoon,
                         snackbarHostState = snackbarHostState,
                         modifier = Modifier.fillMaxSize(),
                         onNewsClick = onNewsClick,
@@ -390,7 +387,6 @@ private fun MainTabsNavHost(
     exam: ExamEntry,
     onGrammarClick: () -> Unit,
     onSignOutClick: () -> Unit,
-    onComingSoon: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     onNewsClick: () -> Unit = {},
@@ -477,7 +473,6 @@ private fun MainTabsNavHost(
                     onSignInClick = chrome.onSignInClick,
                     onAccountInfoClick = onAccountInfoClick,
                     onChangePasswordClick = onChangePasswordClick,
-                    onComingSoon = onComingSoon,
                     onSignOutClick = onSignOutClick,
                     snackbarHostState = snackbarHostState,
                     onMyCoursesClick = onMyCoursesClick,

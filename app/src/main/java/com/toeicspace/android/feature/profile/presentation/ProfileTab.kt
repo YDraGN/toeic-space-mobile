@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,11 +36,15 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.WebPages
 import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicListDivider
 import com.toeicspace.android.core.ui.components.ToeicListRow
 import com.toeicspace.android.core.ui.components.ToeicListSection
+import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
+import com.toeicspace.android.core.ui.components.showSnackbar
+import com.toeicspace.android.core.ui.openInCustomTab
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -52,6 +58,7 @@ import com.toeicspace.android.feature.profile.presentation.avatar.AvatarCropView
 import com.toeicspace.android.feature.profile.presentation.components.GuestCard
 import com.toeicspace.android.feature.profile.presentation.components.MemberCard
 import com.toeicspace.android.feature.profile.presentation.components.ThemeCard
+import kotlinx.coroutines.launch
 
 private val ButtonIconSize = 20.dp
 
@@ -66,7 +73,6 @@ internal fun ProfileTab(
     onSignInClick: () -> Unit,
     onAccountInfoClick: () -> Unit,
     onChangePasswordClick: () -> Unit,
-    onComingSoon: () -> Unit,
     onSignOutClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
     onMyCoursesClick: () -> Unit = {},
@@ -90,6 +96,18 @@ internal fun ProfileTab(
     }
     val notifications = rememberNotificationToggle()
     val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
+    val toolbarColor = MaterialTheme.colorScheme.background
+    val noBrowserText = stringResource(id = R.string.common_msg_no_browser)
+    val openWebPage: (String) -> Unit = { url ->
+        if (!context.openInCustomTab(url, toolbarColor)) {
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(noBrowserText, ToeicSnackbarTone.ERROR)
+            }
+        }
+    }
 
     val messageText = message?.let { stringResource(id = it.messageRes()) }
     LaunchedEffect(message) {
@@ -117,8 +135,9 @@ internal fun ProfileTab(
         onSignInClick = onSignInClick,
         onAccountInfoClick = onAccountInfoClick,
         onChangePasswordClick = onChangePasswordClick,
-        onComingSoon = onComingSoon,
         onSignOutClick = onSignOutClick,
+        onTermsClick = { openWebPage(WebPages.TERMS) },
+        onPrivacyClick = { openWebPage(WebPages.PRIVACY) },
         modifier = modifier,
         isUploadingAvatar = isUploadingAvatar,
         onAvatarPicked = cropViewModel::onPhotoPicked,
@@ -159,8 +178,9 @@ internal fun ProfileContent(
     onSignInClick: () -> Unit,
     onAccountInfoClick: () -> Unit,
     onChangePasswordClick: () -> Unit,
-    onComingSoon: () -> Unit,
     onSignOutClick: () -> Unit,
+    onTermsClick: () -> Unit,
+    onPrivacyClick: () -> Unit,
     modifier: Modifier = Modifier,
     isUploadingAvatar: Boolean = false,
     onAvatarPicked: (String) -> Unit = {},
@@ -278,14 +298,14 @@ internal fun ProfileContent(
             ToeicListRow(
                 iconRes = R.drawable.ic_file_text,
                 label = stringResource(id = R.string.profile_label_terms),
-                onClick = onComingSoon,
+                onClick = onTermsClick,
             )
             ToeicListDivider()
             ToeicListRow(
                 iconRes = R.drawable.ic_shield,
                 label = stringResource(id = R.string.profile_label_privacy),
                 iconBackground = PeachTone.container,
-                onClick = onComingSoon,
+                onClick = onPrivacyClick,
             )
             ToeicListDivider()
             ToeicListRow(
@@ -358,8 +378,9 @@ private fun ProfileContentMemberPreview() {
             onSignInClick = {},
             onAccountInfoClick = {},
             onChangePasswordClick = {},
-            onComingSoon = {},
             onSignOutClick = {},
+            onTermsClick = {},
+            onPrivacyClick = {},
             notificationsEnabled = true,
             devTools = DevTools(onTestCrash = {}, onTestNonFatal = {}, onCopyPushToken = {}),
         )
@@ -378,8 +399,9 @@ private fun ProfileContentGuestPreview() {
             onSignInClick = {},
             onAccountInfoClick = {},
             onChangePasswordClick = {},
-            onComingSoon = {},
             onSignOutClick = {},
+            onTermsClick = {},
+            onPrivacyClick = {},
         )
     }
 }
