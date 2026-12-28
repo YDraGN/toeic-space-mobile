@@ -55,6 +55,7 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.KeepScreenOn
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PreviewTheme
@@ -504,41 +505,38 @@ private fun PlayerBottomBar(
 ) {
     val isLast = state.currentIndex >= state.groups.lastIndex
     BottomActionBar {
-        SecondaryButton(
-            text = stringResource(R.string.exam_action_previous),
-            onClick = actions.onPrevious,
-            enabled = state.currentIndex > 0,
-            modifier = Modifier.weight(1f),
-        )
-        if (onNavigatorClick != null) {
+        EvenButtonRow(modifier = Modifier.weight(1f), spacing = Spacing.smd) {
             SecondaryButton(
-                text = stringResource(R.string.exam_action_all_questions),
-                onClick = onNavigatorClick,
-                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.exam_action_previous),
+                onClick = actions.onPrevious,
+                enabled = state.currentIndex > 0,
             )
-        }
-        when {
-            state.canCheckCurrent ->
-                PrimaryButton(
-                    text = stringResource(R.string.exam_action_check),
-                    onClick = actions.onCheck,
-                    isLoading = state.isChecking,
-                    modifier = Modifier.weight(1f),
+            if (onNavigatorClick != null) {
+                SecondaryButton(
+                    text = stringResource(R.string.exam_action_all_questions),
+                    onClick = onNavigatorClick,
                 )
-            isLast && !state.isReview ->
-                PrimaryButton(
-                    text = stringResource(R.string.exam_action_submit),
-                    onClick = actions.onSubmitClick,
-                    enabled = !state.isSubmitting,
-                    modifier = Modifier.weight(1f),
-                )
-            else ->
-                PrimaryButton(
-                    text = stringResource(R.string.exam_action_next),
-                    onClick = actions.onNext,
-                    enabled = !isLast,
-                    modifier = Modifier.weight(1f),
-                )
+            }
+            when {
+                state.canCheckCurrent ->
+                    PrimaryButton(
+                        text = stringResource(R.string.exam_action_check),
+                        onClick = actions.onCheck,
+                        isLoading = state.isChecking,
+                    )
+                isLast && !state.isReview ->
+                    PrimaryButton(
+                        text = stringResource(R.string.exam_action_submit),
+                        onClick = actions.onSubmitClick,
+                        enabled = !state.isSubmitting,
+                    )
+                else ->
+                    PrimaryButton(
+                        text = stringResource(R.string.exam_action_next),
+                        onClick = actions.onNext,
+                        enabled = !isLast,
+                    )
+            }
         }
     }
 }

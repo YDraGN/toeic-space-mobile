@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.exam.presentation.home
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,6 +49,7 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.SceneAppBar
 import com.toeicspace.android.core.ui.components.ScreenPreviews
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.StatTile
@@ -183,25 +186,30 @@ internal fun ExamHomeContent(
     actions: ExamHomeActions,
     modifier: Modifier = Modifier,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(CardMinWidth),
-        modifier = modifier.fillMaxSize(),
-        contentPadding =
-            PaddingValues(
-                start = Spacing.md,
-                end = Spacing.md,
-                top = Spacing.md,
-                bottom = Spacing.xl,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-        verticalArrangement = Arrangement.spacedBy(Spacing.smd),
-    ) {
-        full("segments") { SegmentRow(state.segment, actions.onSegmentSelect) }
-        when (state.segment) {
-            ExamSegment.EXAM -> examSegment(state, actions)
-            ExamSegment.LISTENING, ExamSegment.READING -> partSegment(state, actions)
-            ExamSegment.HISTORY -> historySegment(state, actions)
+    val gridState = rememberLazyGridState()
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Adaptive(CardMinWidth),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = Spacing.md,
+                    bottom = Spacing.xl,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+            verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+        ) {
+            full("segments") { SegmentRow(state.segment, actions.onSegmentSelect) }
+            when (state.segment) {
+                ExamSegment.EXAM -> examSegment(state, actions)
+                ExamSegment.LISTENING, ExamSegment.READING -> partSegment(state, actions)
+                ExamSegment.HISTORY -> historySegment(state, actions)
+            }
         }
+        ScrollToTopButton(state = gridState)
     }
 }
 

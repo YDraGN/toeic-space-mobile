@@ -33,6 +33,7 @@ import androidx.lifecycle.flowWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.notifications.InAppNotice
 import com.toeicspace.android.core.notifications.InAppNotices
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
@@ -139,16 +140,14 @@ private fun NoticeCard(
             }
         }
         if (onOpenClick != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+            EvenButtonRow(spacing = Spacing.smd) {
                 SecondaryButton(
                     text = stringResource(R.string.notification_action_later),
                     onClick = onCloseClick,
-                    modifier = Modifier.weight(1f),
                 )
                 PrimaryButton(
                     text = stringResource(R.string.notification_action_view),
                     onClick = onOpenClick,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }

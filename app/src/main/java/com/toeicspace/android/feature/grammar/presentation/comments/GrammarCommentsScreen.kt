@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.grammar.presentation.comments
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
@@ -272,7 +274,7 @@ private fun CommentsBody(
 }
 
 @Composable
-private fun CommentList(
+private fun BoxScope.CommentList(
     comments: List<GrammarComment>,
     state: GrammarCommentsUiState,
     actions: GrammarCommentsActions,
@@ -329,6 +331,7 @@ private fun CommentList(
                 }
         }
     }
+    ScrollToTopButton(state = listState)
 }
 
 @Composable

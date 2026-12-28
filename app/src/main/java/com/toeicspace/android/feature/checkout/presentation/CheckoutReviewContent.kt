@@ -9,24 +9,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -34,6 +31,7 @@ import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HintText
 import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.PriceGreen
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.checkout.domain.DiscountSource
 import com.toeicspace.android.feature.checkout.domain.OrderAmounts
@@ -98,10 +96,10 @@ internal fun OrderSummaryCard(
     appliedCoupon: String? = null,
 ) {
     ToeicCard(modifier = modifier.fillMaxWidth(), itemSpacing = Spacing.smd) {
-        Text(
-            text = stringResource(R.string.checkout_section_summary),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.checkout_section_summary),
+            iconRes = R.drawable.ic_file_text,
+            tone = SkyTone,
         )
         if (courseTitle != null) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
@@ -197,22 +195,11 @@ private fun CouponCard(
     actions: CheckoutActions,
 ) {
     ToeicCard(modifier = Modifier.fillMaxWidth(), itemSpacing = Spacing.smd) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_ticket_percent),
-                contentDescription = null,
-                tint = BlushTone.content,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = stringResource(R.string.checkout_section_coupon),
-                style = AppTextStyles.SectionTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        ToeicSectionHeader(
+            title = stringResource(R.string.checkout_section_coupon),
+            iconRes = R.drawable.ic_ticket_percent,
+            tone = BlushTone,
+        )
         val applied = state.appliedCoupon
         if (applied != null) {
             val promotionWon = preview.amounts.discountSource == DiscountSource.PROMOTION
