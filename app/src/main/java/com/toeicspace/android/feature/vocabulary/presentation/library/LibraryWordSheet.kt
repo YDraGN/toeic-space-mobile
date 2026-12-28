@@ -4,9 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,6 +37,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.ListenIconButton
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
@@ -279,22 +278,17 @@ private fun NoteEditor(
         singleLine = false,
         imeAction = ImeAction.Default,
     )
-    Row(
-        modifier = Modifier.height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-    ) {
+    EvenButtonRow(spacing = Spacing.smd) {
         SecondaryButton(
             text = stringResource(R.string.library_action_remove_word),
             onClick = onRemove,
             enabled = !isSaving,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         PrimaryButton(
             text = stringResource(R.string.library_action_save_note),
             onClick = { onSave(note) },
             enabled = note.trim() != word.note.orEmpty().trim(),
             isLoading = isSaving,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }

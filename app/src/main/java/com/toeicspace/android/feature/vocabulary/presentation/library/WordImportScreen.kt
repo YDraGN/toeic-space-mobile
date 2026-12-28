@@ -75,6 +75,7 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.MascotView
@@ -248,7 +249,10 @@ private fun ImportBar(
     BottomActionBar(modifier = Modifier.imePadding()) {
         when {
             run?.isRunning == true -> BarOther(R.string.word_import_action_stop, onStop)
-            run != null -> ResultButtons(run = run, actions = actions)
+            run != null ->
+                EvenButtonRow(modifier = Modifier.weight(1f), spacing = Spacing.smd) {
+                    ResultButtons(run = run, actions = actions)
+                }
             state.rows != null && state.rows.isEmpty() ->
                 BarOther(R.string.word_import_action_edit, actions.onEdit)
             state.rows != null ->

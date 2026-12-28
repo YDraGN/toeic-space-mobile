@@ -7,12 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -161,13 +157,10 @@ fun SheetTitle(
     )
 }
 
-/** Two buttons of one height side by side: the way back first, the action second. */
+/** Two buttons of one height on one line each: the way back first, the action second. */
 @Composable
-fun SheetButtons(content: @Composable RowScope.(Modifier) -> Unit) {
-    Row(
-        modifier = Modifier.height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-    ) { content(Modifier.weight(1f).fillMaxHeight()) }
+fun SheetButtons(content: @Composable (Modifier) -> Unit) {
+    EvenButtonRow(spacing = Spacing.smd) { content(Modifier) }
 }
 
 @ThemePreviews
