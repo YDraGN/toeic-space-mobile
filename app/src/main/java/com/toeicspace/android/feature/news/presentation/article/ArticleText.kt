@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -20,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -27,26 +30,33 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LocalReaderPaper
 import com.toeicspace.android.core.ui.theme.PlayfairDisplay
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.news.domain.NewsParagraph
+import kotlin.math.roundToInt
 
 /** English words a learner can look up (letters, inner apostrophes and hyphens). */
 private val WordPattern = Regex("[A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z]")
 private const val DROP_CAP_LINES = 2
-private const val DROP_CAP_SCALE = 3.4f
-private const val DROP_CAP_LEADING = 0.9f
+
+/** How tall a capital is at font size 1: Playfair Display for the drop cap, Lora for the text. */
+private const val CAP_FONT_CAPITAL = 0.708f
+private const val BODY_FONT_CAPITAL = 0.7f
 
 /** Large letters and a large drop cap fight for the line, so the cap goes first. */
 private const val DROP_CAP_MAX_FONT_SCALE = 1.3f
+private const val LINE_SAMPLE = "H\nH"
 private const val MARK_TAG = "mark"
 
 /** A paragraph whose words can be tapped; the ones worth learning carry a dotted line. */
@@ -92,7 +102,11 @@ private fun isTouchExplorationOn(): Boolean {
     }
 }
 
-/** The first letter over two lines, the text beside it, then the rest at full width. */
+/**
+ * The first letter over exactly [DROP_CAP_LINES] lines, the text beside it, then the rest at full
+ * width. The letter's top is level with the capitals of the first line and it stands on the last
+ * of those lines. A paragraph too short to fill them keeps a plain first letter.
+ */
 @Composable
 private fun DropCapText(
     text: AnnotatedString,
@@ -100,38 +114,92 @@ private fun DropCapText(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
-    val capStyle =
-        style.copy(
-            fontFamily = PlayfairDisplay,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = style.fontSize * DROP_CAP_SCALE,
-            lineHeight = style.fontSize * DROP_CAP_SCALE * DROP_CAP_LEADING,
-        )
+    val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val cap = text.subSequence(0, 1)
-        val rest = text.subSequence(1, text.length)
-        val gap = with(LocalDensity.current) { Spacing.sm.roundToPx() }
-        val split =
-            remember(text, style, constraints.maxWidth) {
-                val capWidth = measurer.measure(cap, capStyle).size.width
-                val beside = (constraints.maxWidth - capWidth - gap).coerceAtLeast(1)
-                val layout =
-                    measurer.measure(rest, style, constraints = Constraints(maxWidth = beside))
-                if (layout.lineCount <= DROP_CAP_LINES) {
-                    rest.length
-                } else {
-                    layout.getLineEnd(DROP_CAP_LINES - 1)
-                }
+        val fit =
+            remember(text, style, density, constraints.maxWidth) {
+                fitDropCap(measurer, density, text, style, constraints.maxWidth)
             }
+        if (fit == null) {
+            MarkedText(text = text, style = style)
+            return@BoxWithConstraints
+        }
         Column {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(text = cap, style = capStyle)
-                MarkedText(text = rest.subSequence(0, split), style = style)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.height(with(density) { fit.height.toDp() }),
+            ) {
+                Text(
+                    text = text.subSequence(0, 1),
+                    style = fit.style,
+                    softWrap = false,
+                    modifier = Modifier.standingOn(fit.baseline, fit.height),
+                )
+                MarkedText(text = text.subSequence(1, fit.end), style = style)
             }
-            if (split < rest.length) {
-                MarkedText(text = rest.subSequence(split, rest.length), style = style)
+            if (fit.end < text.length) {
+                MarkedText(text = text.subSequence(fit.end, text.length), style = style)
             }
         }
+    }
+}
+
+/**
+ * [style] of the letter, the [baseline] it stands on, the [height] of the lines it takes, line
+ * spacing included, and the [end] of the text on those lines.
+ */
+private class DropCapFit(
+    val style: TextStyle,
+    val baseline: Float,
+    val height: Float,
+    val end: Int,
+)
+
+/** Null when the text beside the letter does not fill the lines. */
+private fun fitDropCap(
+    measurer: TextMeasurer,
+    density: Density,
+    text: AnnotatedString,
+    style: TextStyle,
+    maxWidth: Int,
+): DropCapFit? =
+    with(density) {
+        // Every line is as far from the next, however wide the text is.
+        val lines = measurer.measure(LINE_SAMPLE, style)
+        val lineStep = lines.getLineBaseline(1) - lines.getLineBaseline(0)
+        val capital = lineStep * (DROP_CAP_LINES - 1) + style.fontSize.toPx() * BODY_FONT_CAPITAL
+        val capStyle =
+            style.copy(
+                fontFamily = PlayfairDisplay,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = (capital / CAP_FONT_CAPITAL).toSp(),
+                lineHeight = TextUnit.Unspecified,
+            )
+        val capWidth = measurer.measure(text.subSequence(0, 1), capStyle).size.width
+        val beside = (maxWidth - capWidth - Spacing.sm.roundToPx()).coerceAtLeast(1)
+        val layout =
+            measurer.measure(
+                text.subSequence(1, text.length),
+                style,
+                constraints = Constraints(maxWidth = beside),
+            )
+        if (layout.lineCount < DROP_CAP_LINES) return@with null
+        DropCapFit(
+            style = capStyle,
+            baseline = layout.getLineBaseline(DROP_CAP_LINES - 1),
+            height = lineStep * DROP_CAP_LINES,
+            end = 1 + layout.getLineEnd(DROP_CAP_LINES - 1),
+        )
+    }
+
+/** Puts the text's baseline at [baseline] in a box of [height], whatever room its font asks for. */
+private fun Modifier.standingOn(
+    baseline: Float,
+    height: Float,
+) = layout { measurable, _ ->
+    val placeable = measurable.measure(Constraints())
+    layout(placeable.width, height.roundToInt()) {
+        placeable.place(0, baseline.roundToInt() - placeable[FirstBaseline])
     }
 }
 

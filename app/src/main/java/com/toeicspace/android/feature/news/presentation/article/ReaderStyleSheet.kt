@@ -56,7 +56,8 @@ private const val SAMPLE_SIZE = 13
 
 /**
  * "Kiểu báo": the paper, the language, its background and the size of the letters. The list of
- * articles is always bilingual, so it opens the sheet without a [mode].
+ * articles is always bilingual with letters of one size, so it opens the sheet without a [mode] and
+ * gets the paper and the background only.
  */
 @Composable
 internal fun ReaderStyleSheet(
@@ -145,6 +146,16 @@ internal fun ColumnScope.ReaderStyleContent(
             onSelect = { onLookChange(look.copy(isDark = it)) },
         )
     }
+    // The size only changes the text of an article, so the list of articles does not offer it.
+    if (mode != null) FontSizeRow(look = look, onLookChange = onLookChange)
+}
+
+@Composable
+private fun FontSizeRow(
+    look: ReaderLook,
+    onLookChange: (ReaderLook) -> Unit,
+) {
+    val paper = LocalReaderPaper.current
     SettingRow(label = stringResource(R.string.news_label_font_size)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
