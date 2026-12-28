@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -35,6 +36,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -85,6 +92,9 @@ import com.toeicspace.android.feature.vocabulary.domain.StageProgress
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySet
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyStage
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val StageSignWidth = 84.dp
 private val StageCardMinHeight = 78.dp
@@ -93,6 +103,10 @@ private val StripeStep = 24.dp
 /** The road of stages moves this far to the side at each card. */
 private val RoadStep = 7.dp
 private const val ROAD_PERIOD = 4
+
+/** The header and the title of the roadmap. */
+private const val ITEMS_ABOVE_STAGES = 2
+private const val SETS_WAIT_MILLIS = 600L
 private val StagePaneWidth = 320.dp
 private val MinSetCardWidth = 320.dp
 private val SetNumberSize = 48.dp
@@ -177,6 +191,8 @@ private fun BoxScope.SingleColumnRoadmap(
     header: @Composable (WindowWidth) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
+    var tap by remember { mutableStateOf<StageTap?>(null) }
+    ScrollToTappedStageSets(tap = tap, state = state, gridState = gridState)
     LazyVerticalGrid(
         state = gridState,
         columns =
@@ -208,7 +224,10 @@ private fun BoxScope.SingleColumnRoadmap(
                 stage = stage,
                 selected = stage.id == state.selectedStageId,
                 progress = state.stageProgress[stage.id]?.takeIf { state.isSignedIn },
-                onClick = { actions.onStageSelect(stage.id) },
+                onClick = {
+                    actions.onStageSelect(stage.id)
+                    tap = StageTap(stage.id)
+                },
                 // The cards wind a little to one side and back, like a road.
                 modifier = Modifier.padding(start = roadBend(index)),
             )
@@ -230,8 +249,13 @@ private fun TwoPaneRoadmap(
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         val paneState = rememberLazyListState()
-        // The header and the title sit above the stages in this column.
-        ScrollToSelectedStage(state = state, listState = paneState, itemsBefore = 2)
+        val setsState = rememberLazyGridState()
+        val scope = rememberCoroutineScope()
+        ScrollToSelectedStage(
+            state = state,
+            listState = paneState,
+            itemsBefore = ITEMS_ABOVE_STAGES,
+        )
         LazyColumn(
             state = paneState,
             modifier = Modifier.width(StagePaneWidth).fillMaxHeight(),
@@ -245,12 +269,17 @@ private fun TwoPaneRoadmap(
                     stage = stage,
                     selected = stage.id == state.selectedStageId,
                     progress = state.stageProgress[stage.id]?.takeIf { state.isSignedIn },
-                    onClick = { actions.onStageSelect(stage.id) },
+                    onClick = {
+                        actions.onStageSelect(stage.id)
+                        // The sets of another stage start at their top.
+                        scope.launch { setsState.scrollToItem(0) }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
         LazyVerticalGrid(
+            state = setsState,
             columns = GridCells.Adaptive(MinSetCardWidth),
             contentPadding = PaddingValues(vertical = Spacing.smd),
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
@@ -265,6 +294,39 @@ private fun TwoPaneRoadmap(
             setsBody(state = state, actions = actions)
         }
     }
+}
+
+/** One tap on a stage card. Not a data class: a second tap on the same card counts as well. */
+private class StageTap(
+    val stageId: String,
+)
+
+/**
+ * Glides down to the sets of the stage just tapped: they change below the fold, where the learner
+ * would not notice. It waits a moment for sets that still load, so the list is long enough to bring
+ * their heading to the top.
+ */
+@Composable
+private fun ScrollToTappedStageSets(
+    tap: StageTap?,
+    state: VocabularyHomeUiState,
+    gridState: LazyGridState,
+) {
+    val latest by rememberUpdatedState(state)
+    LaunchedEffect(tap) {
+        if (tap == null) return@LaunchedEffect
+        withTimeoutOrNull(SETS_WAIT_MILLIS) {
+            snapshotFlow { latest.showsSetsOf(tap.stageId) }.first { it }
+        }
+        // The heading follows the header, the title, the offline banner if any, and the stages.
+        val banner = if (latest.staleError != null) 1 else 0
+        gridState.animateScrollToItem(ITEMS_ABOVE_STAGES + banner + latest.stages.size)
+    }
+}
+
+private fun VocabularyHomeUiState.showsSetsOf(stageId: String): Boolean {
+    val sets = selectedSets ?: return false
+    return selectedStageId == stageId && (sets.sets.isNotEmpty() || !sets.isLoading)
 }
 
 /**

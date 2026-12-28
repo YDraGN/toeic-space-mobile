@@ -6,6 +6,7 @@ import com.toeicspace.android.feature.vocabulary.domain.AiFillResult
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.WordField
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import com.toeicspace.android.feature.vocabulary.presentation.library.AiFillStatus
 import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryDialog
 import com.toeicspace.android.feature.vocabulary.presentation.library.LibraryMessage
@@ -26,6 +27,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,12 +56,15 @@ class LibraryViewModelTest {
         runTest(mainDispatcherRule.testDispatcher) {
             assertEquals(false, started(signedIn = false).uiState.value.isSignedIn)
             assertTrue(repository.requests.isEmpty())
+            assertEquals(0, repository.bookLoads)
         }
 
     @Test
     fun `the first page loads with the counts, more pages are appended`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = started()
+            viewModel.onFilterSelect(LibraryFilter.Unfiled)
+            runCurrent()
             assertEquals(
                 3,
                 viewModel.uiState.value.library
@@ -75,10 +80,88 @@ class LibraryViewModelTest {
             assertFalse(state.hasMore)
         }
 
+    private fun word(
+        id: String,
+        origin: WordOrigin,
+    ) = LibraryWord(testWord(id), savedWordId = "s-$id", origin = origin)
+
+    private fun ids(viewModel: LibraryViewModel) =
+        viewModel.uiState.value.words
+            .map { it.word.id }
+
+    @Test
+    fun `words stand under the place they came from, each list opens on its own`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            repository.words =
+                listOf(
+                    word("w1", WordOrigin.GRAMMAR),
+                    word("w2", WordOrigin.NEWS),
+                    word("w3", WordOrigin.GRAMMAR),
+                )
+            val viewModel = started()
+            val sections = viewModel.uiState.value.sections
+            assertEquals(listOf(WordOrigin.NEWS, WordOrigin.GRAMMAR), sections.map { it.origin })
+
+            viewModel.onFilterSelect(LibraryFilter.Origin(WordOrigin.GRAMMAR))
+            runCurrent()
+
+            assertEquals(listOf("w1", "w3"), ids(viewModel))
+            assertEquals(1, repository.bookLoads)
+        }
+
+    @Test
+    fun `an open list left without words closes`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            repository.words = listOf(word("w1", WordOrigin.NEWS), word("w2", WordOrigin.VIDEO))
+            val viewModel = started()
+            viewModel.onFilterSelect(LibraryFilter.Origin(WordOrigin.NEWS))
+            repository.words = repository.words.drop(1)
+            viewModel.onRefresh()
+            runCurrent()
+
+            assertEquals(LibraryFilter.Sections, viewModel.uiState.value.filter)
+            assertEquals(listOf("w2"), ids(viewModel))
+        }
+
+    @Test
+    fun `all words are shuffled, the order holds until the next shuffle`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val all = (1..40).map { "w$it" }
+            repository.words = all.map { word(it, WordOrigin.NEWS) }
+            val viewModel = started()
+            viewModel.onFilterSelect(LibraryFilter.All)
+            runCurrent()
+            val first = ids(viewModel)
+            assertNotEquals(all, first)
+            assertEquals(all.toSet(), first.toSet())
+
+            repository.words = repository.words.drop(1)
+            viewModel.onRefresh()
+            runCurrent()
+            assertEquals(first - "w1", ids(viewModel))
+
+            viewModel.onShuffle()
+            assertNotEquals(first - "w1", ids(viewModel))
+        }
+
+    @Test
+    fun `searching the whole book asks the server nothing`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = started()
+            viewModel.onQueryChange("W2")
+            runCurrent()
+
+            assertEquals(listOf("w2"), ids(viewModel))
+            assertEquals(1, repository.bookLoads)
+            assertTrue(repository.requests.isEmpty())
+        }
+
     @Test
     fun `typing searches once, after a pause`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = started()
+            viewModel.onFilterSelect(LibraryFilter.Unfiled)
+            runCurrent()
             repository.requests.clear()
 
             viewModel.onQueryChange("a")
@@ -88,7 +171,7 @@ class LibraryViewModelTest {
             advanceTimeBy(SEARCH_DEBOUNCE_MILLIS + 1)
 
             assertEquals(
-                listOf(WordsRequest(LibraryFilter.All, "ag", 1)),
+                listOf(WordsRequest(LibraryFilter.Unfiled, "ag", 1)),
                 repository.requests,
             )
         }
@@ -113,7 +196,7 @@ class LibraryViewModelTest {
             runCurrent()
 
             val state = viewModel.uiState.value
-            assertEquals(2, state.words.size)
+            assertEquals(3, state.words.size)
             assertEquals(AppError.Network, state.error)
             assertFalse(state.isRefreshing)
         }
@@ -138,7 +221,7 @@ class LibraryViewModelTest {
         }
 
     @Test
-    fun `deleting the open folder goes back to all words`() =
+    fun `deleting the open folder goes back to the sections`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = started()
             viewModel.onFilterSelect(LibraryFilter.Folder("f1"))
@@ -147,7 +230,7 @@ class LibraryViewModelTest {
             runCurrent()
 
             assertEquals(listOf("deleteFolder:f1"), repository.changes)
-            assertEquals(LibraryFilter.All, viewModel.uiState.value.filter)
+            assertEquals(LibraryFilter.Sections, viewModel.uiState.value.filter)
         }
 
     @Test
@@ -213,7 +296,7 @@ class LibraryViewModelTest {
             runCurrent()
             viewModel.onMoveWord("f1")
             runCurrent()
-            repository.requests.clear()
+            repository.bookLoads = 0
             gate.complete(Unit)
             runCurrent()
 
@@ -222,7 +305,7 @@ class LibraryViewModelTest {
             assertEquals("New.", state.selected?.word?.example)
             assertEquals("f1", state.selected?.folderId)
             assertEquals(AiFillStatus.Done(listOf(WordField.EXAMPLE)), state.aiFill?.status)
-            assertEquals(1, repository.requests.size)
+            assertEquals(1, repository.bookLoads)
         }
 
     @Test

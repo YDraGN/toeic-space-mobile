@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
+import androidx.navigation.toRoute
 import com.toeicspace.android.feature.dictation.domain.DictationMode
 import com.toeicspace.android.feature.dictation.presentation.play.DictationPlayRoute
 import com.toeicspace.android.feature.dictation.presentation.roadmap.DictationRoadmapRoute
@@ -41,9 +42,25 @@ fun NavController.navigateToDictationStage(
     mode: DictationMode = DictationMode.BASIC,
 ) = navigate(DictationPlayDestination(level, stage, courseId, mode.name), SingleTop)
 
+/**
+ * After signing in: the stage the guest left, opened anew so that it counts for the account.
+ * False when no stage was open.
+ */
+fun NavController.returnToDictationStageAfterSignIn(): Boolean {
+    val stage =
+        try {
+            getBackStackEntry<DictationPlayDestination>().toRoute<DictationPlayDestination>()
+        } catch (_: IllegalArgumentException) {
+            return false
+        }
+    navigate(stage) { popUpTo<DictationPlayDestination> { inclusive = true } }
+    return true
+}
+
 fun NavGraphBuilder.dictationScreens(
     onBack: () -> Unit,
     onSignInClick: () -> Unit,
+    onSignUpClick: () -> Unit,
     onPlayStage: (level: Int, stage: Int, courseId: Int, mode: DictationMode) -> Unit,
 ) {
     composable<DictationRoadmapDestination> {
@@ -54,6 +71,10 @@ fun NavGraphBuilder.dictationScreens(
         )
     }
     composable<DictationPlayDestination> {
-        DictationPlayRoute(onBackClick = onBack, onSignInClick = onSignInClick)
+        DictationPlayRoute(
+            onBackClick = onBack,
+            onSignInClick = onSignInClick,
+            onSignUpClick = onSignUpClick,
+        )
     }
 }

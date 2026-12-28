@@ -239,7 +239,7 @@ internal fun NoteBand(
     }
 }
 
-/** The chosen lesson with "Đổi" at its end; [content] null offers to choose one. */
+/** The chosen lesson with "Đổi" at its end; [content] null shows [emptyAction] there instead. */
 @Composable
 internal fun ContentCard(
     content: StudyContent?,
@@ -248,6 +248,7 @@ internal fun ContentCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     raised: Boolean = true,
+    emptyAction: String = stringResource(R.string.study_action_choose),
 ) {
     ToeicCard(
         modifier = modifier.fillMaxWidth(),
@@ -277,15 +278,11 @@ internal fun ContentCard(
             )
             Text(
                 text =
-                    stringResource(
-                        if (content ==
-                            null
-                        ) {
-                            R.string.study_action_choose
-                        } else {
-                            R.string.study_action_change
-                        },
-                    ),
+                    if (content == null) {
+                        emptyAction
+                    } else {
+                        stringResource(R.string.study_action_change)
+                    },
                 style = MaterialTheme.typography.labelLarge,
                 color = AccentBlue,
             )

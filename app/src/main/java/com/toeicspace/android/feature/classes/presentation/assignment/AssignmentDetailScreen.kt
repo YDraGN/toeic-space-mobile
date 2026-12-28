@@ -2,7 +2,6 @@ package com.toeicspace.android.feature.classes.presentation.assignment
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +56,7 @@ import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.rememberPickerLauncher
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.HeroBrushes
@@ -107,7 +107,7 @@ internal fun AssignmentDetailRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val filePicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) viewModel.onFilePicked(uri.toString())
         }
     LifecycleResumeEffect(viewModel) {
@@ -137,7 +137,7 @@ internal fun AssignmentDetailRoute(
                 onTakeAssessment = viewModel::onTakeAssessment,
                 onFileOpen = viewModel::onFileOpen,
                 onAddFileClick = {
-                    filePicker.launch(
+                    filePicker(
                         AssignmentLimits.MimeTypeByExtension.values
                             .distinct()
                             .toTypedArray(),

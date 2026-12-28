@@ -39,6 +39,7 @@ import com.toeicspace.android.feature.course.navigation.returnToCourseAfterSignI
 import com.toeicspace.android.feature.dictation.navigation.dictationScreens
 import com.toeicspace.android.feature.dictation.navigation.navigateToDictation
 import com.toeicspace.android.feature.dictation.navigation.navigateToDictationStage
+import com.toeicspace.android.feature.dictation.navigation.returnToDictationStageAfterSignIn
 import com.toeicspace.android.feature.enrollment.navigation.myCoursesScreen
 import com.toeicspace.android.feature.enrollment.navigation.navigateToMyCourses
 import com.toeicspace.android.feature.exam.navigation.examEntry
@@ -52,6 +53,7 @@ import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarQuiz
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarRoadmap
 import com.toeicspace.android.feature.grammar.navigation.navigateToGrammarTopic
 import com.toeicspace.android.feature.grammar.navigation.navigateToNextGrammarTopic
+import com.toeicspace.android.feature.grammar.navigation.returnToGrammarTopicAfterSignIn
 import com.toeicspace.android.feature.lesson.navigation.lessonScreen
 import com.toeicspace.android.feature.lesson.navigation.navigateToLesson
 import com.toeicspace.android.feature.main.navigation.mainScreen
@@ -61,6 +63,7 @@ import com.toeicspace.android.feature.news.navigation.navigateToNewsArticle
 import com.toeicspace.android.feature.news.navigation.navigateToNewsDictation
 import com.toeicspace.android.feature.news.navigation.navigateToNewsList
 import com.toeicspace.android.feature.news.navigation.newsScreens
+import com.toeicspace.android.feature.news.navigation.returnToNewsArticleAfterSignIn
 import com.toeicspace.android.feature.notification.domain.NotificationTarget
 import com.toeicspace.android.feature.notification.navigation.navigateToNotifications
 import com.toeicspace.android.feature.notification.navigation.notificationsScreen
@@ -89,7 +92,9 @@ import com.toeicspace.android.feature.vocabulary.navigation.navigateToLibrary
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToReviewSession
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToVocabularySet
 import com.toeicspace.android.feature.vocabulary.navigation.navigateToWordImport
+import com.toeicspace.android.feature.vocabulary.navigation.replaceVocabularySet
 import com.toeicspace.android.feature.vocabulary.navigation.returnToLibrary
+import com.toeicspace.android.feature.vocabulary.navigation.returnToVocabularySetAfterSignIn
 import com.toeicspace.android.feature.vocabulary.navigation.reviewSessionScreen
 import com.toeicspace.android.feature.vocabulary.navigation.vocabularyScreens
 
@@ -162,9 +167,15 @@ fun ToeicSpaceNavHost(
         )
         authScreens(
             navController = navController,
-            // A guest who left a course page to sign in goes back to it; anyone else starts fresh.
+            // A guest who left a page to sign in goes back to it; anyone else starts fresh.
             onEnterApp = {
-                if (!navController.returnToCourseAfterSignIn()) {
+                if (
+                    !navController.returnToCourseAfterSignIn() &&
+                    !navController.returnToVocabularySetAfterSignIn() &&
+                    !navController.returnToGrammarTopicAfterSignIn() &&
+                    !navController.returnToNewsArticleAfterSignIn() &&
+                    !navController.returnToDictationStageAfterSignIn()
+                ) {
                     navController.navigateToMain(clearAll())
                 }
             },
@@ -220,7 +231,9 @@ fun ToeicSpaceNavHost(
                 ->
                 navController.navigateToFlashcards(setId, startIndex)
             },
-            onOpenSet = { navController.navigateToVocabularySet(it) },
+            onOpenSet = { navController.replaceVocabularySet(it) },
+            onSignUpClick = { navController.navigateToSignUp() },
+            onSignInClick = { navController.navigateToSignIn() },
         )
         libraryScreens(
             onBack = { navController.popBackStack() },
@@ -241,6 +254,7 @@ fun ToeicSpaceNavHost(
         dictationScreens(
             onBack = { navController.popBackStack() },
             onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
             onPlayStage = { level, stage, courseId, mode ->
                 navController.navigateToDictationStage(level, stage, courseId, mode)
             },
@@ -309,9 +323,11 @@ fun ToeicSpaceNavHost(
         // --- News reader (G-1) ---
         newsScreens(
             onBack = { navController.popBackStack() },
+            onLibraryClick = { navController.navigateToLibrary() },
             onArticleClick = { navController.navigateToNewsArticle(it) },
             onDictationClick = { navController.navigateToNewsDictation(it) },
             onSignInClick = { navController.navigateToSignIn() },
+            onSignUpClick = { navController.navigateToSignUp() },
         )
         // --- Bilingual video (VIDEO) ---
         videoScreens(

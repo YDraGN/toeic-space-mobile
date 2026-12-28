@@ -9,10 +9,13 @@ import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMarkRepository
+import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyRepository
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
+import com.toeicspace.android.feature.vocabulary.domain.toggleSaved
 import com.toeicspace.android.feature.vocabulary.navigation.FlashcardDestination
+import com.toeicspace.android.feature.vocabulary.presentation.set.afterToggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +45,17 @@ data class FlashcardUiState(
     val error: AppError? = null,
     /** The server could not answer: the cards are the copy saved on this device. */
     val staleError: AppError? = null,
+    /** Word id to saved word id; null while unknown: a signed-in learner gets no save button then. */
+    val savedWordIds: Map<String, String>? = null,
+    val savingWordIds: Set<String> = emptySet(),
+    val saveFailed: Boolean = false,
+    /** A guest tapped save. */
+    val isAskingToSignIn: Boolean = false,
 ) {
+    /** Null when the word gets no save button. */
+    fun isSaved(wordId: String): Boolean? =
+        if (isSignedIn) savedWordIds?.containsKey(wordId) else false
+
     val current: VocabularyWord? get() = words.getOrNull(index)
 
     /** The card after the current one, drawn underneath it as the next in the stack. */
@@ -83,6 +96,7 @@ class FlashcardViewModel
         savedStateHandle: SavedStateHandle,
         private val repository: VocabularyRepository,
         private val markRepository: FlashcardMarkRepository,
+        private val libraryRepository: LibraryRepository,
         sessionRepository: SessionRepository,
     ) : ViewModel() {
         private val setId: String =
@@ -100,15 +114,48 @@ class FlashcardViewModel
                     .filterIsInstance<SessionState.Ready>()
                     .map { it.isSignedIn }
                     .distinctUntilChanged()
-                    .collect { signedIn -> _uiState.update { it.copy(isSignedIn = signedIn) } }
+                    .collect { signedIn ->
+                        _uiState.update { it.copy(isSignedIn = signedIn, savedWordIds = null) }
+                        if (signedIn) loadSavedWords()
+                    }
             }
             load()
         }
 
         fun onRetry() {
-            if (_uiState.value.isLoading) return
+            val state = _uiState.value
+            if (state.isLoading) return
             load()
+            if (state.isSignedIn && state.savedWordIds == null) {
+                viewModelScope.launch { loadSavedWords() }
+            }
         }
+
+        /** Saves the word to the word book, or takes it out again. Guests are asked to sign in. */
+        fun onToggleSave(wordId: String) {
+            val state = _uiState.value
+            if (!state.isSignedIn) {
+                _uiState.update { it.copy(isAskingToSignIn = true) }
+                return
+            }
+            val saved = state.savedWordIds ?: return
+            if (wordId in state.savingWordIds) return
+            _uiState.update { it.copy(savingWordIds = it.savingWordIds + wordId) }
+            viewModelScope.launch {
+                val result = libraryRepository.toggleSaved(wordId, saved[wordId])
+                _uiState.update {
+                    it.copy(
+                        savedWordIds = it.savedWordIds.orEmpty().afterToggle(wordId, result),
+                        savingWordIds = it.savingWordIds - wordId,
+                        saveFailed = result is AppResult.Failure,
+                    )
+                }
+            }
+        }
+
+        fun onSignInAnswered() = _uiState.update { it.copy(isAskingToSignIn = false) }
+
+        fun onSaveFailedShown() = _uiState.update { it.copy(saveFailed = false) }
 
         fun onFlip() {
             _uiState.update {
@@ -173,6 +220,13 @@ class FlashcardViewModel
                 } else {
                     it.copy(words = learning, index = 0, isFlipped = false, isFinished = false)
                 }
+            }
+        }
+
+        private suspend fun loadSavedWords() {
+            val result = libraryRepository.getSetWords(setId)
+            if (result is AppResult.Success) {
+                _uiState.update { it.copy(savedWordIds = result.data.savedWordIds) }
             }
         }
 

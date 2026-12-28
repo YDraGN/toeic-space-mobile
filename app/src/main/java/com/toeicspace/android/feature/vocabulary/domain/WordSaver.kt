@@ -14,6 +14,8 @@ data class LookedUpWord(
     val definitionEn: String? = null,
     /** The sentence it was met in. */
     val example: String? = null,
+    val exampleVi: String? = null,
+    val partOfSpeech: PartOfSpeech? = null,
 )
 
 /** Putting a looked-up word into the learner's word book. */
@@ -26,15 +28,18 @@ class WordSaver
         private val libraryRepository: LibraryRepository,
     ) {
         /** True when the word is in the book afterwards, also when it already was. */
-        suspend fun save(word: LookedUpWord): Boolean {
+        suspend fun save(
+            word: LookedUpWord,
+            origin: WordOrigin,
+        ): Boolean {
             val found = (libraryRepository.lookup(word.word) as? AppResult.Success)?.data
             if (found?.isAlreadySaved == true) return true
             val officialId = found?.officialWordId
             val result =
                 if (officialId != null) {
-                    libraryRepository.saveWord(officialId)
+                    libraryRepository.saveWord(officialId, origin = origin)
                 } else {
-                    libraryRepository.addCustomWord(word.toDraft(found))
+                    libraryRepository.addCustomWord(word.toDraft(found), origin)
                 }
             return when (result) {
                 is AppResult.Success -> true
@@ -47,12 +52,12 @@ class WordSaver
             WordDraft(
                 headword = found?.headword ?: word,
                 phonetic = found?.phonetic ?: phonetic,
-                partOfSpeech = found?.partOfSpeech ?: PartOfSpeech.OTHER,
+                partOfSpeech = found?.partOfSpeech ?: partOfSpeech ?: PartOfSpeech.OTHER,
                 meaningVi =
                     (found?.meaningVi ?: meaningVi).orEmpty().take(LibraryLimits.MEANING),
                 definitionEn = found?.definitionEn ?: definitionEn,
                 example = (example ?: found?.example)?.take(LibraryLimits.EXAMPLE),
-                exampleVi = found?.exampleVi.takeIf { example == null },
+                exampleVi = if (example == null) found?.exampleVi else exampleVi,
                 folderId = null,
             )
 

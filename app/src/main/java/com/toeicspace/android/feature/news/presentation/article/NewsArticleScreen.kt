@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -97,12 +100,15 @@ import com.toeicspace.android.feature.news.presentation.components.paperBody
 import com.toeicspace.android.feature.news.presentation.components.paperDate
 import com.toeicspace.android.feature.news.presentation.components.paperHeadline
 import com.toeicspace.android.feature.news.presentation.components.tone
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordSignInSheet
 import java.time.ZoneId
 
 /** Everything the reader can ask its host to do. */
 data class NewsArticleActions(
     val onBackClick: () -> Unit = {},
+    val onLibraryClick: () -> Unit = {},
     val onSignInClick: () -> Unit = {},
+    val onSignUpClick: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onModeSelect: (NewsReadingMode) -> Unit = {},
     val onLookChange: (ReaderLook) -> Unit = {},
@@ -139,7 +145,9 @@ private const val END_KEY = "end"
 @Composable
 internal fun NewsArticleRoute(
     onBackClick: () -> Unit,
+    onLibraryClick: () -> Unit,
     onSignInClick: () -> Unit,
+    onSignUpClick: () -> Unit,
     onDictationClick: (slug: String) -> Unit,
     viewModel: NewsArticleViewModel = hiltViewModel(),
 ) {
@@ -159,7 +167,9 @@ internal fun NewsArticleRoute(
         actions =
             NewsArticleActions(
                 onBackClick = onBackClick,
+                onLibraryClick = onLibraryClick,
                 onSignInClick = onSignInClick,
+                onSignUpClick = onSignUpClick,
                 onRetry = viewModel::onRetry,
                 onModeSelect = viewModel::onModeSelect,
                 onLookChange = viewModel::onLookChange,
@@ -200,6 +210,14 @@ internal fun NewsArticleScreen(
     modifier: Modifier = Modifier,
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
+    var isAskingToSignIn by rememberSaveable { mutableStateOf(false) }
+    if (isAskingToSignIn) {
+        SaveWordSignInSheet(
+            onSignUpClick = actions.onSignUpClick,
+            onSignInClick = actions.onSignInClick,
+            onDismiss = { isAskingToSignIn = false },
+        )
+    }
     val hasWordsPanel = windowWidth == WindowWidth.EXPANDED && state.article != null
     var sheet by rememberSaveable { mutableStateOf<ReaderSheet?>(null) }
     val listState = rememberLazyListState()
@@ -228,7 +246,7 @@ internal fun NewsArticleScreen(
                         onRetry = actions.onLookupRetry,
                         onSave = actions.onSaveWord,
                         onToggleKnown = actions.onToggleKnown,
-                        onSignInClick = actions.onSignInClick,
+                        onGuestSave = { isAskingToSignIn = true },
                         onDismiss = actions.onLookupDismiss,
                     ),
             )
@@ -237,7 +255,10 @@ internal fun NewsArticleScreen(
     NewsPaperTheme(look = state.look, modifier = modifier.fillMaxSize()) {
         Row {
             Column(modifier = Modifier.weight(1f)) {
-                PaperTopBar(onBackClick = actions.onBackClick)
+                PaperTopBar(
+                    onBackClick = actions.onBackClick,
+                    onLibraryClick = actions.onLibraryClick,
+                )
                 state.staleError?.let { error ->
                     OfflineBanner(
                         error = error,
@@ -245,8 +266,12 @@ internal fun NewsArticleScreen(
                         modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                     )
                 }
+                // The tools below already stand clear of the navigation bar.
+                val barsBelow =
+                    if (hasWordsPanel) WindowInsets(0, 0, 0, 0) else WindowInsets.navigationBars
                 Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier =
+                        Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(barsBelow),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     ReaderContent(

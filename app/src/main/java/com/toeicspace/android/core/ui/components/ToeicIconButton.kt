@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,7 +40,10 @@ private val KeyShape = RoundedCornerShape(14.dp)
 private val BadgeMinSize = 20.dp
 private val DotSize = 14.dp
 
-/** Square icon key with an optional dot or count badge on its corner. */
+/**
+ * Square icon key with an optional dot or count badge on its corner. [fill] replaces the plain card
+ * under the icon, which turns white; it has to be dark enough for that.
+ */
 @Composable
 fun ToeicIconButton(
     onClick: () -> Unit,
@@ -48,6 +52,7 @@ fun ToeicIconButton(
     badgeCount: Int? = null,
     enabled: Boolean = true,
     isSelected: Boolean = false,
+    fill: Brush? = BrandDiagonalBrush.takeIf { isSelected },
     contentDescription: String? = null,
     icon: @Composable () -> Unit,
 ) {
@@ -62,8 +67,7 @@ fun ToeicIconButton(
                         .gameKey(
                             onClick = onClick,
                             shape = KeyShape,
-                            background =
-                                if (isSelected) BrandDiagonalBrush else SolidColor(colors.card),
+                            background = fill ?: SolidColor(colors.card),
                             borderColor = colors.line,
                             lipColor = colors.buttonShadow,
                             enabled = enabled,
@@ -76,7 +80,7 @@ fun ToeicIconButton(
                 contentAlignment = Alignment.Center,
             ) {
                 CompositionLocalProvider(
-                    LocalContentColor provides if (isSelected) OnHero else colors.ink,
+                    LocalContentColor provides if (fill != null) OnHero else colors.ink,
                 ) {
                     Box(
                         modifier = Modifier.size(Dimens.iconSm),

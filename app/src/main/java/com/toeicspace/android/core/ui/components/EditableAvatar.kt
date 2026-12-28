@@ -1,7 +1,6 @@
 package com.toeicspace.android.core.ui.components
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -37,8 +36,9 @@ private val BadgeIconSize = 16.dp
 
 /**
  * The user's avatar with a camera badge that opens the system photo picker. The picker needs no
- * storage permission. [onPhotoPicked] gets null when the user backs out without choosing. While
- * [isUploading] a spinner covers the photo and the picker stays closed.
+ * storage permission and opens once however often it is tapped. [onPhotoPicked] gets null when the
+ * user backs out without choosing. While [isUploading] a spinner covers the photo and the picker
+ * stays closed.
  */
 @Composable
 fun EditableAvatar(
@@ -49,12 +49,12 @@ fun EditableAvatar(
     size: Dp = 96.dp,
 ) {
     val pickPhoto =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.PickVisualMedia()) { uri ->
             onPhotoPicked(uri)
         }
     val openPicker = {
         if (!isUploading) {
-            pickPhoto.launch(
+            pickPhoto(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
             )
         }

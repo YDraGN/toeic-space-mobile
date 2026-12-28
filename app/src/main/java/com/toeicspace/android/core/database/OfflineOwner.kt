@@ -25,6 +25,8 @@ class OfflineOwner
                 .map { it.user?.id ?: GUEST_OWNER_ID }
                 .distinctUntilChanged()
 
+        val isGuest: Flow<Boolean> = id.map { it == GUEST_OWNER_ID }
+
         suspend fun currentId(): String = id.first()
     }
 

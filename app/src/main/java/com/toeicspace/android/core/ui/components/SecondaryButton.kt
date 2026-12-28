@@ -16,8 +16,8 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceShapes
 
 /**
  * The second action beside or below a [PrimaryButton]. [compact] suits a button inside a card.
- * [dense] packs the icon and the label closer, for three in an [EvenButtonRow]. [isActive] tints it
- * while what it started, such as a sound, still runs.
+ * [dense] packs the icon and the label closer and keeps the label on one line, for three in an
+ * [EvenButtonRow]. [isActive] tints it while what it started, such as a sound, still runs.
  */
 @Composable
 fun SecondaryButton(
@@ -57,6 +57,7 @@ fun SecondaryButton(
                 vertical = Spacing.sm,
             ),
         iconGap = if (dense) Spacing.xs else Spacing.sm,
+        maxLines = if (dense) 1 else BUTTON_MAX_LINES,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
     )

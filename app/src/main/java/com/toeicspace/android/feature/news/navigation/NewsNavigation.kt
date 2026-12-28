@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
+import androidx.navigation.toRoute
 import com.toeicspace.android.feature.news.presentation.article.NewsArticleRoute
 import com.toeicspace.android.feature.news.presentation.dictation.NewsDictationRoute
 import com.toeicspace.android.feature.news.presentation.list.NewsListRoute
@@ -45,19 +46,42 @@ fun NavController.navigateToNewsArticle(slug: String) =
 fun NavController.navigateToNewsDictation(slug: String) =
     navigate(NewsDictationDestination(slug), SingleTop)
 
+/**
+ * After signing in: the article the guest left, opened anew as the account reads it. False when
+ * no article was open.
+ */
+fun NavController.returnToNewsArticleAfterSignIn(): Boolean {
+    val article =
+        try {
+            getBackStackEntry<NewsArticleDestination>().toRoute<NewsArticleDestination>()
+        } catch (_: IllegalArgumentException) {
+            return false
+        }
+    navigate(article) { popUpTo<NewsArticleDestination> { inclusive = true } }
+    return true
+}
+
 fun NavGraphBuilder.newsScreens(
     onBack: () -> Unit,
+    onLibraryClick: () -> Unit,
     onArticleClick: (slug: String) -> Unit,
     onDictationClick: (slug: String) -> Unit,
     onSignInClick: () -> Unit,
+    onSignUpClick: () -> Unit,
 ) {
     composable<NewsListDestination> {
-        NewsListRoute(onBackClick = onBack, onArticleClick = onArticleClick)
+        NewsListRoute(
+            onBackClick = onBack,
+            onLibraryClick = onLibraryClick,
+            onArticleClick = onArticleClick,
+        )
     }
     composable<NewsArticleDestination> {
         NewsArticleRoute(
             onBackClick = onBack,
+            onLibraryClick = onLibraryClick,
             onSignInClick = onSignInClick,
+            onSignUpClick = onSignUpClick,
             onDictationClick = onDictationClick,
         )
     }

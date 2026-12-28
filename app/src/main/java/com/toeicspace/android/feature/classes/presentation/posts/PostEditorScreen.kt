@@ -1,7 +1,6 @@
 package com.toeicspace.android.feature.classes.presentation.posts
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicTextField
+import com.toeicspace.android.core.ui.components.rememberPickerLauncher
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -77,7 +77,7 @@ internal fun PostEditorRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val filePicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) viewModel.onFilePicked(uri.toString())
         }
     LaunchedEffect(viewModel) { viewModel.closed.collect { onClose() } }
@@ -91,7 +91,7 @@ internal fun PostEditorRoute(
                 onTitleChange = viewModel::onTitleChange,
                 onContentChange = viewModel::onContentChange,
                 onAddFileClick = {
-                    filePicker.launch(
+                    filePicker(
                         PostLimits.MimeTypeByExtension.values
                             .distinct()
                             .toTypedArray(),

@@ -56,6 +56,11 @@ import com.toeicspace.android.feature.grammar.domain.KnowledgeUnit
 import com.toeicspace.android.feature.grammar.domain.LessonProgress
 import com.toeicspace.android.feature.grammar.domain.UnitScore
 import com.toeicspace.android.feature.grammar.presentation.components.starsFor
+import com.toeicspace.android.feature.vocabulary.domain.LookedUpWord
+import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
+import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordButton
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordFailedNote
 
 /** One card of the lesson. */
 @Composable
@@ -285,11 +290,21 @@ internal fun SummaryPage(summary: List<String>) {
     }
 }
 
+private fun GrammarWord.toLookedUp(partOfSpeech: PartOfSpeech) =
+    LookedUpWord(
+        word = word,
+        phonetic = ipa.ifBlank { null },
+        meaningVi = meaning,
+        example = example,
+        exampleVi = exampleTranslation,
+        partOfSpeech = partOfSpeech,
+    )
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WordCard(
     word: GrammarWord,
-    partOfSpeech: String,
+    partOfSpeech: PartOfSpeech,
     isSignedIn: Boolean,
     known: Boolean,
     onToggleKnown: () -> Unit,
@@ -314,13 +329,14 @@ internal fun WordCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            SaveWordButton(word = word.toLookedUp(partOfSpeech))
             if (isSignedIn) KnownToggle(known = known, onToggle = onToggleKnown)
         }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            ToneLabel(text = partOfSpeech, tone = SkyTone)
+            ToneLabel(text = stringResource(partOfSpeech.labelRes()), tone = SkyTone)
             if (word.isReview) {
                 ToneLabel(
                     text = stringResource(R.string.grammar_label_review_word),
@@ -328,6 +344,7 @@ internal fun WordCard(
                 )
             }
         }
+        SaveWordFailedNote(words = listOf(word.word))
         Text(
             text = word.meaning,
             style = MaterialTheme.typography.titleMedium,

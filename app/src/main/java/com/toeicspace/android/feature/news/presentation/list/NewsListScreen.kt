@@ -5,8 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -84,6 +87,7 @@ import java.time.LocalDate
 /** Everything the list can ask its host to do. */
 data class NewsListActions(
     val onBackClick: () -> Unit = {},
+    val onLibraryClick: () -> Unit = {},
     val onSearchQueryChange: (String) -> Unit = {},
     val onSearchSubmit: () -> Unit = {},
     val onTopicSelect: (NewsTopic?) -> Unit = {},
@@ -106,6 +110,7 @@ private const val LOAD_MORE_THRESHOLD = 4
 @Composable
 internal fun NewsListRoute(
     onBackClick: () -> Unit,
+    onLibraryClick: () -> Unit,
     onArticleClick: (String) -> Unit,
     viewModel: NewsListViewModel = hiltViewModel(),
 ) {
@@ -119,6 +124,7 @@ internal fun NewsListRoute(
         actions =
             NewsListActions(
                 onBackClick = onBackClick,
+                onLibraryClick = onLibraryClick,
                 onSearchQueryChange = viewModel::onSearchQueryChange,
                 onSearchSubmit = viewModel::onSearchSubmit,
                 onTopicSelect = viewModel::onTopicSelect,
@@ -147,7 +153,10 @@ internal fun NewsListScreen(
     var isStyleOpen by rememberSaveable { mutableStateOf(false) }
     NewsPaperTheme(look = state.look, modifier = modifier.fillMaxSize()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            PaperTopBar(onBackClick = actions.onBackClick) {
+            PaperTopBar(
+                onBackClick = actions.onBackClick,
+                onLibraryClick = actions.onLibraryClick,
+            ) {
                 IconButton(onClick = { isSearching = !isSearching }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_search),
@@ -213,7 +222,16 @@ private fun NewsGrid(
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = gridState,
-            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.xs),
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = Spacing.xs,
+                    // The paper runs on under the navigation bar; the last article ends above it.
+                    bottom =
+                        Spacing.xs +
+                            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
             modifier = Modifier.fillMaxSize(),

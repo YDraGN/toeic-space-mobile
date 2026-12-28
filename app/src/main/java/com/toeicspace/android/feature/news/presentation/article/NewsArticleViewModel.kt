@@ -18,6 +18,7 @@ import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
 import com.toeicspace.android.feature.news.navigation.NewsArticleDestination
 import com.toeicspace.android.feature.vocabulary.domain.LookedUpWord
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
 import com.toeicspace.android.feature.vocabulary.domain.WordSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -192,7 +193,7 @@ class NewsArticleViewModel
             if (lookup.save == WordSaveState.SAVING || lookup.save == WordSaveState.SAVED) return
             updateLookup(lookup.word) { it.copy(save = WordSaveState.SAVING) }
             viewModelScope.launch {
-                val isSaved = wordSaver.save(lookup.toWord())
+                val isSaved = wordSaver.save(lookup.toWord(), WordOrigin.NEWS)
                 updateLookup(lookup.word) {
                     it.copy(save = if (isSaved) WordSaveState.SAVED else WordSaveState.FAILED)
                 }

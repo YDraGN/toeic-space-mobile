@@ -43,7 +43,7 @@ import com.toeicspace.android.core.ui.theme.Spacing
 
 private const val DISABLED_ALPHA = 0.5f
 private const val PRESS_MILLIS = 80
-private const val BUTTON_MAX_LINES = 3
+internal const val BUTTON_MAX_LINES = 3
 
 /** How far a button stands above the page; pressing it sinks it by almost all of that. */
 internal val ButtonLip = 4.dp
@@ -118,6 +118,7 @@ internal fun ButtonFrame(
     contentPadding: PaddingValues =
         PaddingValues(horizontal = Spacing.space18, vertical = Spacing.sm),
     iconGap: Dp = Spacing.sm,
+    maxLines: Int = BUTTON_MAX_LINES,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
@@ -150,7 +151,11 @@ internal fun ButtonFrame(
                 leadingIcon()
                 Spacer(modifier = Modifier.width(iconGap))
             }
-            ButtonLabel(text = text, modifier = Modifier.weight(1f, fill = false))
+            ButtonLabel(
+                text = text,
+                maxLines = maxLines,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             if (!isLoading && trailingIcon != null) {
                 Spacer(modifier = Modifier.width(iconGap))
                 trailingIcon()
@@ -159,10 +164,11 @@ internal fun ButtonFrame(
     }
 }
 
-/** Wraps instead of cutting the label at large font scales. */
+/** Up to three lines by default, so that large font scales do not cut the label. */
 @Composable
 private fun ButtonLabel(
     text: String,
+    maxLines: Int,
     modifier: Modifier,
 ) {
     Text(
@@ -170,7 +176,7 @@ private fun ButtonLabel(
         style = MaterialTheme.typography.labelLarge,
         color = LocalContentColor.current,
         textAlign = TextAlign.Center,
-        maxLines = BUTTON_MAX_LINES,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )

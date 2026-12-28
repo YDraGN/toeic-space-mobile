@@ -25,6 +25,9 @@ val BrandDiagonalBrush =
         1f to lerp(BrandViolet, BrandPink, 0.69f),
     )
 
+/** The floating key: warm, so that it stands out from the blue pages in both themes. */
+val FloatingKeyBrush = Brush.linearGradient(listOf(Color(0xFFD9480F), Color(0xFFEE6C2B)))
+
 /** One color per subject, for hero cards: dark where the white text starts. */
 object HeroBrushes {
     val Blue = hero(Color(0xFF14357F), Color(0xFF1467C2), 0.78f, Color(0xFF1D80CA))

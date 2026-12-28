@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -37,15 +38,24 @@ private const val GLIDE_ROWS = 12
 
 /**
  * A floating key over the end corner of a long list; a tap brings the list back to its top. Put it
- * after the list in the same Box, so bars below the Box never lie under it.
+ * after the list in the same Box, so bars below the Box never lie under it. It keeps clear of the
+ * system navigation bar by itself where the page has not done so already. [showsAtOnce] brings it up
+ * with the first scroll, for a list that may be too short to lose two rows.
  */
 @Composable
 fun BoxScope.ScrollToTopButton(
     state: LazyListState,
     modifier: Modifier = Modifier,
+    showsAtOnce: Boolean = false,
 ) {
-    val isShown by remember(state) {
-        derivedStateOf { state.firstVisibleItemIndex >= ROWS_BEFORE_SHOWN }
+    val isShown by remember(state, showsAtOnce) {
+        derivedStateOf {
+            if (showsAtOnce) {
+                state.canScrollBackward
+            } else {
+                state.firstVisibleItemIndex >= ROWS_BEFORE_SHOWN
+            }
+        }
     }
     ScrollToTopKey(
         isShown = isShown,
@@ -85,7 +95,7 @@ private fun ScrollToTopKey(
     val scope = rememberCoroutineScope()
     AnimatedVisibility(
         visible = isShown,
-        modifier = modifier.padding(Spacing.smd),
+        modifier = modifier.navigationBarsPadding().padding(Spacing.smd),
         enter = fadeIn() + scaleIn(),
         exit = fadeOut() + scaleOut(),
     ) {

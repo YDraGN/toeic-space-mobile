@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +33,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.AskSheet
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.DetailScaffold
+import com.toeicspace.android.core.ui.components.EvenButtonRow
 import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.LoadingState
@@ -280,6 +280,7 @@ private fun EditorPage(
         bottomBar = {
             BottomActionBar {
                 EditorButtons(
+                    modifier = Modifier.weight(1f),
                     editor = editor,
                     uiState = uiState,
                     actions = actions,
@@ -304,30 +305,29 @@ private fun EditorPage(
 }
 
 @Composable
-private fun RowScope.EditorButtons(
+private fun EditorButtons(
     editor: ReminderEditor,
     uiState: ReminderUiState,
     actions: ReminderActions,
     saveTextRes: Int,
+    modifier: Modifier = Modifier,
 ) {
-    if (editor.isNew) {
-        SecondaryButton(
-            text = stringResource(R.string.reminder_action_cancel),
-            onClick = actions.onCloseEditor,
-            modifier = Modifier.weight(1f),
+    EvenButtonRow(modifier = modifier, spacing = Spacing.smd) {
+        if (editor.isNew) {
+            SecondaryButton(
+                text = stringResource(R.string.reminder_action_cancel),
+                onClick = actions.onCloseEditor,
+            )
+        } else {
+            DeleteButton(onClick = actions.onDeleteClick)
+        }
+        PrimaryButton(
+            text = stringResource(saveTextRes),
+            onClick = actions.onSaveClick,
+            enabled = editor.firstRing(uiState.now, uiState.zone) != null,
         )
-    } else {
-        DeleteButton(onClick = actions.onDeleteClick, modifier = Modifier.weight(1f))
     }
-    PrimaryButton(
-        text = stringResource(saveTextRes),
-        onClick = actions.onSaveClick,
-        enabled = editor.firstRing(uiState.now, uiState.zone) != null,
-        modifier = Modifier.weight(SAVE_WEIGHT),
-    )
 }
-
-private const val SAVE_WEIGHT = 1.6f
 
 // --- Tablet ---
 
@@ -412,14 +412,12 @@ private fun EditorPane(
             onChange = actions.onEditorChange,
             onContentClick = actions.onContentClick,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-            EditorButtons(
-                editor = editor,
-                uiState = uiState,
-                actions = actions,
-                saveTextRes = R.string.reminder_action_save_short,
-            )
-        }
+        EditorButtons(
+            editor = editor,
+            uiState = uiState,
+            actions = actions,
+            saveTextRes = R.string.reminder_action_save_short,
+        )
     }
 }
 

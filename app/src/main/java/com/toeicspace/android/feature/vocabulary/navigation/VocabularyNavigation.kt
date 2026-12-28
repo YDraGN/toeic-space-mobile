@@ -36,6 +36,23 @@ private val SingleTop = navOptions { launchSingleTop = true }
 fun NavController.navigateToVocabularySet(setId: String) =
     navigate(VocabularySetDestination(setId), SingleTop)
 
+/**
+ * From one lesson to the one before or after it: the new page replaces the old one, so Back leads
+ * to the roadmap. Not single top, which would keep the page on top and ignore the new id.
+ */
+fun NavController.replaceVocabularySet(setId: String) =
+    navigate(VocabularySetDestination(setId)) {
+        popUpTo<VocabularySetDestination> { inclusive = true }
+    }
+
+/**
+ * After signing in: back to the lesson or its flashcards, where the guest tapped save. False when
+ * sign in was not opened from either.
+ */
+fun NavController.returnToVocabularySetAfterSignIn(): Boolean =
+    popBackStack<FlashcardDestination>(inclusive = false) ||
+        popBackStack<VocabularySetDestination>(inclusive = false)
+
 fun NavController.navigateToFlashcards(
     setId: String,
     startIndex: Int = 0,
@@ -45,9 +62,23 @@ fun NavGraphBuilder.vocabularyScreens(
     onBack: () -> Unit,
     onStudySet: (setId: String, startIndex: Int) -> Unit,
     onOpenSet: (setId: String) -> Unit,
+    onSignUpClick: () -> Unit,
+    onSignInClick: () -> Unit,
 ) {
     composable<VocabularySetDestination> {
-        VocabularySetRoute(onBackClick = onBack, onStudyClick = onStudySet, onOpenSet = onOpenSet)
+        VocabularySetRoute(
+            onBackClick = onBack,
+            onStudyClick = onStudySet,
+            onOpenSet = onOpenSet,
+            onSignUpClick = onSignUpClick,
+            onSignInClick = onSignInClick,
+        )
     }
-    composable<FlashcardDestination> { FlashcardRoute(onBackClick = onBack) }
+    composable<FlashcardDestination> {
+        FlashcardRoute(
+            onBackClick = onBack,
+            onSignUpClick = onSignUpClick,
+            onSignInClick = onSignInClick,
+        )
+    }
 }

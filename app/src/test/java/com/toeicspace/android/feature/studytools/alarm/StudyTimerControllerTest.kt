@@ -169,6 +169,15 @@ class StudyTimerControllerTest {
         }
 
     @Test
+    fun `a guest cannot start with a lesson`() =
+        runTest {
+            session.signOut()
+            controller.start(10.seconds, StudyContent.next(StudyKind.DICTATION), hasAlert = true)
+            assertEquals(TimerPhase.RUNNING, controller.timer.value?.phase)
+            assertNull(controller.timer.value?.content)
+        }
+
+    @Test
     fun `another account does not see the content`() =
         runTest(UnconfinedTestDispatcher()) {
             val follow = launch { controller.followOwner() }

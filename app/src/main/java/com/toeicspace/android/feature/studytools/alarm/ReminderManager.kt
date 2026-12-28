@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -44,7 +43,7 @@ class ReminderManager
         private val mutex = Mutex()
 
         /** Reminders need an account; the timer does not. */
-        val isGuest: Flow<Boolean> = owner.id.map { it == GUEST_OWNER_ID }
+        val isGuest: Flow<Boolean> = owner.isGuest
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val reminders: Flow<List<Reminder>> =

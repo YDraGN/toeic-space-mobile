@@ -2,6 +2,7 @@ package com.toeicspace.android.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,7 @@ fun PrimaryButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     isDestructive: Boolean = false,
+    dense: Boolean = false,
     loadingText: String? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
@@ -45,6 +47,13 @@ fun PrimaryButton(
         modifier = modifier,
         enabled = enabled,
         isLoading = isLoading,
+        contentPadding =
+            PaddingValues(
+                horizontal = if (dense) Spacing.sm else Spacing.space18,
+                vertical = Spacing.sm,
+            ),
+        iconGap = if (dense) Spacing.xs else Spacing.sm,
+        maxLines = if (dense) 1 else BUTTON_MAX_LINES,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
     )

@@ -2,13 +2,20 @@ package com.toeicspace.android.feature.vocabulary.data
 
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.database.OfflineOwner
+import com.toeicspace.android.feature.vocabulary.data.local.WordOriginStore
 import com.toeicspace.android.feature.vocabulary.data.remote.LibraryApiService
 import com.toeicspace.android.feature.vocabulary.data.repository.LibraryRepositoryImpl
+import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.WordDraft
 import com.toeicspace.android.feature.vocabulary.domain.WordField
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import com.toeicspace.android.feature.vocabulary.domain.WordStatus
+import com.toeicspace.android.testing.FakeSessionRepository
+import com.toeicspace.android.testing.InMemoryVocabularyLocalStore
+import com.toeicspace.android.testing.TestUser
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -47,7 +54,10 @@ class LibraryRepositoryImplTest {
                 .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
                 .build()
                 .create(LibraryApiService::class.java)
-        repository = LibraryRepositoryImpl(api, json)
+        val session =
+            FakeSessionRepository(isOnboardingCompleted = true, user = TestUser, isGuest = false)
+        val origins = WordOriginStore(InMemoryVocabularyLocalStore(), OfflineOwner(session))
+        repository = LibraryRepositoryImpl(api, origins, json)
     }
 
     @After
@@ -68,6 +78,29 @@ class LibraryRepositoryImplTest {
     private fun RecordedRequest.json() = json.parseToJsonElement(body!!.utf8()).jsonObject
 
     private fun <T> AppResult<T>.data() = (this as AppResult.Success).data
+
+    @Test
+    fun `a word keeps the place it was first saved from until it is removed`() =
+        runTest {
+            respond(SAVED_JSON)
+            assertEquals(
+                WordOrigin.NEWS,
+                repository.saveWord("w1", origin = WordOrigin.NEWS).data().origin,
+            )
+            respond(SAVED_JSON)
+            assertEquals(
+                WordOrigin.NEWS,
+                repository.saveWord("w1", origin = WordOrigin.GRAMMAR).data().origin,
+            )
+
+            server.enqueue(MockResponse.Builder().code(204).build())
+            repository.removeWord("s1")
+            respond(SAVED_JSON)
+            assertEquals(
+                WordOrigin.GRAMMAR,
+                repository.saveWord("w1", origin = WordOrigin.GRAMMAR).data().origin,
+            )
+        }
 
     @Test
     fun `the library maps its counts and orders the folders`() =
@@ -197,14 +230,29 @@ class LibraryRepositoryImplTest {
         }
 
     @Test
-    fun `the saved words of a lesson are keyed by word id`() =
+    fun `the words of a lesson tell which are saved and how well they are known`() =
         runTest {
             respond(
-                """[{"word":$WORD_JSON,"savedWordId":"s1"},
-                {"word":{"id":"w2","headword":"venue"},"savedWordId":null}]""",
+                """[{"word":$WORD_JSON,"savedWordId":"s1",
+                "progress":{"status":"New","repetitions":0,"isDue":false}},
+                {"word":{"id":"w2","headword":"venue"},"savedWordId":null,
+                "progress":{"status":"Learning","repetitions":2,"isDue":false}},
+                {"word":{"id":"w3","headword":"attend"},
+                "progress":{"status":"Learning","repetitions":0,"isDue":false}},
+                {"word":{"id":"w4","headword":"budget"},
+                "progress":{"status":"Mastered","repetitions":5,"isDue":true}}]""",
             )
 
-            assertEquals(mapOf("w1" to "s1"), repository.getSavedWordIds("set1").data())
+            val words = repository.getSetWords("set1").data()
+            assertEquals(mapOf("w1" to "s1"), words.savedWordIds)
+            assertEquals(
+                mapOf(
+                    "w2" to FlashcardMark.KNOWN,
+                    "w3" to FlashcardMark.LEARNING,
+                    "w4" to FlashcardMark.LEARNING,
+                ),
+                words.marks,
+            )
             assertEquals("set1", server.takeRequest().url.queryParameter("setId"))
         }
 

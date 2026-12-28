@@ -42,7 +42,8 @@ internal data class WordLookupActions(
     val onRetry: () -> Unit = {},
     val onSave: () -> Unit = {},
     val onToggleKnown: (String) -> Unit = {},
-    val onSignInClick: () -> Unit = {},
+    /** Save, tapped by a guest. */
+    val onGuestSave: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
 
@@ -154,7 +155,7 @@ private fun WordActions(
                         else -> R.string.news_action_save_word
                     },
                 ),
-            onClick = if (isSignedIn) actions.onSave else actions.onSignInClick,
+            onClick = if (isSignedIn) actions.onSave else actions.onGuestSave,
             isFilled = true,
             enabled = state.save == WordSaveState.IDLE || state.save == WordSaveState.FAILED,
             modifier = Modifier.weight(1f),
