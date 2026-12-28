@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
+import com.toeicspace.android.core.ui.components.ListenButton
 import com.toeicspace.android.core.ui.components.MascotTip
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.ScreenPreviews
@@ -116,7 +117,12 @@ internal fun RecallContent(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            HelpKey(R.string.vocab_action_recall_listen, R.drawable.ic_volume, actions.onListen)
+            ListenButton(
+                text = stringResource(R.string.vocab_action_recall_listen),
+                onClick = actions.onListen,
+                compact = true,
+                modifier = Modifier.weight(1f),
+            )
             HelpKey(R.string.vocab_action_recall_hint, R.drawable.ic_lightbulb, actions.onHint)
             HelpKey(R.string.vocab_action_recall_reveal, R.drawable.ic_eye, actions.onReveal)
         }

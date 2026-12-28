@@ -6,6 +6,7 @@ import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
+import com.toeicspace.android.feature.vocabulary.domain.FlashcardMarkRepository
 import com.toeicspace.android.feature.vocabulary.domain.ReviewRepository
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,6 +38,7 @@ class ReviewSummaryViewModel
     @Inject
     constructor(
         private val repository: ReviewRepository,
+        private val markRepository: FlashcardMarkRepository,
         sessionRepository: SessionRepository,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ReviewSummaryUiState())
@@ -79,6 +81,8 @@ class ReviewSummaryViewModel
             _uiState.update { it.copy(isLoading = true, error = null) }
             loadJob =
                 viewModelScope.launch {
+                    // Flashcards count as reviews; the last ones may still be on their way.
+                    markRepository.flushPending()
                     when (val result = repository.getSummary()) {
                         is AppResult.Success ->
                             _uiState.update {

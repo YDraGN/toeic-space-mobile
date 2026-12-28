@@ -4,9 +4,13 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.toeicspace.android.BuildConfig
@@ -17,6 +21,9 @@ import java.util.Locale
 /** Reads a word aloud. Implementations are cheap to call repeatedly; a new call stops the last one. */
 fun interface WordSpeaker {
     fun speak(text: String)
+
+    /** The text being read, as snapshot state, so its listen button can show that it is playing. */
+    val speaking: String? get() = null
 }
 
 /**
@@ -33,10 +40,35 @@ internal class AndroidWordSpeaker(
     @Volatile
     private var ttsReady: Boolean? = null
     private var player: MediaPlayer? = null
+    override var speaking by mutableStateOf<String?>(null)
+        private set
     private val tts: TextToSpeech =
         TextToSpeech(context.applicationContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS && configureEnglish()
         }
+
+    init {
+        tts.setOnUtteranceProgressListener(
+            object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+
+                override fun onDone(utteranceId: String?) = onFinished(utteranceId)
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) = onFinished(utteranceId)
+
+                override fun onStop(
+                    utteranceId: String?,
+                    interrupted: Boolean,
+                ) = onFinished(utteranceId)
+            },
+        )
+    }
+
+    /** A word cut off by the next one must not clear the mark of that next one. */
+    private fun onFinished(text: String?) {
+        if (speaking == text) speaking = null
+    }
 
     private fun configureEnglish(): Boolean {
         val result = tts.setLanguage(Locale.US)
@@ -46,7 +78,8 @@ internal class AndroidWordSpeaker(
     override fun speak(text: String) {
         if (text.isBlank()) return
         if (ttsReady == true) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
+            val result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
+            speaking = text.takeIf { result == TextToSpeech.SUCCESS }
         } else {
             playFromServer(text)
         }
@@ -54,6 +87,7 @@ internal class AndroidWordSpeaker(
 
     private fun playFromServer(text: String) {
         release()
+        speaking = text
         val url = speechUrlBase + URLEncoder.encode(text, Charsets.UTF_8.name())
         player =
             MediaPlayer().apply {
@@ -84,6 +118,7 @@ internal class AndroidWordSpeaker(
     private fun release() {
         player?.release()
         player = null
+        speaking = null
     }
 
     fun shutdown() {

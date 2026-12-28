@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.vocabulary.presentation.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +56,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
@@ -63,6 +66,7 @@ import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.ScreenPreviews
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicProgressBar
 import com.toeicspace.android.core.ui.components.ToeicSectionHeader
@@ -114,6 +118,10 @@ fun VocabularyTab(
     viewModel: VocabularyHomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose { }
+    }
     VocabularyHomeContent(
         state = state,
         actions =
@@ -162,13 +170,15 @@ internal fun VocabularyHomeContent(
 }
 
 @Composable
-private fun SingleColumnRoadmap(
+private fun BoxScope.SingleColumnRoadmap(
     state: VocabularyHomeUiState,
     actions: VocabularyHomeActions,
     windowWidth: WindowWidth,
     header: @Composable (WindowWidth) -> Unit,
 ) {
+    val gridState = rememberLazyGridState()
     LazyVerticalGrid(
+        state = gridState,
         columns =
             if (windowWidth.isAtLeastMedium) {
                 GridCells.Adaptive(
@@ -205,6 +215,7 @@ private fun SingleColumnRoadmap(
         }
         setsBody(state = state, actions = actions)
     }
+    ScrollToTopButton(state = gridState)
 }
 
 /** Tablets in landscape: stages in a side column, the chosen stage's sets in a grid beside it. */
@@ -478,12 +489,12 @@ private fun StageProgressRow(
 private fun StageIntro(stage: VocabularyStage) {
     Column(
         modifier = Modifier.padding(top = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.space2),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        Text(
-            text = stringResource(R.string.vocab_title_stage_sets, stage.order, stage.title),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onBackground,
+        ToeicSectionHeader(
+            title = stringResource(R.string.vocab_title_stage_sets, stage.order, stage.title),
+            iconRes = R.drawable.ic_layers,
+            tone = stageTone(stage.order),
         )
         stage.description?.let {
             Text(

@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.vocabulary.presentation.set
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,7 @@ import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ScreenPreviews
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
@@ -168,7 +171,7 @@ internal fun VocabularySetScreen(
 }
 
 @Composable
-private fun WordList(
+private fun BoxScope.WordList(
     set: VocabularySetDetail,
     state: VocabularySetUiState,
     actions: VocabularySetActions,
@@ -176,7 +179,9 @@ private fun WordList(
     windowWidth: WindowWidth,
 ) {
     val horizontal = if (windowWidth.isAtLeastMedium) Spacing.lg else Spacing.md
+    val gridState = rememberLazyGridState()
     LazyVerticalGrid(
+        state = gridState,
         columns =
             if (windowWidth.isAtLeastMedium) {
                 GridCells.Adaptive(
@@ -203,12 +208,14 @@ private fun WordList(
                 word = word,
                 onClick = { actions.onStudyClick(set.id, index) },
                 onSpeak = { speaker.speak(word.headword) },
+                isSpeaking = speaker.speaking == word.headword,
                 isSaved = state.savedWordIds?.containsKey(word.id),
                 isSaving = word.id in state.savingWordIds,
                 onToggleSave = { actions.onToggleSave(word.id) },
             )
         }
     }
+    ScrollToTopButton(state = gridState)
 }
 
 @Composable
@@ -282,6 +289,7 @@ private fun WordRow(
     word: VocabularyWord,
     onClick: () -> Unit,
     onSpeak: () -> Unit,
+    isSpeaking: Boolean,
     isSaved: Boolean?,
     isSaving: Boolean,
     onToggleSave: () -> Unit,
@@ -297,6 +305,7 @@ private fun WordRow(
             phonetic = word.phonetic,
             meaning = word.meaningVi,
             onSpeak = onSpeak,
+            isSpeaking = isSpeaking,
             modifier = Modifier.padding(vertical = Spacing.sm),
             labels = {
                 ToneLabel(
