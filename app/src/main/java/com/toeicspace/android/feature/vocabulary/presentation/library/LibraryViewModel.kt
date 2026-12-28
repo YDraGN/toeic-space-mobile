@@ -4,15 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
+import com.toeicspace.android.core.common.map
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFilter
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLimits
+import com.toeicspace.android.feature.vocabulary.domain.LibraryPage
 import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyLibrary
 import com.toeicspace.android.feature.vocabulary.domain.WordField
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.random.Random
 
 internal const val SEARCH_DEBOUNCE_MILLIS = 400L
 internal const val CODE_FOLDER_NAME_TAKEN = "FOLDER_NAME_TAKEN"
@@ -78,12 +82,22 @@ sealed interface AiFillStatus {
     ) : AiFillStatus
 }
 
+data class LibrarySection(
+    val origin: WordOrigin,
+    val words: List<LibraryWord>,
+)
+
 data class LibraryUiState(
     /** Null until the session is known. */
     val isSignedIn: Boolean? = null,
     val library: VocabularyLibrary? = null,
-    val filter: LibraryFilter = LibraryFilter.All,
+    val filter: LibraryFilter = LibraryFilter.Sections,
     val query: String = "",
+    /** The whole word book, null until it is loaded. */
+    val book: List<LibraryWord>? = null,
+    /** Decides the order of the shuffled list; it stays while words come and go. */
+    val shuffleSeed: Int = 0,
+    /** The words on screen: picked from [book], or the pages loaded so far. */
     val words: List<LibraryWord> = emptyList(),
     val page: Int = 0,
     val hasMore: Boolean = false,
@@ -107,8 +121,26 @@ data class LibraryUiState(
                 folders.firstOrNull { it.id == f.id }
             }
 
+    /** The words on screen under a heading for each place they came from. */
+    val sections: List<LibrarySection>
+        get() =
+            words
+                .groupBy { it.origin }
+                .toSortedMap()
+                .map { (origin, words) -> LibrarySection(origin, words) }
+
     /** Mistakes have no search on the server. */
     val canSearch: Boolean get() = filter != LibraryFilter.Mistakes
+}
+
+private sealed interface LoadedWords {
+    data class Book(
+        val words: List<LibraryWord>,
+    ) : LoadedWords
+
+    data class FirstPage(
+        val page: LibraryPage,
+    ) : LoadedWords
 }
 
 @HiltViewModel
@@ -155,13 +187,30 @@ class LibraryViewModel
         }
 
         fun onFilterSelect(filter: LibraryFilter) {
-            if (filter == _uiState.value.filter) return
-            _uiState.update { it.copy(filter = filter).withoutWords() }
-            reload()
+            val state = _uiState.value
+            if (filter == state.filter) return
+            if (!filter.isFromWholeBook) {
+                _uiState.update { it.copy(filter = filter).withoutWords() }
+                reload()
+                return
+            }
+            val seed = if (filter == LibraryFilter.All) newSeed() else state.shuffleSeed
+            _uiState.update {
+                it
+                    .copy(filter = filter, shuffleSeed = seed, error = null)
+                    .copy(isLoading = it.book == null)
+                    .withBookWords()
+            }
+            // The book is on the device already, but may have changed while a folder was open.
+            if (!state.filter.isFromWholeBook || state.book == null) reload()
         }
 
+        /** The same words in another order. */
+        fun onShuffle() = _uiState.update { it.copy(shuffleSeed = newSeed()).withBookWords() }
+
         fun onQueryChange(query: String) {
-            _uiState.update { it.copy(query = query.take(LibraryLimits.SEARCH)) }
+            _uiState.update { it.copy(query = query.take(LibraryLimits.SEARCH)).withBookWords() }
+            if (_uiState.value.filter.isFromWholeBook) return
             reload(debounce = SEARCH_DEBOUNCE_MILLIS)
         }
 
@@ -255,14 +304,8 @@ class LibraryViewModel
         fun onDeleteFolderConfirm() {
             val dialog = _uiState.value.dialog as? LibraryDialog.DeleteFolder ?: return
             save({ repository.deleteFolder(dialog.folder.id) }) {
-                _uiState.update {
-                    it
-                        .copy(
-                            dialog = null,
-                            filter = LibraryFilter.All,
-                        ).withoutWords()
-                }
-                reload()
+                _uiState.update { it.copy(dialog = null) }
+                onFilterSelect(LibraryFilter.Sections)
             }
         }
 
@@ -365,7 +408,7 @@ class LibraryViewModel
             }
         }
 
-        /** Counts and the first page together; a newer call replaces the one under way. */
+        /** Counts and words together; a newer call replaces the one under way. */
         private fun reload(debounce: Long = 0) {
             loadJob?.cancel()
             moreJob?.cancel()
@@ -375,30 +418,74 @@ class LibraryViewModel
                     if (debounce > 0) delay(debounce)
                     val state = _uiState.value
                     val counts = async { repository.getLibrary() }
-                    val words = repository.getWords(state.filter, state.search, page = 1)
-                    val library = counts.await()
-                    _uiState.update { current ->
-                        val next =
-                            current.copy(
+                    val load =
+                        if (state.filter.isFromWholeBook) loadBook() else loadFirstPage(state)
+                    val library = (counts.await() as? AppResult.Success)?.data
+                    _uiState.update {
+                        it
+                            .copy(
                                 isLoading = false,
                                 isRefreshing = false,
-                                library =
-                                    (library as? AppResult.Success)?.data ?: current.library,
-                            )
-                        when (words) {
-                            is AppResult.Success ->
-                                next.copy(
-                                    words = words.data.words,
-                                    page = words.data.page,
-                                    hasMore = words.data.hasMore,
-                                    loadMoreFailed = false,
-                                    error = null,
-                                )
-                            is AppResult.Failure -> next.copy(error = words.error)
-                        }
+                                library = library ?: it.library,
+                            ).withLoaded(load)
                     }
                 }
         }
+
+        private suspend fun loadBook(): AppResult<LoadedWords> =
+            repository.getAllWords().map { LoadedWords.Book(it) }
+
+        private suspend fun loadFirstPage(state: LibraryUiState): AppResult<LoadedWords> =
+            repository
+                .getWords(state.filter, state.search, page = 1)
+                .map { LoadedWords.FirstPage(it) }
+
+        private fun LibraryUiState.withLoaded(load: AppResult<LoadedWords>): LibraryUiState =
+            when (load) {
+                is AppResult.Failure -> copy(error = load.error)
+                is AppResult.Success ->
+                    when (val loaded = load.data) {
+                        is LoadedWords.Book ->
+                            copy(book = loaded.words, error = null)
+                                .withoutEmptySection()
+                                .withBookWords()
+                        is LoadedWords.FirstPage ->
+                            copy(
+                                words = loaded.page.words,
+                                page = loaded.page.page,
+                                hasMore = loaded.page.hasMore,
+                                loadMoreFailed = false,
+                                error = null,
+                            )
+                    }
+            }
+
+        /** Picks the words of the filter and the search from the book. */
+        private fun LibraryUiState.withBookWords(): LibraryUiState {
+            if (!filter.isFromWholeBook) return this
+            val found = book.orEmpty().filter { it.matches(search) }
+            val shown =
+                when (filter) {
+                    is LibraryFilter.Origin -> found.filter { it.origin == filter.origin }
+                    LibraryFilter.All ->
+                        found.sortedBy { Random(it.word.id.hashCode() xor shuffleSeed).nextInt() }
+                    else -> found
+                }
+            return copy(words = shown, page = 0, hasMore = false)
+        }
+
+        private fun LibraryWord.matches(search: String) =
+            word.headword.contains(search, ignoreCase = true) ||
+                word.meaningVi.contains(search, ignoreCase = true)
+
+        /** The last word of an open section is gone: back to the headings. */
+        private fun LibraryUiState.withoutEmptySection(): LibraryUiState {
+            val origin = (filter as? LibraryFilter.Origin)?.origin ?: return this
+            val isEmpty = book.orEmpty().none { it.origin == origin }
+            return if (isEmpty) copy(filter = LibraryFilter.Sections) else this
+        }
+
+        private fun newSeed() = Random.nextInt()
 
         private fun LibraryUiState.withoutFinishedFill() =
             copy(aiFill = aiFill?.takeIf { it.isRunning })

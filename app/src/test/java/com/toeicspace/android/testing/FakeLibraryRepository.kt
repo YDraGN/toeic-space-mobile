@@ -9,8 +9,10 @@ import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
 import com.toeicspace.android.feature.vocabulary.domain.LibraryPage
 import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
+import com.toeicspace.android.feature.vocabulary.domain.SetWords
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyLibrary
 import com.toeicspace.android.feature.vocabulary.domain.WordDraft
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import kotlinx.coroutines.CompletableDeferred
 
 data class WordsRequest(
@@ -32,13 +34,16 @@ class FakeLibraryRepository : LibraryRepository {
     var wordsFailure: AppResult.Failure? = null
     var failure: AppResult.Failure? = null
     var lookupResult: AppResult<LibraryLookup> = AppResult.Failure(AppError.Network)
-    var savedIds: AppResult<Map<String, String>> = AppResult.Success(emptyMap())
+    var setWords: AppResult<SetWords> = AppResult.Success(SetWords())
 
     var aiFillResult: AppResult<AiFillResult> = AppResult.Failure(AppError.Network)
 
     /** Set to keep the AI fill waiting. */
     var aiFillGate: CompletableDeferred<Unit>? = null
 
+    /** How often the whole book was read. */
+    var bookLoads = 0
+    var savedOrigin: WordOrigin? = null
     val requests = mutableListOf<WordsRequest>()
     val changes = mutableListOf<String>()
     var savedDraft: WordDraft? = null
@@ -67,6 +72,11 @@ class FakeLibraryRepository : LibraryRepository {
             )
     }
 
+    override suspend fun getAllWords(): AppResult<List<LibraryWord>> {
+        bookLoads++
+        return wordsFailure ?: AppResult.Success(words)
+    }
+
     override suspend fun createFolder(name: String) =
         change("create:$name", LibraryFolder("new", name, wordCount = 0))
 
@@ -80,10 +90,21 @@ class FakeLibraryRepository : LibraryRepository {
     override suspend fun saveWord(
         wordId: String,
         folderId: String?,
-    ) = change("save:$wordId:$folderId", LibraryWord(testWord(wordId), "s-$wordId", folderId))
+        origin: WordOrigin,
+    ): AppResult<LibraryWord> {
+        savedOrigin = origin
+        return change(
+            "save:$wordId:$folderId",
+            LibraryWord(testWord(wordId), "s-$wordId", folderId, origin = origin),
+        )
+    }
 
-    override suspend fun addCustomWord(draft: WordDraft): AppResult<LibraryWord> {
+    override suspend fun addCustomWord(
+        draft: WordDraft,
+        origin: WordOrigin,
+    ): AppResult<LibraryWord> {
         savedDraft = draft
+        savedOrigin = origin
         return change("custom", LibraryWord(testWord("custom"), "s-custom", isCustom = true))
     }
 
@@ -107,5 +128,5 @@ class FakeLibraryRepository : LibraryRepository {
 
     override suspend fun lookup(text: String) = lookupResult
 
-    override suspend fun getSavedWordIds(setId: String) = savedIds
+    override suspend fun getSetWords(setId: String) = setWords
 }

@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,8 +94,11 @@ import com.toeicspace.android.core.ui.components.SegmentStrip
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicScene
+import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.ToeicSnackbarTone
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.components.pageBackground
+import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
@@ -117,6 +121,8 @@ import com.toeicspace.android.feature.vocabulary.presentation.components.VocabOf
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordButton
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordSignInSheet
 import com.toeicspace.android.feature.vocabulary.presentation.set.PreviewWords
 import kotlinx.coroutines.launch
 
@@ -147,11 +153,15 @@ data class FlashcardActions(
     val onCardSelect: (index: Int) -> Unit,
     val onRestart: () -> Unit,
     val onStudyLearning: () -> Unit,
+    val onToggleSave: (wordId: String) -> Unit = {},
+    val onSaveFailedShown: () -> Unit = {},
 )
 
 @Composable
 internal fun FlashcardRoute(
     onBackClick: () -> Unit,
+    onSignUpClick: () -> Unit,
+    onSignInClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FlashcardViewModel = hiltViewModel(),
 ) {
@@ -168,10 +178,19 @@ internal fun FlashcardRoute(
                 onCardSelect = viewModel::onCardSelect,
                 onRestart = viewModel::onRestart,
                 onStudyLearning = viewModel::onStudyLearning,
+                onToggleSave = viewModel::onToggleSave,
+                onSaveFailedShown = viewModel::onSaveFailedShown,
             ),
         speaker = rememberWordSpeaker(),
         modifier = modifier,
     )
+    if (state.isAskingToSignIn) {
+        SaveWordSignInSheet(
+            onSignUpClick = onSignUpClick,
+            onSignInClick = onSignInClick,
+            onDismiss = viewModel::onSignInAnswered,
+        )
+    }
 }
 
 /**
@@ -190,8 +209,16 @@ internal fun FlashcardScreen(
     windowWidth: WindowWidth = currentWindowWidth(),
 ) {
     val isDark = LocalToeicColors.current.isDark
+    val snackbarHostState = remember { SnackbarHostState() }
+    val saveFailedText = stringResource(R.string.library_msg_action_failed)
+    LaunchedEffect(state.saveFailed) {
+        if (!state.saveFailed) return@LaunchedEffect
+        snackbarHostState.showSnackbar(saveFailedText, ToeicSnackbarTone.ERROR)
+        actions.onSaveFailedShown()
+    }
     Box(modifier = modifier.fillMaxSize().pageBackground()) {
         Scaffold(
+            snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
             containerColor = Color.Transparent,
             topBar = {
                 SceneHeader(
@@ -400,6 +427,16 @@ private fun CardStack(
                 onMark = actions.onMark,
                 onSpeak = { speaker.speak(word.headword) },
                 modifier = Modifier.fillMaxSize(),
+                saveButton = {
+                    state.isSaved(word.id)?.let { isSaved ->
+                        SaveWordButton(
+                            headword = word.headword,
+                            isSaved = isSaved,
+                            onClick = { actions.onToggleSave(word.id) },
+                            enabled = word.id !in state.savingWordIds,
+                        )
+                    }
+                },
             )
         }
     }
@@ -416,6 +453,7 @@ private fun SwipeCard(
     onMark: (FlashcardMark) -> Unit,
     onSpeak: () -> Unit,
     modifier: Modifier = Modifier,
+    saveButton: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
@@ -483,6 +521,7 @@ private fun SwipeCard(
             onFlip = onFlip,
             onSpeak = onSpeak,
             modifier = Modifier.fillMaxSize().padding(top = Spacing.smd),
+            saveButton = saveButton,
         )
         val drag = if (threshold == 0f) 0f else (offsetX.value / threshold).coerceIn(-1f, 1f)
         if (drag > 0f) {
@@ -538,6 +577,7 @@ private fun FlipCard(
     onFlip: () -> Unit,
     onSpeak: () -> Unit,
     modifier: Modifier = Modifier,
+    saveButton: @Composable () -> Unit = {},
 ) {
     val rotation by animateFloatAsState(
         targetValue = if (flipped) HALF_TURN else 0f,
@@ -569,6 +609,8 @@ private fun FlipCard(
             contentAlignment = Alignment.Center,
         ) {
             if (showBack) CardBack(word) else CardFront(word, mark, onSpeak)
+            // On both sides, in the same corner.
+            Box(modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.xs)) { saveButton() }
         }
     }
 }

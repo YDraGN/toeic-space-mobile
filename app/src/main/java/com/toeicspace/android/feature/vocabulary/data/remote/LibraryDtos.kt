@@ -1,11 +1,13 @@
 package com.toeicspace.android.feature.vocabulary.data.remote
 
 import com.toeicspace.android.feature.vocabulary.domain.AiFillResult
+import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
 import com.toeicspace.android.feature.vocabulary.domain.LibraryPage
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
+import com.toeicspace.android.feature.vocabulary.domain.SetWords
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyLibrary
 import com.toeicspace.android.feature.vocabulary.domain.WordDraft
 import com.toeicspace.android.feature.vocabulary.domain.WordField
@@ -39,6 +41,8 @@ data class LibraryDto(
 data class WordProgressDto(
     val status: String? = null,
     val isDue: Boolean = false,
+    /** Right answers in a row; a wrong one takes it back to 0. */
+    val repetitions: Int = 0,
 )
 
 @Serializable
@@ -82,12 +86,29 @@ data class MistakePageDto(
     val totalCount: Int = 0,
 )
 
-/** `StudyItemDto`, read only for whether the word is saved. */
+/** `StudyItemDto`, read only for whether the word is saved and how well it is known. */
 @Serializable
 data class SavedStateDto(
     val word: WordDto,
     val savedWordId: String? = null,
+    val progress: WordProgressDto = WordProgressDto(),
 )
+
+/** Null for a word the learner has not studied yet. */
+internal fun WordProgressDto.toMark(): FlashcardMark? =
+    when {
+        status.toWordStatus() == WordStatus.NEW -> null
+        isDue || repetitions == 0 -> FlashcardMark.LEARNING
+        else -> FlashcardMark.KNOWN
+    }
+
+internal fun List<SavedStateDto>.toSetWords() =
+    SetWords(
+        savedWordIds =
+            mapNotNull { item -> item.savedWordId?.let { item.word.id to it } }.toMap(),
+        marks =
+            mapNotNull { item -> item.progress.toMark()?.let { item.word.id to it } }.toMap(),
+    )
 
 @Serializable
 data class FolderNameRequest(

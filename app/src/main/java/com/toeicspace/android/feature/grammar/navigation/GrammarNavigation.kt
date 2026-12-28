@@ -75,6 +75,10 @@ fun NavController.navigateToNextGrammarTopic(topic: Int) {
     navigateToGrammarTopic(topic)
 }
 
+/** After signing in: back to the topic the guest left. False when no topic was open. */
+fun NavController.returnToGrammarTopicAfterSignIn(): Boolean =
+    popBackStack<GrammarTopicDestination>(inclusive = false)
+
 fun NavController.navigateToGrammarQuiz(destination: GrammarQuizDestination) =
     navigate(destination, SingleTop)
 
@@ -112,6 +116,8 @@ fun NavGraphBuilder.grammarScreens(
                 onOpenQuiz(GrammarQuizDestination(topic = topic, block = block))
             },
             onCommentsClick = onOpenComments,
+            onSignUpClick = onSignUpClick,
+            onSignInClick = onSignInClick,
         )
     }
     composable<GrammarCommentsDestination> {

@@ -7,6 +7,7 @@ import com.toeicspace.android.core.common.Loaded
 import com.toeicspace.android.core.model.AuthUser
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
+import com.toeicspace.android.feature.vocabulary.domain.SetWords
 import com.toeicspace.android.feature.vocabulary.navigation.FlashcardDestination
 import com.toeicspace.android.feature.vocabulary.navigation.VocabularySetDestination
 import com.toeicspace.android.feature.vocabulary.presentation.flashcard.FlashcardViewModel
@@ -32,6 +33,7 @@ class FlashcardViewModelTest {
 
     private val repository = FakeVocabularyRepository()
     private val marks = FakeFlashcardMarkRepository()
+    private val library = FakeLibraryRepository()
     private val user =
         AuthUser(id = "u1", fullName = "Lan", email = "lan@example.com", role = UserRole.User)
 
@@ -48,6 +50,7 @@ class FlashcardViewModelTest {
             ),
         repository = repository,
         markRepository = marks,
+        libraryRepository = library,
         sessionRepository =
             FakeSessionRepository(
                 isOnboardingCompleted = true,
@@ -55,6 +58,32 @@ class FlashcardViewModelTest {
                 isGuest = !signedIn,
             ),
     )
+
+    @Test
+    fun `a card is saved to the word book and taken out again`() {
+        library.setWords = AppResult.Success(SetWords(savedWordIds = mapOf("w2" to "s-w2")))
+        val viewModel = flashcards(signedIn = true)
+        assertEquals(false, viewModel.uiState.value.isSaved("w1"))
+        assertEquals(true, viewModel.uiState.value.isSaved("w2"))
+
+        viewModel.onToggleSave("w1")
+        viewModel.onToggleSave("w2")
+
+        assertEquals(true, viewModel.uiState.value.isSaved("w1"))
+        assertEquals(false, viewModel.uiState.value.isSaved("w2"))
+        assertEquals(listOf("save:w1:null", "remove:s-w2"), library.changes)
+    }
+
+    @Test
+    fun `a guest who saves a card is asked to sign in`() {
+        val viewModel = flashcards()
+        assertEquals(false, viewModel.uiState.value.isSaved("w1"))
+
+        viewModel.onToggleSave("w1")
+
+        assertTrue(viewModel.uiState.value.isAskingToSignIn)
+        assertTrue(library.changes.isEmpty())
+    }
 
     @Test
     fun `cards start on the front of the first card with the next one underneath`() {
@@ -253,6 +282,7 @@ class FlashcardViewModelTest {
             handle,
             repository,
             FakeLibraryRepository(),
+            FakeFlashcardMarkRepository(),
             FakeSessionRepository(isGuest = true),
         )
 

@@ -1,6 +1,5 @@
 package com.toeicspace.android.feature.grammar.presentation.topic
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,6 +71,9 @@ import com.toeicspace.android.feature.grammar.presentation.components.GrammarBac
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarErrorState
 import com.toeicspace.android.feature.grammar.presentation.components.GrammarTopBar
 import com.toeicspace.android.feature.grammar.presentation.components.labelRes
+import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
+import com.toeicspace.android.feature.vocabulary.presentation.save.WordBookHost
 import kotlinx.coroutines.launch
 
 private val OutlineWidth = 280.dp
@@ -96,23 +98,31 @@ internal fun GrammarTopicRoute(
     onBackClick: () -> Unit,
     onStartBlock: (topic: Int, block: String) -> Unit,
     onCommentsClick: (topic: Int) -> Unit,
+    onSignUpClick: () -> Unit,
+    onSignInClick: () -> Unit,
     viewModel: GrammarTopicViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    GrammarTopicScreen(
-        state = state,
-        actions =
-            GrammarTopicActions(
-                onBackClick = onBackClick,
-                onPartSelect = viewModel::onPartSelect,
-                onConfirm = viewModel::onConfirm,
-                onToggleKnown = viewModel::onToggleKnown,
-                onStartBlock = { onStartBlock(state.topic, it) },
-                onCommentsClick = { onCommentsClick(state.topic) },
-                onRetry = viewModel::onRetry,
-                onMessageShown = viewModel::onMessageShown,
-            ),
-    )
+    WordBookHost(
+        origin = WordOrigin.GRAMMAR,
+        onSignUpClick = onSignUpClick,
+        onSignInClick = onSignInClick,
+    ) {
+        GrammarTopicScreen(
+            state = state,
+            actions =
+                GrammarTopicActions(
+                    onBackClick = onBackClick,
+                    onPartSelect = viewModel::onPartSelect,
+                    onConfirm = viewModel::onConfirm,
+                    onToggleKnown = viewModel::onToggleKnown,
+                    onStartBlock = { onStartBlock(state.topic, it) },
+                    onCommentsClick = { onCommentsClick(state.topic) },
+                    onRetry = viewModel::onRetry,
+                    onMessageShown = viewModel::onMessageShown,
+                ),
+        )
+    }
 }
 
 /**
@@ -336,7 +346,7 @@ private fun LazyListScope.vocabItems(
     itemsIndexed(words, key = { _, word -> word.id }) { _, word ->
         WordCard(
             word = word,
-            partOfSpeech = stringResource(partOfSpeechRes(word.partOfSpeech)),
+            partOfSpeech = partOfSpeechOf(word.partOfSpeech),
             isSignedIn = state.isSignedIn,
             known = word.word in state.knownWords,
             onToggleKnown = { actions.onToggleKnown(word.word) },
@@ -344,19 +354,18 @@ private fun LazyListScope.vocabItems(
     }
 }
 
-@StringRes
-private fun partOfSpeechRes(raw: String): Int =
+private fun partOfSpeechOf(raw: String): PartOfSpeech =
     when (raw) {
-        "n" -> R.string.vocab_pos_noun
-        "v" -> R.string.vocab_pos_verb
-        "adj" -> R.string.vocab_pos_adjective
-        "adv" -> R.string.vocab_pos_adverb
-        "prep" -> R.string.vocab_pos_preposition
-        "conj" -> R.string.vocab_pos_conjunction
-        "pron" -> R.string.vocab_pos_pronoun
-        "det" -> R.string.vocab_pos_determiner
-        "phrase" -> R.string.vocab_pos_phrase
-        else -> R.string.vocab_pos_other
+        "n" -> PartOfSpeech.NOUN
+        "v" -> PartOfSpeech.VERB
+        "adj" -> PartOfSpeech.ADJECTIVE
+        "adv" -> PartOfSpeech.ADVERB
+        "prep" -> PartOfSpeech.PREPOSITION
+        "conj" -> PartOfSpeech.CONJUNCTION
+        "pron" -> PartOfSpeech.PRONOUN
+        "det" -> PartOfSpeech.DETERMINER
+        "phrase" -> PartOfSpeech.PHRASE
+        else -> PartOfSpeech.OTHER
     }
 
 private fun LazyListScope.exerciseItems(

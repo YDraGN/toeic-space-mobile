@@ -1,5 +1,6 @@
 package com.toeicspace.android.feature.vocabulary.presentation.library
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,7 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,10 +60,12 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
+import com.toeicspace.android.core.ui.components.SectionLink
 import com.toeicspace.android.core.ui.components.SignInRequiredState
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.components.ToeicFilterChip
 import com.toeicspace.android.core.ui.components.ToeicIconButton
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
 import com.toeicspace.android.core.ui.components.ToeicTextField
 import com.toeicspace.android.core.ui.components.ToneLabel
@@ -77,6 +84,7 @@ import com.toeicspace.android.feature.vocabulary.domain.LibraryFolder
 import com.toeicspace.android.feature.vocabulary.domain.LibraryWord
 import com.toeicspace.android.feature.vocabulary.domain.ReviewSource
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyLibrary
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import com.toeicspace.android.feature.vocabulary.domain.WordStatus
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabErrorState
 import com.toeicspace.android.feature.vocabulary.presentation.components.VocabularyTopBar
@@ -86,6 +94,9 @@ import com.toeicspace.android.feature.vocabulary.presentation.components.remembe
 import com.toeicspace.android.feature.vocabulary.presentation.set.PreviewWords
 
 internal val LibraryMaxWidth = 720.dp
+
+/** Words shown under a heading; the rest is behind its "Tất cả". */
+private const val SECTION_PREVIEW_WORDS = 3
 
 data class LibraryActions(
     val onBackClick: () -> Unit = {},
@@ -97,6 +108,7 @@ data class LibraryActions(
     val onRefresh: () -> Unit = {},
     val onFilterSelect: (LibraryFilter) -> Unit = {},
     val onQueryChange: (String) -> Unit = {},
+    val onShuffle: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onWordClick: (LibraryWord) -> Unit = {},
     val onWordDismiss: () -> Unit = {},
@@ -138,6 +150,7 @@ internal fun LibraryRoute(
                 onRefresh = viewModel::onRefresh,
                 onFilterSelect = viewModel::onFilterSelect,
                 onQueryChange = viewModel::onQueryChange,
+                onShuffle = viewModel::onShuffle,
                 onLoadMore = viewModel::onLoadMore,
                 onWordClick = viewModel::onWordClick,
                 onWordDismiss = viewModel::onWordDismiss,
@@ -163,7 +176,10 @@ internal fun LibraryRoute(
     )
 }
 
-/** "Sổ từ của tôi": search, filter chips with counts, the words, and a review of what is listed. */
+/**
+ * "Sổ từ của tôi": search, filter chips and the words, first under a heading for each place they
+ * came from, and a review of what is listed. The full list of one heading is a page of its own.
+ */
 @Composable
 internal fun LibraryScreen(
     state: LibraryUiState,
@@ -179,14 +195,17 @@ internal fun LibraryScreen(
         actions.onMessageShown()
     }
     val folderId = (state.filter as? LibraryFilter.Folder)?.id
+    val openOrigin = (state.filter as? LibraryFilter.Origin)?.origin
+    val closeOrigin = { actions.onFilterSelect(LibraryFilter.Sections) }
+    BackHandler(enabled = openOrigin != null, onBack = closeOrigin)
     Scaffold(
         modifier = modifier.pageBackground(),
         containerColor = Color.Transparent,
         snackbarHost = { ToeicSnackbarHost(snackbarHostState) },
         topBar = {
             VocabularyTopBar(
-                title = stringResource(R.string.library_title),
-                onBackClick = actions.onBackClick,
+                title = stringResource(openOrigin?.titleRes ?: R.string.library_title),
+                onBackClick = if (openOrigin != null) closeOrigin else actions.onBackClick,
                 trailing = {
                     if (state.isSignedIn == true) {
                         ToeicIconButton(
@@ -235,13 +254,13 @@ private fun LibraryMessage.textRes(): Int =
         LibraryMessage.NOTE_SAVED -> R.string.library_msg_note_saved
     }
 
-/** What a review of the current filter studies; unfiled words have no source on the server. */
+/** What a review of the current filter studies; the server cannot pick unfiled words or a section. */
 private fun LibraryFilter.reviewSource(): ReviewSource? =
     when (this) {
-        LibraryFilter.All -> ReviewSource.LIBRARY
+        LibraryFilter.Sections, LibraryFilter.All -> ReviewSource.LIBRARY
         LibraryFilter.Mistakes -> ReviewSource.MISTAKES
         is LibraryFilter.Folder -> ReviewSource.FOLDER
-        LibraryFilter.Unfiled -> null
+        LibraryFilter.Unfiled, is LibraryFilter.Origin -> null
     }
 
 @Composable
@@ -276,6 +295,13 @@ private fun LibraryBody(
         modifier = Modifier.widthIn(max = LibraryMaxWidth).fillMaxSize(),
     ) {
         val listState = rememberLazyListState()
+        // Another list, or a new order, starts at the top. Coming back to the page keeps its place.
+        val list = "${state.filter} ${state.shuffleSeed}"
+        var shownList by rememberSaveable { mutableStateOf(list) }
+        LaunchedEffect(list) {
+            if (list != shownList) listState.scrollToItem(0)
+            shownList = list
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -293,7 +319,9 @@ private fun LibraryBody(
                     )
                 }
             }
-            item(key = "filters") { Filters(state = state, actions = actions) }
+            if (state.filter !is LibraryFilter.Origin) {
+                item(key = "filters") { Filters(state = state, actions = actions) }
+            }
             state.selectedFolder?.let { folder ->
                 item(key = "folder") {
                     FolderBar(name = folder.name, onMenuClick = actions.onFolderMenuClick)
@@ -324,14 +352,13 @@ private fun LibraryBody(
                             )
                         }
                     }
-                    items(items = state.words, key = { it.word.id }) { word ->
-                        LibraryWordCard(
-                            word = word,
-                            onClick = { actions.onWordClick(word) },
-                            onSpeak = { speaker.speak(word.word.headword) },
-                            isSpeaking = speaker.speaking == word.word.headword,
-                            modifier = Modifier.padding(horizontal = Spacing.md),
-                        )
+                    if (state.filter == LibraryFilter.Sections) {
+                        state.sections.forEach { sectionItems(it, actions, speaker) }
+                    } else {
+                        if (state.filter == LibraryFilter.All) {
+                            item(key = "shuffle") { ShuffleRow(onShuffle = actions.onShuffle) }
+                        }
+                        wordItems(state.words, actions, speaker)
                     }
                     if (state.hasMore) {
                         item(key = "more-${state.page}") {
@@ -342,6 +369,70 @@ private fun LibraryBody(
             }
         }
         ScrollToTopButton(state = listState)
+    }
+}
+
+private fun LazyListScope.sectionItems(
+    section: LibrarySection,
+    actions: LibraryActions,
+    speaker: WordSpeaker,
+) {
+    item(key = "section-${section.origin}") {
+        ToeicSectionHeader(
+            title = stringResource(section.origin.titleRes),
+            iconRes = section.origin.iconRes,
+            tone = section.origin.tone,
+            modifier = Modifier.padding(horizontal = Spacing.md).padding(top = Spacing.sm),
+        ) {
+            SectionLink(
+                text =
+                    stringResource(R.string.common_action_see_all_count, section.words.size),
+                onClick = { actions.onFilterSelect(LibraryFilter.Origin(section.origin)) },
+            )
+        }
+    }
+    wordItems(section.words.take(SECTION_PREVIEW_WORDS), actions, speaker)
+}
+
+private fun LazyListScope.wordItems(
+    words: List<LibraryWord>,
+    actions: LibraryActions,
+    speaker: WordSpeaker,
+) = items(items = words, key = { it.word.id }) { word ->
+    LibraryWordCard(
+        word = word,
+        onClick = { actions.onWordClick(word) },
+        onSpeak = { speaker.speak(word.word.headword) },
+        isSpeaking = speaker.speaking == word.word.headword,
+        modifier = Modifier.padding(horizontal = Spacing.md),
+    )
+}
+
+@Composable
+private fun ShuffleRow(onShuffle: () -> Unit) {
+    Row(
+        modifier = Modifier.padding(horizontal = Spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.library_label_shuffled),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        SecondaryButton(
+            text = stringResource(R.string.library_action_shuffle),
+            onClick = onShuffle,
+            compact = true,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_shuffle),
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.iconSm),
+                )
+            },
+        )
     }
 }
 
@@ -356,6 +447,13 @@ private fun Filters(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        item(key = "sections") {
+            ToeicFilterChip(
+                text = stringResource(R.string.library_filter_sections),
+                selected = state.filter == LibraryFilter.Sections,
+                onClick = { actions.onFilterSelect(LibraryFilter.Sections) },
+            )
+        }
         item(key = "all") {
             ToeicFilterChip(
                 text = stringResource(R.string.library_filter_all, library?.total ?: 0),
@@ -396,6 +494,7 @@ private fun Filters(
             SecondaryButton(
                 text = stringResource(R.string.library_action_new_folder),
                 onClick = actions.onCreateFolderClick,
+                compact = true,
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_plus),
@@ -439,9 +538,11 @@ private fun LibraryEmpty(
     state: LibraryUiState,
     actions: LibraryActions,
 ) {
+    val modifier = Modifier.padding(horizontal = Spacing.md)
     when {
         state.filter == LibraryFilter.Mistakes ->
             EmptyState(
+                modifier = modifier,
                 title = stringResource(R.string.library_title_empty_mistakes),
                 body = stringResource(R.string.library_body_empty_mistakes),
                 mascotResId = R.drawable.oy2_proud,
@@ -449,6 +550,7 @@ private fun LibraryEmpty(
             )
         state.query.isNotBlank() ->
             EmptyState(
+                modifier = modifier,
                 title = stringResource(R.string.library_title_empty_search),
                 body = stringResource(R.string.library_body_empty_search),
                 mascotResId = R.drawable.oy2_search,
@@ -456,6 +558,7 @@ private fun LibraryEmpty(
             )
         else ->
             EmptyState(
+                modifier = modifier,
                 title = stringResource(R.string.library_title_empty),
                 body = stringResource(R.string.library_body_empty),
                 fullScreen = false,
@@ -576,7 +679,7 @@ internal val PreviewLibraryWords =
             status = WordStatus.LEARNING,
             isDue = true,
         ),
-        LibraryWord(PreviewWords[1], "s2", isCustom = true),
+        LibraryWord(PreviewWords[1], "s2", isCustom = true, origin = WordOrigin.NEWS),
         LibraryWord(PreviewWords[2], "s3", status = WordStatus.MASTERED),
     )
 
@@ -600,6 +703,18 @@ private val PreviewSpeaker = WordSpeaker { }
 @Composable
 private fun LibraryPreview() {
     PreviewTheme { LibraryScreen(PreviewLibraryState, LibraryActions(), PreviewSpeaker) }
+}
+
+@Preview(widthDp = 390, heightDp = 700)
+@Composable
+private fun LibraryShuffledPreview() {
+    PreviewTheme {
+        LibraryScreen(
+            PreviewLibraryState.copy(filter = LibraryFilter.All),
+            LibraryActions(),
+            PreviewSpeaker,
+        )
+    }
 }
 
 @Preview(widthDp = 1000, heightDp = 700)

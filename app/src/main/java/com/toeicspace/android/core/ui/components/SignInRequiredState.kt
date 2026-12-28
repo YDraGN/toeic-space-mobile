@@ -47,6 +47,30 @@ fun SignInRequiredState(
     }
 }
 
+/** [SignInRequiredState] over a page a guest can use, for the one tap on it that needs an account. */
+@Composable
+fun SignInRequiredSheet(
+    title: String,
+    body: String,
+    onSignUpClick: () -> Unit,
+    onSignInClick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ToeicSheet(onDismiss = onDismiss, mascotResId = R.drawable.oy2_locked) {
+        AskBody(title = title, body = body)
+        PrimaryButton(
+            text = stringResource(id = R.string.common_action_sign_up_free),
+            onClick = onSignUpClick,
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.STATE_ACTION_SIGN_UP),
+        )
+        SecondaryButton(
+            text = stringResource(id = R.string.common_action_have_account),
+            onClick = onSignInClick,
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.STATE_ACTION_SIGN_IN),
+        )
+    }
+}
+
 @ScreenPreviews
 @Composable
 private fun SignInRequiredStatePreview() {

@@ -11,6 +11,7 @@ import com.toeicspace.android.feature.vocabulary.domain.LibraryLookup
 import com.toeicspace.android.feature.vocabulary.domain.LibraryRepository
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.WordDraft
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import com.toeicspace.android.feature.vocabulary.navigation.AddWordDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -146,7 +147,7 @@ class AddWordViewModel
                     }
                 val result =
                     if (officialId != null) {
-                        repository.saveWord(officialId, state.folderId)
+                        repository.saveWord(officialId, state.folderId, WordOrigin.CUSTOM)
                     } else {
                         repository.addCustomWord(state.toDraft())
                     }

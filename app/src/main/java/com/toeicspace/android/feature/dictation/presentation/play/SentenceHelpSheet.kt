@@ -46,6 +46,8 @@ import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.dictation.domain.DictationKeyword
 import com.toeicspace.android.feature.dictation.domain.DictationSkeleton
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordButton
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordFailedNote
 
 private enum class HelpTab { MEANING, KEYWORDS }
 
@@ -131,22 +133,31 @@ private fun KeywordChips(keywords: List<DictationKeyword>) {
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         keywords.forEach { keyword ->
-            Text(
-                text =
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(keyword.word) }
-                        if (keyword.meaning.isNotBlank()) append(" · ${keyword.meaning}")
-                    },
-                style = MaterialTheme.typography.bodyLarge,
-                color = MintTone.content,
+            Row(
                 modifier =
                     Modifier
                         .background(MintTone.container, shape)
                         .border(Dimens.strokeThin, CardBorder, shape)
-                        .padding(horizontal = Spacing.smd, vertical = Spacing.sm),
-            )
+                        .padding(start = Spacing.smd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text =
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append(keyword.word)
+                            }
+                            if (keyword.meaning.isNotBlank()) append(" · ${keyword.meaning}")
+                        },
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MintTone.content,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                SaveWordButton(word = keyword.toLookedUp())
+            }
         }
     }
+    SaveWordFailedNote(words = keywords.map { it.word })
 }
 
 @Composable

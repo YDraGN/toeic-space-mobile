@@ -147,7 +147,11 @@ import com.toeicspace.android.feature.dictation.domain.DictationVocabWord
 import com.toeicspace.android.feature.dictation.domain.HintMode
 import com.toeicspace.android.feature.dictation.domain.SkeletonWord
 import com.toeicspace.android.feature.dictation.domain.WordStatus
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordButton
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordFailedNote
+import com.toeicspace.android.feature.vocabulary.presentation.save.WordBookHost
 
 private val PageMaxWidth = 1000.dp
 private val PhoneMaxWidth = 640.dp
@@ -199,6 +203,7 @@ data class DictationPlayActions(
 internal fun DictationPlayRoute(
     onBackClick: () -> Unit,
     onSignInClick: () -> Unit,
+    onSignUpClick: () -> Unit,
     viewModel: DictationPlayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -222,30 +227,36 @@ internal fun DictationPlayRoute(
         snackbarHostState.showSnackbar(message)
         viewModel.onEventShown(event)
     }
-    DictationPlayScreen(
-        state = state,
-        snackbarHostState = snackbarHostState,
-        actions =
-            DictationPlayActions(
-                onBackClick = onBackClick,
-                onRetry = viewModel::onRetry,
-                onRetrySentence = viewModel::onRetrySentence,
-                onSignInClick = onSignInClick,
-                onPlay = viewModel::onPlay,
-                onPlaySlow = viewModel::onPlaySlow,
-                onTypedChange = viewModel::onTypedChange,
-                onCheck = viewModel::onCheck,
-                onHint = viewModel::onHint,
-                onReveal = viewModel::onReveal,
-                onWriteAgain = viewModel::onWriteAgain,
-                onNext = viewModel::onNext,
-                onSentenceSelect = viewModel::onSentenceSelect,
-                onInterludeDone = viewModel::onInterludeDone,
-                onVoiceSelect = viewModel::onVoiceSelect,
-                onVoicePreview = viewModel::onVoicePreview,
-                onPlayAgain = viewModel::onPlayAgain,
-            ),
-    )
+    WordBookHost(
+        origin = WordOrigin.DICTATION,
+        onSignUpClick = onSignUpClick,
+        onSignInClick = onSignInClick,
+    ) {
+        DictationPlayScreen(
+            state = state,
+            snackbarHostState = snackbarHostState,
+            actions =
+                DictationPlayActions(
+                    onBackClick = onBackClick,
+                    onRetry = viewModel::onRetry,
+                    onRetrySentence = viewModel::onRetrySentence,
+                    onSignInClick = onSignInClick,
+                    onPlay = viewModel::onPlay,
+                    onPlaySlow = viewModel::onPlaySlow,
+                    onTypedChange = viewModel::onTypedChange,
+                    onCheck = viewModel::onCheck,
+                    onHint = viewModel::onHint,
+                    onReveal = viewModel::onReveal,
+                    onWriteAgain = viewModel::onWriteAgain,
+                    onNext = viewModel::onNext,
+                    onSentenceSelect = viewModel::onSentenceSelect,
+                    onInterludeDone = viewModel::onInterludeDone,
+                    onVoiceSelect = viewModel::onVoiceSelect,
+                    onVoicePreview = viewModel::onVoicePreview,
+                    onPlayAgain = viewModel::onPlayAgain,
+                ),
+        )
+    }
 }
 
 @Composable
@@ -1145,6 +1156,7 @@ private fun SupportPanel(
         if (skeleton.keywords.isNotEmpty()) {
             SupportCard(stringResource(R.string.dictation_label_keywords)) {
                 skeleton.keywords.forEach { KeywordRow(it) }
+                SaveWordFailedNote(words = skeleton.keywords.map { it.word })
             }
         }
         if (state.phase != SentencePhase.TYPING && skeleton.notes.isNotEmpty()) {
@@ -1178,7 +1190,18 @@ private fun SupportCard(
 
 @Composable
 private fun KeywordRow(keyword: DictationKeyword) {
-    WordLines(word = keyword.word, ipa = keyword.ipa, meaning = keyword.meaning)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WordLines(
+            word = keyword.word,
+            ipa = keyword.ipa,
+            meaning = keyword.meaning,
+            modifier = Modifier.weight(1f),
+        )
+        SaveWordButton(word = keyword.toLookedUp())
+    }
 }
 
 /** A word with its sound beside it and its meaning below. */
@@ -1282,7 +1305,9 @@ private fun InterludeWord(
                         color = OceanicInk,
                     )
                 }
+                SaveWordFailedNote(words = listOf(word.word))
             }
+            SaveWordButton(word = word.toLookedUp())
             ListenIconButton(
                 onClick = onListen,
                 contentDescription = stringResource(R.string.dictation_cd_listen_word, word.word),

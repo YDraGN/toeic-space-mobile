@@ -564,6 +564,7 @@
     <string name="vocab_body_not_found">Bài này đã được gỡ hoặc chưa mở. Bạn chọn bài khác nhé.</string>
     <string name="vocab_action_retry">Thử lại</string>
     <string name="vocab_title_set">Bài từ vựng</string>
+    <string name="vocab_title_set_in_stage">%1$s - Chặng %2$s</string>
     <string name="vocab_title_empty_set">Bài này chưa có từ</string>
     <string name="vocab_body_empty_set">Bạn chọn bài khác để học nhé.</string>
     <string name="vocab_action_previous_set">Bài trước</string>
@@ -629,6 +630,7 @@
     <string name="vocab_action_mark_learning">Chưa thuộc</string>
     <string name="vocab_hint_swipe">Vuốt phải nếu đã thuộc, vuốt trái nếu chưa</string>
     <string name="vocab_cd_previous_card">Thẻ trước</string>
+    <string name="vocab_title_sign_in_to_save">Đăng nhập để lưu từ</string>
     <string name="vocab_label_marked_known">Đã thuộc</string>
     <string name="vocab_label_marked_learning">Cần ôn</string>
     <string name="vocab_title_round_done">Xong một lượt rồi!</string>
@@ -1353,6 +1355,10 @@
     <string name="library_body_entry">Từ đã lưu, thư mục và từ hay sai</string>
     <string name="library_body_sign_in">Đăng nhập để lưu từ, chia thư mục và ôn lại bất cứ lúc nào.</string>
     <string name="library_label_search">Tìm từ hoặc nghĩa</string>
+    <string name="library_filter_sections">Theo mục</string>
+    <string name="library_title_custom_words">Từ bạn tự thêm</string>
+    <string name="library_label_shuffled">Các từ được xáo trộn</string>
+    <string name="library_action_shuffle">Xáo lại</string>
     <string name="library_filter_all">Tất cả (%1$d)</string>
     <string name="library_filter_mistakes">Từ hay sai (%1$d)</string>
     <string name="library_filter_unfiled">Chưa phân loại (%1$d)</string>
@@ -1368,7 +1374,7 @@
     <string name="library_status_learning">Đang học</string>
     <string name="library_status_mastered">Đã thuộc</string>
     <string name="library_title_empty">Sổ từ còn trống</string>
-    <string name="library_body_empty">Lưu từ trong các bài học, hoặc tự thêm từ mới của bạn.</string>
+    <string name="library_body_empty">Lưu từ khi học, đọc báo hay nghe chép, hoặc tự thêm từ mới của bạn.</string>
     <string name="library_title_empty_search">Không tìm thấy từ nào</string>
     <string name="library_body_empty_search">Thử từ khóa khác nhé.</string>
     <string name="library_title_empty_mistakes">Chưa có từ hay sai</string>
@@ -1405,6 +1411,7 @@
     <string name="library_msg_already_saved">Từ này đã có trong sổ của bạn.</string>
     <string name="library_msg_save_failed">Chưa lưu được từ. Bạn thử lại nhé.</string>
     <string name="library_cd_save">Lưu %1$s vào sổ từ</string>
+    <string name="library_cd_saved">%1$s đã có trong sổ từ</string>
     <string name="library_cd_unsave">Bỏ %1$s khỏi sổ từ</string>
     <string name="library_action_ai_fill">Điền chỗ trống bằng AI</string>
     <string name="library_msg_ai_fill_running">AI đang tìm giúp bạn, chờ vài giây nhé.</string>

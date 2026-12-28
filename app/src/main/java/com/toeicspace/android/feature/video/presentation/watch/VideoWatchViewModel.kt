@@ -26,6 +26,7 @@ import com.toeicspace.android.feature.video.domain.stopSecondsAt
 import com.toeicspace.android.feature.video.domain.tapWord
 import com.toeicspace.android.feature.video.navigation.VideoWatchDestination
 import com.toeicspace.android.feature.vocabulary.domain.LookedUpWord
+import com.toeicspace.android.feature.vocabulary.domain.WordOrigin
 import com.toeicspace.android.feature.vocabulary.domain.WordSaveState
 import com.toeicspace.android.feature.vocabulary.domain.WordSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -378,6 +379,7 @@ class VideoWatchViewModel
                             definitionEn = info.definitions.firstOrNull()?.definition,
                             example = card.line?.words?.joinToString(" "),
                         ),
+                        WordOrigin.VIDEO,
                     )
                 updateWordCard {
                     when {

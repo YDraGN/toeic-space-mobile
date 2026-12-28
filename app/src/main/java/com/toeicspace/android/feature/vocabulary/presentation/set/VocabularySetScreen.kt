@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.common.AppError
@@ -58,11 +59,13 @@ import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.components.showSnackbar
 import com.toeicspace.android.core.ui.currentWindowWidth
-import com.toeicspace.android.core.ui.theme.AccentBlue
+import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.MintTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.TagTones
+import com.toeicspace.android.feature.vocabulary.domain.FlashcardMark
 import com.toeicspace.android.feature.vocabulary.domain.PartOfSpeech
 import com.toeicspace.android.feature.vocabulary.domain.VocabularySetDetail
 import com.toeicspace.android.feature.vocabulary.domain.VocabularyWord
@@ -72,6 +75,8 @@ import com.toeicspace.android.feature.vocabulary.presentation.components.WordLin
 import com.toeicspace.android.feature.vocabulary.presentation.components.WordSpeaker
 import com.toeicspace.android.feature.vocabulary.presentation.components.labelRes
 import com.toeicspace.android.feature.vocabulary.presentation.components.rememberWordSpeaker
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordButton
+import com.toeicspace.android.feature.vocabulary.presentation.save.SaveWordSignInSheet
 
 private val MinWordCardWidth = 300.dp
 
@@ -90,10 +95,16 @@ internal fun VocabularySetRoute(
     onBackClick: () -> Unit,
     onStudyClick: (setId: String, startIndex: Int) -> Unit,
     onOpenSet: (setId: String) -> Unit,
+    onSignUpClick: () -> Unit,
+    onSignInClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VocabularySetViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose { }
+    }
     VocabularySetScreen(
         state = state,
         actions =
@@ -108,6 +119,13 @@ internal fun VocabularySetRoute(
         speaker = rememberWordSpeaker(),
         modifier = modifier,
     )
+    if (state.isAskingToSignIn) {
+        SaveWordSignInSheet(
+            onSignUpClick = onSignUpClick,
+            onSignInClick = onSignInClick,
+            onDismiss = viewModel::onSignInAnswered,
+        )
+    }
 }
 
 /**
@@ -136,7 +154,7 @@ internal fun VocabularySetScreen(
         containerColor = Color.Transparent,
         topBar = {
             VocabularyTopBar(
-                title = set?.title ?: stringResource(R.string.vocab_title_set),
+                title = setTitle(set),
                 onBackClick = actions.onBackClick,
             )
         },
@@ -169,6 +187,15 @@ internal fun VocabularySetScreen(
         }
     }
 }
+
+/** "Bài 01 - Chặng Về đích": every stage has a "Bài 01", so the lesson alone does not say which. */
+@Composable
+private fun setTitle(set: VocabularySetDetail?): String =
+    when {
+        set == null -> stringResource(R.string.vocab_title_set)
+        set.stageTitle.isBlank() -> set.title
+        else -> stringResource(R.string.vocab_title_set_in_stage, set.title, set.stageTitle)
+    }
 
 @Composable
 private fun BoxScope.WordList(
@@ -206,10 +233,11 @@ private fun BoxScope.WordList(
         itemsIndexed(items = set.words, key = { _, word -> word.id }) { index, word ->
             WordRow(
                 word = word,
+                mark = state.marks[word.id],
                 onClick = { actions.onStudyClick(set.id, index) },
                 onSpeak = { speaker.speak(word.headword) },
                 isSpeaking = speaker.speaking == word.headword,
-                isSaved = state.savedWordIds?.containsKey(word.id),
+                isSaved = state.isSaved(word.id),
                 isSaving = word.id in state.savingWordIds,
                 onToggleSave = { actions.onToggleSave(word.id) },
             )
@@ -283,10 +311,11 @@ private fun SetSummary(
 @ReadOnlyComposable
 private fun PartOfSpeech.tone(): TagTone = TagTones[ordinal % TagTones.size]
 
-/** [isSaved] is null when there is no save button (guests). */
+/** [mark] is null for a word not studied yet, [isSaved] when there is no save button. */
 @Composable
 private fun WordRow(
     word: VocabularyWord,
+    mark: FlashcardMark?,
     onClick: () -> Unit,
     onSpeak: () -> Unit,
     isSpeaking: Boolean,
@@ -308,38 +337,45 @@ private fun WordRow(
             isSpeaking = isSpeaking,
             modifier = Modifier.padding(vertical = Spacing.sm),
             labels = {
-                ToneLabel(
-                    text = stringResource(word.partOfSpeech.labelRes()),
-                    tone = word.partOfSpeech.tone(),
-                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    ToneLabel(
+                        text = stringResource(word.partOfSpeech.labelRes()),
+                        tone = word.partOfSpeech.tone(),
+                    )
+                    mark?.let { MarkLabel(mark = it) }
+                }
             },
         ) {
             if (isSaved != null) {
-                IconButton(onClick = onToggleSave, enabled = !isSaving) {
-                    Icon(
-                        painter =
-                            painterResource(
-                                if (isSaved) {
-                                    R.drawable.ic_bookmark_filled
-                                } else {
-                                    R.drawable.ic_bookmark
-                                },
-                            ),
-                        contentDescription =
-                            stringResource(
-                                if (isSaved) {
-                                    R.string.library_cd_unsave
-                                } else {
-                                    R.string.library_cd_save
-                                },
-                                word.headword,
-                            ),
-                        tint = AccentBlue,
-                    )
-                }
+                SaveWordButton(
+                    headword = word.headword,
+                    isSaved = isSaved,
+                    onClick = onToggleSave,
+                    enabled = !isSaving,
+                )
             }
         }
     }
+}
+
+/** The same words and colors as on the flashcards. */
+@Composable
+private fun MarkLabel(mark: FlashcardMark) {
+    val isKnown = mark == FlashcardMark.KNOWN
+    ToneLabel(
+        text =
+            stringResource(
+                if (isKnown) {
+                    R.string.vocab_label_marked_known
+                } else {
+                    R.string.vocab_label_marked_learning
+                },
+            ),
+        tone = if (isKnown) MintTone else BlushTone,
+    )
 }
 
 @Composable
@@ -421,6 +457,11 @@ private fun VocabularySetPhonePreview() {
                     isLoading = false,
                     set = PreviewSetDetail,
                     savedWordIds = mapOf("w1" to "s1"),
+                    marks =
+                        mapOf(
+                            "w1" to FlashcardMark.KNOWN,
+                            "w2" to FlashcardMark.LEARNING,
+                        ),
                 ),
             actions = PreviewActions,
             speaker = PreviewSpeaker,
