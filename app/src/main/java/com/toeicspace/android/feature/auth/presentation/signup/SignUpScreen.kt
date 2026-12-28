@@ -152,10 +152,12 @@ internal fun SignUpScreen(
             isValid = SignUpField.PASSWORD in uiState.validFields,
             testTag = TestTags.SIGN_UP_PASSWORD,
             isPassword = true,
-        )
-        PasswordRules(
-            password = uiState.password,
-            rules = AuthValidator.newAccountPasswordRules,
+            hints = {
+                PasswordRules(
+                    password = uiState.password,
+                    rules = AuthValidator.newAccountPasswordRules,
+                )
+            },
         )
         ToeicTextField(
             value = uiState.confirmPassword,
