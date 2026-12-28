@@ -87,38 +87,50 @@ fun BottomNavBar(
     avatarUrl: String? = null,
 ) {
     val colors = LocalToeicColors.current
-    // Not a Surface: that would clip the raised key.
-    Row(
+    // The bar is a layer of its own: a border on the row itself would be drawn over the raised key.
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.smd)
-                .padding(top = Spacing.xs, bottom = Spacing.smd)
-                .hardShadow(
-                    shape = BarShape,
-                    offsetX = 0.dp,
-                    offsetY = BarLip,
-                    color = colors.buttonShadow,
-                ).background(colors.card, BarShape)
-                .border(Dimens.strokeThin, colors.line, BarShape)
-                .heightIn(min = BarMinHeight)
-                .padding(horizontal = Spacing.xs, vertical = Spacing.sm)
-                .selectableGroup(),
-        verticalAlignment = Alignment.Bottom,
+                .padding(top = Spacing.xs, bottom = Spacing.smd),
     ) {
-        BottomNavTab.entries.forEach { tab ->
-            val isSelected = tab == selectedTab
-            TabItem(
-                tab = tab,
-                isSelected = isSelected,
-                onClick = { onTabSelected(tab) },
-                modifier = Modifier.weight(1f),
-            ) {
-                when {
-                    tab == BottomNavTab.PRACTICE -> RaisedKey(tab = tab, isSelected = isSelected)
-                    tab == BottomNavTab.PROFILE && !isGuest ->
-                        ProfileMark(avatarUrl = avatarUrl, isSelected = isSelected)
-                    else -> TabPill(tab = tab, isSelected = isSelected)
+        Box(
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .hardShadow(
+                        shape = BarShape,
+                        offsetX = 0.dp,
+                        offsetY = BarLip,
+                        color = colors.buttonShadow,
+                    ).background(colors.card, BarShape)
+                    .border(Dimens.strokeThin, colors.line, BarShape),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BarMinHeight)
+                    .padding(horizontal = Spacing.xs, vertical = Spacing.sm)
+                    .selectableGroup(),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            BottomNavTab.entries.forEach { tab ->
+                val isSelected = tab == selectedTab
+                TabItem(
+                    tab = tab,
+                    isSelected = isSelected,
+                    onClick = { onTabSelected(tab) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    when {
+                        tab == BottomNavTab.PRACTICE ->
+                            RaisedKey(tab = tab, isSelected = isSelected)
+                        tab == BottomNavTab.PROFILE && !isGuest ->
+                            ProfileMark(avatarUrl = avatarUrl, isSelected = isSelected)
+                        else -> TabPill(tab = tab, isSelected = isSelected)
+                    }
                 }
             }
         }
