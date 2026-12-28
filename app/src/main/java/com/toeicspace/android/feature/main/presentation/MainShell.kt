@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -46,6 +49,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.analytics.TrackScreenViews
 import com.toeicspace.android.core.ui.components.BottomNavBar
 import com.toeicspace.android.core.ui.components.BottomNavTab
+import com.toeicspace.android.core.ui.components.FloatingKey
 import com.toeicspace.android.core.ui.components.ToeicNavigationRail
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
@@ -302,7 +306,6 @@ internal fun MainShell(
                                 timeOfDay = state.timeOfDay,
                                 homeScene = state.homeScene,
                                 unreadCount = unreadCount,
-                                onLibraryClick = onLibraryClick,
                                 onNotificationsClick = onNotificationsClick,
                                 onThemeToggle = onThemeToggle,
                                 onSignInClick = onSignInClick,
@@ -334,6 +337,17 @@ internal fun MainShell(
                         onCourseListClick = onCourseListClick,
                         classes = classes,
                     )
+                    // "Sổ từ của tôi", which asks a guest to sign in; the headers have no room.
+                    FloatingKey(
+                        onClick = onLibraryClick,
+                        contentDescription = stringResource(R.string.library_title),
+                        modifier = Modifier.statusBarsPadding(),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_book_marked),
+                            contentDescription = null,
+                        )
+                    }
                 }
             }
             if (showRailOverlay) {
