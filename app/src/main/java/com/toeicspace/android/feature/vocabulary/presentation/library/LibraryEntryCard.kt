@@ -18,7 +18,7 @@ fun LibraryEntryCard(
     TaskRow(
         title = stringResource(R.string.library_title),
         body = stringResource(R.string.library_body_entry),
-        iconRes = R.drawable.ic_bookmark,
+        iconRes = R.drawable.ic_book_marked,
         actionText = stringResource(R.string.library_action_open),
         onClick = onClick,
         tone = LilacTone,

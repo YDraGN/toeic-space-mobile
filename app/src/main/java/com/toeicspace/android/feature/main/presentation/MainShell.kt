@@ -302,6 +302,7 @@ internal fun MainShell(
                                 timeOfDay = state.timeOfDay,
                                 homeScene = state.homeScene,
                                 unreadCount = unreadCount,
+                                onLibraryClick = onLibraryClick,
                                 onNotificationsClick = onNotificationsClick,
                                 onThemeToggle = onThemeToggle,
                                 onSignInClick = onSignInClick,

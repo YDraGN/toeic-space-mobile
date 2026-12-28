@@ -43,6 +43,7 @@ data class MainTabChrome(
     /** The lighthouse at this hour, behind the header of the home tab. */
     val homeScene: ToeicScene = ToeicScene.LIGHTHOUSE_MORNING,
     val unreadCount: Int = 0,
+    val onLibraryClick: () -> Unit = {},
     val onNotificationsClick: () -> Unit = {},
     val onThemeToggle: (isDark: Boolean) -> Unit = {},
     val onSignInClick: () -> Unit = {},
@@ -114,11 +115,12 @@ internal fun MainTabPage(
     }
 }
 
-/** The study tools and light or dark, then the bell for a member or "Đăng nhập" for a guest. */
+/** The study tools, light or dark and the word book, then the bell for a member or "Đăng nhập" for a guest. */
 @Composable
 private fun HeaderKeys(chrome: MainTabChrome) {
     chrome.studyTools?.let { StudyToolsKey(entry = it) }
     ThemeKey(onThemeToggle = chrome.onThemeToggle)
+    LibraryKey(onClick = chrome.onLibraryClick)
     when (chrome.viewer) {
         Viewer.Guest ->
             PillButton(
@@ -148,6 +150,17 @@ private fun ThemeKey(onThemeToggle: (isDark: Boolean) -> Unit) {
             painter = painterResource(if (isDark) R.drawable.ic_sun else R.drawable.ic_moon),
             contentDescription = null,
         )
+    }
+}
+
+/** "Sổ từ của tôi", which asks a guest to sign in. */
+@Composable
+private fun LibraryKey(onClick: () -> Unit) {
+    ToeicIconButton(
+        onClick = onClick,
+        contentDescription = stringResource(R.string.library_title),
+    ) {
+        Icon(painter = painterResource(R.drawable.ic_book_marked), contentDescription = null)
     }
 }
 
