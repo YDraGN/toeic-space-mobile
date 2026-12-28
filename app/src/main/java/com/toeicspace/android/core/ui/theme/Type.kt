@@ -6,7 +6,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.toeicspace.android.R
 
@@ -29,10 +28,15 @@ val PlayfairDisplay = FontFamily(Font(R.font.playfair_display_semibold, FontWeig
 val BeVietnamPro =
     FontFamily(
         Font(R.font.be_vietnam_pro, FontWeight.Normal),
+        Font(R.font.be_vietnam_pro_italic, FontWeight.Normal, FontStyle.Italic),
         Font(R.font.be_vietnam_pro_medium, FontWeight.Medium),
         Font(R.font.be_vietnam_pro_bold, FontWeight.Bold),
     )
 
+/**
+ * Every Material style is set: one left out falls back to the device's own font. No style adds
+ * letter spacing, which pulls Vietnamese words apart.
+ */
 val ToeicSpaceTypography =
     Typography(
         displayLarge =
@@ -41,7 +45,20 @@ val ToeicSpaceTypography =
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 36.sp,
                 lineHeight = 44.sp,
-                letterSpacing = (-0.01).em,
+            ),
+        displayMedium =
+            TextStyle(
+                fontFamily = Baloo2,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
+            ),
+        displaySmall =
+            TextStyle(
+                fontFamily = Baloo2,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
             ),
         headlineLarge =
             TextStyle(
@@ -49,7 +66,6 @@ val ToeicSpaceTypography =
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 26.sp,
                 lineHeight = 34.sp,
-                letterSpacing = (-0.01).em,
             ),
         headlineMedium =
             TextStyle(
@@ -63,6 +79,13 @@ val ToeicSpaceTypography =
                 fontFamily = Baloo2,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 20.sp,
+                lineHeight = 26.sp,
+            ),
+        titleLarge =
+            TextStyle(
+                fontFamily = Baloo2,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
                 lineHeight = 26.sp,
             ),
         titleMedium =
@@ -123,7 +146,7 @@ val ToeicSpaceTypography =
             ),
     )
 
-// Style riêng ngoài 6 slot chuẩn M3 — dùng trực tiếp qua AppTextStyles.xxx khi cần
+// Style riêng ngoài các slot chuẩn M3, dùng trực tiếp qua AppTextStyles.xxx khi cần
 object AppTextStyles {
     /** Title of a tab, over its scene. */
     val ScreenTitle =
@@ -147,17 +170,55 @@ object AppTextStyles {
         TextStyle(
             fontFamily = Baloo2,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.24.em,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
         )
+
+    /** One letter of a word the learner spells out, in a slot of its own. */
+    val SlotLetter =
+        TextStyle(
+            fontFamily = BeVietnamPro,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            lineHeight = 28.sp,
+        )
+
+    /** A translation under an English line of `bodyMedium`: italic and a step smaller. */
+    val Translation =
+        TextStyle(
+            fontFamily = BeVietnamPro,
+            fontWeight = FontWeight.Normal,
+            fontStyle = FontStyle.Italic,
+            fontSize = 14.sp,
+            lineHeight = 22.sp,
+        )
+
+    /** A translation that stands on its own, as the only hint of a dictation sentence. */
+    val TranslationLarge =
+        TextStyle(
+            fontFamily = BeVietnamPro,
+            fontWeight = FontWeight.Normal,
+            fontStyle = FontStyle.Italic,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+        )
+
+    /** The same under a line that is itself small, such as an example of a word (14sp). */
+    val TranslationSmall =
+        TextStyle(
+            fontFamily = BeVietnamPro,
+            fontWeight = FontWeight.Normal,
+            fontStyle = FontStyle.Italic,
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
+        )
+
     val Caption =
         TextStyle(
             fontFamily = BeVietnamPro,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             lineHeight = 18.sp,
-            letterSpacing = 0.01.em,
         )
 
     /** Hint or error under a form field: a step below the 13sp floating label, as in Material. */
@@ -167,7 +228,6 @@ object AppTextStyles {
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            letterSpacing = 0.01.em,
         )
 
     /** A price on a course card: large and bold, the first number a learner looks for. */
