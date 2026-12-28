@@ -39,15 +39,23 @@ private const val GLIDE_ROWS = 12
 /**
  * A floating key over the end corner of a long list; a tap brings the list back to its top. Put it
  * after the list in the same Box, so bars below the Box never lie under it. It keeps clear of the
- * system navigation bar by itself where the page has not done so already.
+ * system navigation bar by itself where the page has not done so already. [showsAtOnce] brings it up
+ * with the first scroll, for a list that may be too short to lose two rows.
  */
 @Composable
 fun BoxScope.ScrollToTopButton(
     state: LazyListState,
     modifier: Modifier = Modifier,
+    showsAtOnce: Boolean = false,
 ) {
-    val isShown by remember(state) {
-        derivedStateOf { state.firstVisibleItemIndex >= ROWS_BEFORE_SHOWN }
+    val isShown by remember(state, showsAtOnce) {
+        derivedStateOf {
+            if (showsAtOnce) {
+                state.canScrollBackward
+            } else {
+                state.firstVisibleItemIndex >= ROWS_BEFORE_SHOWN
+            }
+        }
     }
     ScrollToTopKey(
         isShown = isShown,

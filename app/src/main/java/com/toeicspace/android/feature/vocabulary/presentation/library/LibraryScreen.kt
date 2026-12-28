@@ -305,7 +305,8 @@ private fun LibraryBody(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = Spacing.md),
+            // At the end of the list the last word stands clear of the key back to the top.
+            contentPadding = PaddingValues(top = Spacing.md, bottom = Spacing.xxl + Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
         ) {
             if (state.canSearch) {
@@ -368,7 +369,7 @@ private fun LibraryBody(
                 }
             }
         }
-        ScrollToTopButton(state = listState)
+        ScrollToTopButton(state = listState, showsAtOnce = true)
     }
 }
 

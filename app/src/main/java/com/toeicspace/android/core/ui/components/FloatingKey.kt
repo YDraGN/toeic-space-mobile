@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.theme.FloatingKeyBrush
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -45,11 +46,11 @@ private val KeyArea = 56.dp
 /** Starts above the corner where long lists show their [ScrollToTopButton]. */
 private const val START_HEIGHT = 0.7f
 private const val IDLE_MILLIS = 3_000L
-private const val IDLE_ALPHA = 0.45f
+private const val IDLE_ALPHA = 0.7f
 
 /**
- * An icon key floating over a page. The learner drags it out of the way; let go, it moves to the
- * nearer side of the page and stays there. Left alone for a while it turns see-through until it is
+ * An icon key floating over a page, in a warm color of its own so that it is not overlooked. The learner drags it out of the way; let go, it moves to the
+ * nearer side of the page and stays there. Left alone for a while it fades a little until it is
  * touched again. Put it last in the Box of the page: it fills the box, and touches beside the key
  * reach what lies below.
  */
@@ -128,6 +129,7 @@ fun FloatingKey(
             ToeicIconButton(
                 onClick = onClick,
                 contentDescription = contentDescription,
+                fill = FloatingKeyBrush,
                 icon = icon,
             )
         }
