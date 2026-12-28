@@ -5,8 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -213,7 +216,16 @@ private fun NewsGrid(
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = gridState,
-            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.xs),
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = Spacing.xs,
+                    // The paper runs on under the navigation bar; the last article ends above it.
+                    bottom =
+                        Spacing.xs +
+                            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd),
             modifier = Modifier.fillMaxSize(),
