@@ -39,8 +39,13 @@ Giá trị viết thẳng chỉ được có trong `theme/`, trong `private val`
 | Font | Dùng cho |
 |---|---|
 | Baloo 2 | Tiêu đề, số to, giá tiền |
-| Be Vietnam Pro | Nội dung, nhãn, nút |
-| Lora, Playfair Display | Chỉ trong trang đọc báo kiểu cổ điển |
+| Be Vietnam Pro | Nội dung, nhãn, nút, có bản nghiêng riêng |
+| Lora, Playfair Display | Chỉ trong trang đọc báo và danh sách báo kiểu cổ điển |
+
+- Cả 15 kiểu của Material đều gán font của app, nên không chỗ nào rơi về font của máy.
+- Không giãn chữ: không đặt `letterSpacing` ở `Type.kt` hay ở màn hình.
+- Bản dịch dùng `AppTextStyles.Translation`, `TranslationSmall` hoặc `TranslationLarge`: chữ nghiêng, nhỏ hơn câu gốc 1 đến 2sp, cách câu gốc ít nhất `Spacing.xs`.
+- Tiêu đề mục dùng `ToeicSectionHeader` có icon, không tự ghép `Text` với icon.
 
 Cỡ nhỏ nhất là 12sp. Cần kiểu mới thì thêm vào `Type.kt`, không `.copy(fontSize = ...)` ở màn hình.
 
@@ -68,11 +73,17 @@ Cảnh tự thu gọn khi bàn phím mở hoặc cửa sổ chia đôi quá th�
 |---|---|
 | `PrimaryButton`, `SecondaryButton`, `TextLink`, `PillButton` | `compact = true` cho nút gọn trong thẻ |
 | `BottomActionBar` | Nút chính ghim ở đáy trang |
+| `EvenButtonRow` | Hàng nút cao bằng nhau, nhãn một dòng. Chữ to quá thì nút xuống hàng chứ không vỡ nhãn |
+| `ListenButton` | Mọi nút nghe: có hiệu ứng chạm và trạng thái đang phát |
+| `ToeicSearchField`, `SearchToggleKey` | Ô tìm kiếm và phím mở ô tìm. Tìm trong dữ liệu đã tải dùng `matchesSearch`, không phân biệt dấu |
+| `ScrollToTopButton` | Danh sách dài, hiện khi đã cuộn qua hai mục |
 | `AskSheet` | Hỏi lại trước việc khó hoàn tác (xóa, hủy, nộp, thoát), thay cho hộp thoại giữa màn |
-| `ToeicSheet` | Khung của mọi tờ trượt từ đáy: viền, tay kéo hoặc Oysteic ngồi trên mép |
+| `ToeicSheet` | Khung của mọi tờ trượt từ đáy: viền, tay kéo hoặc Oysteic ngồi trên mép. Nút xác nhận đặt trong `footer` để không bị thanh điều hướng che |
+| `ToeicTextField` | Gợi ý đặt trong `hints`: khi bàn phím mở, trang cuộn để thấy cả ô nhập và gợi ý |
 | `ToeicCard`, `DashedCard`, `HeroCard` | Thẻ thường, chỗ trống, thẻ nổi bật |
 | `ToeicSectionHeader`, `TaskRow`, `StatTile`, `IconTile` | Tiêu đề mục, việc cần làm, ô số liệu |
 | `SegmentedTabs`, `ToeicFilterChip`, `ToneLabel` | Chọn tab (`isDone` thêm dấu tích), lọc, nhãn |
+| `CourseCard`, `ClassCard` | Khóa học và lớp học, dùng ở mọi trang: nền trắng, không nền xám |
 | `ToeicProgressBar`, `SegmentStrip`, `StarRow` | Tiến độ, từng câu của màn, sao |
 | `MascotView`, `MascotTip`, `MascotMessage`, `SpeechBubble` | Oysteic |
 | `LoadingState`, `ErrorState`, `EmptyState`, `OfflineBanner` | Trạng thái của trang |

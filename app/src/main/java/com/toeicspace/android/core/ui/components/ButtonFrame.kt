@@ -117,6 +117,7 @@ internal fun ButtonFrame(
     lip: Dp = ButtonLip,
     contentPadding: PaddingValues =
         PaddingValues(horizontal = Spacing.space18, vertical = Spacing.sm),
+    iconGap: Dp = Spacing.sm,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
@@ -144,14 +145,14 @@ internal fun ButtonFrame(
                     strokeWidth = Dimens.strokeThin,
                     color = contentColor,
                 )
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Spacer(modifier = Modifier.width(iconGap))
             } else if (leadingIcon != null) {
                 leadingIcon()
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Spacer(modifier = Modifier.width(iconGap))
             }
             ButtonLabel(text = text, modifier = Modifier.weight(1f, fill = false))
             if (!isLoading && trailingIcon != null) {
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Spacer(modifier = Modifier.width(iconGap))
                 trailingIcon()
             }
         }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -55,7 +56,8 @@ private val MascotOverlap = 24.dp
 
 /**
  * The app's bottom sheet: a white page with an outline. With [mascotResId] Oysteic sits on its top
- * edge, otherwise it has a grip. While [isBusy] it cannot be dragged away.
+ * edge, otherwise it has a grip. While [isBusy] it cannot be dragged away. A long page scrolls; its
+ * [footer], such as the button that confirms a choice, stays in reach below.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +66,7 @@ fun ToeicSheet(
     modifier: Modifier = Modifier,
     @DrawableRes mascotResId: Int? = null,
     isBusy: Boolean = false,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val busy by rememberUpdatedState(isBusy)
@@ -78,7 +81,12 @@ fun ToeicSheet(
         dragHandle = null,
         contentWindowInsets = { WindowInsets.statusBars },
     ) {
-        SheetPage(mascotResId = mascotResId, modifier = modifier, content = content)
+        SheetPage(
+            mascotResId = mascotResId,
+            modifier = modifier,
+            footer = footer,
+            content = content,
+        )
     }
 }
 
@@ -86,6 +94,7 @@ fun ToeicSheet(
 internal fun SheetPage(
     @DrawableRes mascotResId: Int?,
     modifier: Modifier = Modifier,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val mascotSize = Dimens.mascotMd
@@ -98,16 +107,29 @@ internal fun SheetPage(
                     .clip(SheetShape)
                     .background(CardSurface)
                     .border(Dimens.strokeThin, CardBorder, SheetShape)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.md)
-                    .padding(top = if (mascotResId == null) Spacing.smd else MascotOverlap)
                     .imePadding()
-                    .navigationBarsPadding()
-                    .padding(bottom = Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+                    .navigationBarsPadding(),
         ) {
-            if (mascotResId == null) Grip() else Spacer(Modifier.height(Spacing.xs))
-            content()
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.md)
+                        .padding(top = if (mascotResId == null) Spacing.smd else MascotOverlap)
+                        .padding(bottom = Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.smd),
+            ) {
+                if (mascotResId == null) Grip() else Spacer(Modifier.height(Spacing.xs))
+                content()
+            }
+            if (footer != null) {
+                HorizontalDivider(thickness = Dimens.borderHairline, color = SubtleBorder)
+                Column(
+                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.smd),
+                    content = footer,
+                )
+            }
         }
         mascotResId?.let { MascotView(mascotResId = it, size = mascotSize, isFloating = false) }
     }
