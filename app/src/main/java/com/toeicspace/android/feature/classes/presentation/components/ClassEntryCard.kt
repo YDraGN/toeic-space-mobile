@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,8 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,10 +25,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.components.IconTile
 import com.toeicspace.android.core.ui.components.ToeicCard
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
+import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.TagTone
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
@@ -43,33 +45,30 @@ internal fun ClassEntryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    ToeicCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
+    val colors = LocalToeicColors.current
+    ToeicCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(Spacing.smd),
+        onClick = onClick,
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = colors.primary,
-            )
+            IconTile(iconRes = iconRes, tone = SkyTone)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
+                    color = colors.ink,
                 )
-                Text(
-                    text = body,
-                    style = AppTextStyles.Caption,
-                    color = colors.onSurfaceVariant,
-                )
+                Text(text = body, style = AppTextStyles.Caption, color = colors.inkSoft)
             }
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = colors.onSurfaceVariant,
+                tint = colors.accent,
+                modifier = Modifier.size(Dimens.iconSm),
             )
         }
     }

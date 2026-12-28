@@ -246,7 +246,6 @@
     <string name="course_cd_original_price">Giá gốc %1$s</string>
     <string name="course_cd_cover">Ảnh khoá học %1$s</string>
     <string name="course_hint_search">Tìm khoá học…</string>
-    <string name="course_cd_clear_search">Xoá từ khoá</string>
     <string name="course_cd_filter">Bộ lọc khoá học</string>
     <string name="course_label_all">Tất cả</string>
     <string name="course_label_result_count">%1$d khoá học</string>

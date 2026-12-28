@@ -1,6 +1,5 @@
 package com.toeicspace.android.feature.enrollment.presentation
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -47,19 +45,16 @@ import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.MascotMessage
 import com.toeicspace.android.core.ui.components.ReloadOnReconnect
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
-import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSearchField
 import com.toeicspace.android.core.ui.components.pageBackground
 import com.toeicspace.android.core.ui.currentWindowWidth
-import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.CardBorder
-import com.toeicspace.android.core.ui.theme.Dimens
-import com.toeicspace.android.core.ui.theme.HintText
+import com.toeicspace.android.core.ui.theme.LocalToeicColors
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
-import com.toeicspace.android.feature.course.presentation.catalog.CourseSearchField
-import com.toeicspace.android.feature.course.presentation.components.CourseCover
+import com.toeicspace.android.feature.course.presentation.components.CourseSideCard
 import com.toeicspace.android.feature.enrollment.domain.MyCourse
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -67,10 +62,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val CoverSize = 88.dp
 private val MinCardWidth = 340.dp
 private val ContentMaxWidth = 1200.dp
-private val SmallIconSize = 14.dp
+private val ContinueIconSize = 17.dp
 private val EnrolledDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /** Start the next page when this many items or fewer are left below the screen. */
@@ -145,11 +139,12 @@ internal fun MyCoursesScreen(
                     .consumeWindowInsets(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CourseSearchField(
+            ToeicSearchField(
                 query = state.searchQuery,
                 onQueryChange = actions.onSearchQueryChange,
                 onSearch = actions.onSearchSubmit,
                 placeholder = stringResource(R.string.my_courses_search_hint),
+                testTag = TestTags.COURSE_SEARCH,
                 modifier =
                     Modifier
                         .widthIn(max = ContentMaxWidth)
@@ -256,6 +251,7 @@ private fun MyCoursesGrid(
                 MyCoursesFooter(state = state, onRetry = actions.onRetryLoadMore)
             }
         }
+        ScrollToTopButton(state = gridState)
     }
 }
 
@@ -264,87 +260,53 @@ private fun LazyGridScope.fullWidthItem(
     content: @Composable () -> Unit,
 ) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
-/** Cover, name, short description, when the learner enrolled, and the way back in. */
+/** Cover, name, when the learner enrolled, and the way back in. */
 @Composable
 internal fun MyCourseCard(
     course: MyCourse,
     onClick: () -> Unit,
     onCoverError: () -> Unit,
 ) {
-    ToeicCard(
-        modifier = Modifier.fillMaxWidth().testTag(TestTags.MY_COURSES_ITEM),
-        contentPadding = PaddingValues(Spacing.md),
+    val colors = LocalToeicColors.current
+    CourseSideCard(
+        imageUrl = course.thumbnailUrl,
+        title = course.title,
+        seed = course.courseId,
         onClick = onClick,
+        onCoverError = onCoverError,
+        modifier = Modifier.testTag(TestTags.MY_COURSES_ITEM),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            CourseCover(
-                imageUrl = course.thumbnailUrl,
-                courseTitle = course.title,
-                seed = course.courseId,
-                modifier =
-                    Modifier
-                        .width(CoverSize)
-                        .border(Dimens.strokeThin, CardBorder, MaterialTheme.shapes.small),
-                onImageError = onCoverError,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                Text(
-                    text = course.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                course.shortDescription?.let {
-                    Text(
-                        text = it,
-                        style = AppTextStyles.HelperText,
-                        color = HintText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                course.enrolledAt?.let { enrolledAt ->
-                    IconLine(
-                        iconRes = R.drawable.ic_calendar,
-                        text =
-                            stringResource(
-                                R.string.my_courses_label_enrolled_at,
-                                enrolledAt.formatDate(),
-                            ),
-                        color = HintText,
-                    )
-                }
-                IconLine(
-                    iconRes = R.drawable.ic_play,
-                    text = stringResource(R.string.my_courses_action_continue),
-                    color = AccentBlue,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun IconLine(
-    iconRes: Int,
-    text: String,
-    color: Color,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(SmallIconSize),
+        Text(
+            text = course.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
-        Text(text = text, style = AppTextStyles.Caption, color = color)
+        course.enrolledAt?.let { enrolledAt ->
+            Text(
+                text =
+                    stringResource(R.string.my_courses_label_enrolled_at, enrolledAt.formatDate()),
+                style = AppTextStyles.Caption,
+                color = colors.inkSoft,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.space2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.my_courses_action_continue),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.accent,
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(ContinueIconSize),
+            )
+        }
     }
 }
 

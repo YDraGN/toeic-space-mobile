@@ -41,18 +41,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.toeicspace.android.R
+import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.PreviewTheme
 import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.ReloadOnReconnect
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SheetButtons
 import com.toeicspace.android.core.ui.components.SheetPage
 import com.toeicspace.android.core.ui.components.SheetTitle
 import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSearchField
 import com.toeicspace.android.core.ui.components.ToeicSheet
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Spacing
@@ -198,10 +201,12 @@ private fun CourseGrid(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CourseSearchField(
+                    ToeicSearchField(
                         query = state.searchQuery,
                         onQueryChange = actions.onSearchQueryChange,
                         onSearch = actions.onSearchSubmit,
+                        placeholder = stringResource(R.string.course_hint_search),
+                        testTag = TestTags.COURSE_SEARCH,
                         modifier = Modifier.weight(1f),
                     )
                     if (showFilterRow) {
@@ -222,6 +227,7 @@ private fun CourseGrid(
             }
             catalogBody(state = state, actions = actions)
         }
+        ScrollToTopButton(state = gridState)
     }
 }
 

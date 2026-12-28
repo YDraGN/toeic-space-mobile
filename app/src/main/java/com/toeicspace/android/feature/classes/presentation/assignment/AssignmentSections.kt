@@ -27,6 +27,7 @@ import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.SkyTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.feature.classes.domain.AssignmentAttempts
@@ -40,15 +41,6 @@ import com.toeicspace.android.feature.classes.presentation.components.RowSpinner
 import com.toeicspace.android.feature.classes.presentation.components.TonePill
 import com.toeicspace.android.feature.classes.presentation.components.UploadRow
 import java.time.Instant
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = AppTextStyles.SectionTitle,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-}
 
 @Composable
 private fun MutedText(text: String) {
@@ -77,7 +69,11 @@ internal fun InstructionsCard(
 ) {
     val files = state.attachments.orEmpty()
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        SectionTitle(stringResource(R.string.assignment_section_instructions))
+        ToeicSectionHeader(
+            title = stringResource(R.string.assignment_section_instructions),
+            iconRes = R.drawable.ic_info,
+            tone = SkyTone,
+        )
         assignment.instructions?.let { BodyText(it) }
         files.forEach { OpenableFileRow(it, state.openingFileId, onOpen = actions.onFileOpen) }
         when {
@@ -97,7 +93,11 @@ internal fun PendingFilesCard(
     actions: AssignmentDetailActions,
 ) {
     DashedCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(Spacing.md)) {
-        SectionTitle(stringResource(R.string.assignment_section_pending))
+        ToeicSectionHeader(
+            title = stringResource(R.string.assignment_section_pending),
+            iconRes = R.drawable.ic_paperclip,
+            tone = PeachTone,
+        )
         history.pendingFiles.forEach { file ->
             FileRow(file = file) {
                 if (state.removingFileId == file.id) {
@@ -224,7 +224,11 @@ internal fun AttemptsCard(
     state: AssignmentDetailUiState,
 ) {
     ToeicCard(modifier = Modifier.fillMaxWidth()) {
-        SectionTitle(stringResource(R.string.assignment_section_attempts))
+        ToeicSectionHeader(
+            title = stringResource(R.string.assignment_section_attempts),
+            iconRes = R.drawable.ic_pencil,
+            tone = LilacTone,
+        )
         BodyText(turnsText(used = attempts.used, remaining = attempts.remaining))
         when {
             attempts.canResume ->

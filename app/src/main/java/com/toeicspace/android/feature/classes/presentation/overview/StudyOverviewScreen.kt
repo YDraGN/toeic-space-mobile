@@ -39,9 +39,11 @@ import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.LilacTone
 import com.toeicspace.android.core.ui.theme.MintTone
+import com.toeicspace.android.core.ui.theme.PeachTone
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.classes.domain.AssignmentKind
@@ -211,7 +213,13 @@ private fun LazyListScope.sessionItems(
     actions: StudyOverviewActions,
 ) {
     val sessions = overview.sessions
-    item(key = "sessions-title") { SectionTitle(R.string.sessions_section_upcoming) }
+    item(key = "sessions-title") {
+        ToeicSectionHeader(
+            title = stringResource(R.string.sessions_section_upcoming),
+            iconRes = R.drawable.ic_calendar,
+            tone = LilacTone,
+        )
+    }
     if (sessions.isEmpty()) {
         item(key = "sessions-empty") { NoteCard(R.string.overview_body_no_sessions) }
         return
@@ -238,7 +246,13 @@ private fun LazyListScope.todoItems(
     actions: StudyOverviewActions,
 ) {
     val todo = state.todo
-    item(key = "todo-title") { SectionTitle(R.string.overview_section_todo) }
+    item(key = "todo-title") {
+        ToeicSectionHeader(
+            title = stringResource(R.string.overview_section_todo),
+            iconRes = R.drawable.ic_file_text,
+            tone = PeachTone,
+        )
+    }
     if (state.isTodoIncomplete) {
         item(key = "todo-incomplete") {
             Text(
@@ -270,18 +284,6 @@ private fun LazyListScope.todoItems(
             MoreButton(count = todo.size - shown.size, onClick = actions.onShowAllTodo)
         }
     }
-}
-
-@Composable
-private fun SectionTitle(
-    @StringRes textRes: Int,
-) {
-    Text(
-        text = stringResource(textRes),
-        style = AppTextStyles.SectionTitle,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = Spacing.xs),
-    )
 }
 
 @Composable

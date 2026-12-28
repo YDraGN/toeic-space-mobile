@@ -22,8 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +43,7 @@ import com.toeicspace.android.core.ui.components.PrimaryButton
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.BlushTone
 import com.toeicspace.android.core.ui.theme.CardBorder
@@ -530,10 +529,10 @@ internal fun AttendanceCard(
     modifier: Modifier = Modifier,
 ) {
     ToeicCard(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.sessions_section_attendance),
-            style = AppTextStyles.SectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+        ToeicSectionHeader(
+            title = stringResource(R.string.sessions_section_attendance),
+            iconRes = R.drawable.ic_check,
+            tone = MintTone,
         )
         if (summary.recorded == 0) {
             if (hasError) {

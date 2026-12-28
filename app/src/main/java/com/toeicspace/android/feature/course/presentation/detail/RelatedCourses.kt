@@ -2,24 +2,19 @@ package com.toeicspace.android.feature.course.presentation.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,8 +23,7 @@ import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.core.data.repository.SessionRepository
 import com.toeicspace.android.core.model.SessionState
 import com.toeicspace.android.core.model.UserRole
-import com.toeicspace.android.core.ui.theme.AppTextStyles
-import com.toeicspace.android.core.ui.theme.SkyTone
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.theme.Spacing
 import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.course.domain.CourseFilter
@@ -37,6 +31,7 @@ import com.toeicspace.android.feature.course.domain.CourseRepository
 import com.toeicspace.android.feature.course.domain.CourseSummary
 import com.toeicspace.android.feature.course.navigation.CourseDetailDestination
 import com.toeicspace.android.feature.course.presentation.components.CourseTileCard
+import com.toeicspace.android.feature.course.presentation.components.CourseTileRow
 import com.toeicspace.android.feature.course.presentation.components.PreviewCourses
 import com.toeicspace.android.feature.enrollment.domain.EnrollmentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -52,9 +47,6 @@ import javax.inject.Inject
 
 /** At most this many suggestions, like the web's `RelatedCourses`. */
 internal const val RELATED_COURSES_LIMIT = 3
-
-/** Phone tiles keep this width in the horizontal row, so the next tile peeks in. */
-private val CompactCardWidth = 260.dp
 
 /**
  * Published courses other than [currentId] that the learner doesn't own, in catalog order, capped
@@ -166,25 +158,20 @@ internal fun RelatedCoursesSection(
         modifier = modifier.fillMaxWidth().padding(top = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SectionIcon(iconRes = R.drawable.ic_book_open, tone = SkyTone)
-            Text(
-                text = stringResource(R.string.course_title_related),
-                style = AppTextStyles.SectionTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-        }
+        ToeicSectionHeader(
+            title = stringResource(R.string.course_title_related),
+            iconRes = R.drawable.ic_book_open,
+        )
         if (wide) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
+            ) {
                 courses.forEach { course ->
                     CourseTileCard(
                         course = course,
                         onClick = { onCourseClick(course.id) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
                 // Fewer than three keep their width instead of stretching across the column.
@@ -193,15 +180,7 @@ internal fun RelatedCoursesSection(
                 ) { Spacer(modifier = Modifier.weight(1f)) }
             }
         } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
-                items(items = courses, key = { it.id }) { course ->
-                    CourseTileCard(
-                        course = course,
-                        onClick = { onCourseClick(course.id) },
-                        modifier = Modifier.width(CompactCardWidth),
-                    )
-                }
-            }
+            CourseTileRow(courses = courses, onCourseClick = onCourseClick)
         }
     }
 }

@@ -16,8 +16,8 @@ import javax.inject.Inject
 private const val FEATURED_COUNT = 6
 
 /**
- * The first courses of the catalog, for a guest who has not opened it yet. The row is an extra, so
- * it just stays away while it loads or when it fails; coming back to the page tries again.
+ * The first courses of the catalog, for a page that is about something else. The row is an extra,
+ * so it just stays away while it loads or when it fails; coming back to the page tries again.
  */
 @HiltViewModel
 class FeaturedCoursesViewModel
@@ -25,8 +25,10 @@ class FeaturedCoursesViewModel
     constructor(
         private val repository: CourseRepository,
     ) : ViewModel() {
-        private val _courses = MutableStateFlow<List<CourseSummary>>(emptyList())
-        val courses: StateFlow<List<CourseSummary>> = _courses.asStateFlow()
+        private val _courses = MutableStateFlow<List<CourseSummary>?>(null)
+
+        /** Null until a load succeeds; empty when the catalog has no course at the moment. */
+        val courses: StateFlow<List<CourseSummary>?> = _courses.asStateFlow()
 
         /** Reloads each time: the signed cover links do not last. */
         fun onResume() {

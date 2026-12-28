@@ -40,6 +40,7 @@ import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.HeroCard
 import com.toeicspace.android.core.ui.components.MascotView
 import com.toeicspace.android.core.ui.components.ToeicCard
+import com.toeicspace.android.core.ui.components.ToeicSectionHeader
 import com.toeicspace.android.core.ui.components.ToneLabel
 import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
@@ -80,8 +81,6 @@ private val LessonIconSize = 14.dp
 private val LockIconSize = 18.dp
 private val PillIconSize = 12.dp
 private val ChevronSize = 20.dp
-private val SectionIconBoxSize = 32.dp
-private val SectionIconSize = 18.dp
 private val SectionMascotSize = 72.dp
 private const val CHEVRON_OPEN_DEGREES = 180f
 
@@ -99,17 +98,7 @@ internal fun DetailSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ToeicCard(modifier = modifier.fillMaxWidth(), itemSpacing = Spacing.smd) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SectionIcon(iconRes = iconRes, tone = tone)
-            Text(
-                text = title,
-                style = AppTextStyles.SectionTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
+        ToeicSectionHeader(title = title, iconRes = iconRes, tone = tone) {
             trailing?.let {
                 Text(text = it, style = AppTextStyles.HelperText, color = HintText, maxLines = 2)
             }
@@ -231,29 +220,6 @@ private fun CourseStatStrip(course: CourseDetail) {
                 label = stringResource(R.string.course_stat_seats),
             )
         }
-    }
-}
-
-/** A section's icon on a rounded tile of its tone. */
-@Composable
-internal fun SectionIcon(
-    @DrawableRes iconRes: Int,
-    tone: TagTone,
-) {
-    Box(
-        modifier =
-            Modifier
-                .size(SectionIconBoxSize)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(tone.container),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = tone.content,
-            modifier = Modifier.size(SectionIconSize),
-        )
     }
 }
 
