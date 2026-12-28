@@ -6,8 +6,7 @@ Giao diện theo [design-system.md](design-system.md) và [ADR-0006](adr/0006-ga
 
 ```mermaid
 flowchart TD
-    A[Cold start] --> B[System splash<br/>core-splashscreen]
-    B --> C[Branded Loading<br/>đọc SessionState]
+    A[Cold start] --> C[Loading<br/>đọc SessionState]
     C -->|chưa onboarding| D[Onboarding]
     C -->|đã onboarding, chưa đăng nhập, không phải khách| E[Auth: Sign in]
     C -->|đã đăng nhập hoặc là khách| H[Home shell]
@@ -16,25 +15,26 @@ flowchart TD
     D -->|Dùng thử không cần tài khoản| H
     F --> V[Verify email] --> E
     E -->|Quên mật khẩu| R[Password reset] --> E
-    E -->|thành công| H
+    E -->|thành công, mở từ một bài học| P[Về lại bài đó]
+    E -->|thành công, còn lại| H
 ```
 
 | Màn hình | Destination | Back stack sau khi rời màn |
 |---|---|---|
 | Loading | `SplashDestination` | Bị xoá (`popUpTo(inclusive = true)`) |
 | Onboarding | `OnboardingDestination` | Bị xoá khi người dùng chọn một hướng đi |
-| Auth | `AuthGraph { SignIn, SignUp, VerifyEmail, ForgotPassword, ResetPassword }` | Cả graph bị xoá khi đăng nhập thành công |
-| Home shell | `MainGraph` | Gốc của app |
+| Auth | `SignInDestination`, `SignUpDestination`, `VerifyEmailDestination`, `ForgotPasswordDestination` | Bị xoá khi đăng nhập thành công |
+| Home shell | `MainDestination`, các tab nằm trong `MainGraph` | Gốc của app |
 
 - Cờ "đã xem onboarding" được ghi khi người dùng **chọn** một hướng đi. Nếu thoát giữa chừng thì lần sau mở lại Onboarding.
-- Khách có thể mở Auth bất cứ lúc nào từ top bar hoặc từ các card mời đăng ký. Đăng nhập xong thì quay về đúng tab đang mở.
+- Khách có thể mở Auth bất cứ lúc nào từ nút "Đăng nhập" ở đầu trang hoặc từ các card mời đăng ký. Đăng nhập xong thì về lại khóa học, bộ từ, chủ đề ngữ pháp, bài báo hoặc màn nghe chép đang xem dở (`onEnterApp` trong `ToeicSpaceNavHost`). Không có trang nào thì mở Trang chủ.
 
 ## 2. Loading
 
-- Nền và icon trùng với system splash. Hiển thị mascot, logo, slogan và indicator ngọc trai.
+- Hiển thị mascot, logo, slogan và indicator ngọc trai.
 - Thời gian hiển thị theo [ADR-0003](adr/0003-splash-and-branded-loading.md): **tối thiểu 3 giây** (`MIN_SPLASH_MILLIS`), và chờ thêm nếu `SessionState` chưa sẵn sàng. Hai việc chạy song song, cái nào xong sau thì quyết định lúc chuyển màn.
 - Màn hình tiếp theo được chọn **chỉ từ dữ liệu local**: cờ onboarding, chế độ khách và user đã cache. Splash không gọi mạng, nên mở app khi offline vẫn vào thẳng Home.
-- Mất mạng: **không chặn** người dùng. Phiên được kiểm tra với backend ở request cần đăng nhập đầu tiên. Thanh "Prototype test" và các ghi chú kỹ thuật trong mockup **không** đưa vào app.
+- Mất mạng: **không chặn** người dùng. Phiên được kiểm tra với backend ở request cần đăng nhập đầu tiên.
 
 ## 3. Onboarding
 
@@ -48,7 +48,7 @@ flowchart TD
 
 | Màn | Thành phần | API |
 |---|---|---|
-| Sign in | Email, mật khẩu (nút hiện/ẩn), nút Đăng nhập, "Tiếp tục với Google" (đặt sau feature flag), link Quên mật khẩu, link Đăng ký | `auth/login` |
+| Sign in | Email, mật khẩu (nút hiện/ẩn), nút Đăng nhập, link Quên mật khẩu, link Đăng ký | `auth/login` |
 | Sign up | Họ tên, email, số điện thoại (tùy chọn), mật khẩu, xác nhận mật khẩu | `auth/register` → `challengeId` |
 | Verify email | Ô OTP 6 số, nút Gửi lại có đếm ngược | `auth/verify-email`, `auth/resend-verification` |
 | Forgot password | Email → OTP → mật khẩu mới (3 bước trên cùng một màn) | `password-reset/otp`, `/verify`, `/confirm` |
@@ -71,53 +71,64 @@ Quy tắc chung của các màn Auth, nhằm giảm tải cho backend:
 
 | Thành phần | Spec |
 |---|---|
-| Top bar | Avatar, lời chào theo buổi (5–11 giờ sáng, 12–17 giờ chiều, còn lại tối, giống web), tên người dùng, nút tìm kiếm, nút thông báo. Khách thấy "Chào bạn!" và nút "Đăng nhập" thay cho chuông |
-| Bottom bar | 5 tab: **Trang chủ · Khám phá · Luyện tập · Từ vựng · Cá nhân** trên cửa sổ dưới 600dp |
-| Navigation rail | Cửa sổ ≥600dp (`WindowWidth` trong `core/ui`). Nút ☰ nằm đầu top bar (icon trơn, căn thẳng cột rail), lời chào ngay bên phải, avatar chuyển xuống chân rail. Rail thu gọn rộng 88dp: icon kèm nhãn bên dưới cho Trang chủ, Khám phá, Luyện tập, Từ vựng. Bấm ☰ để mở rộng 248dp: nhãn nằm bên phải icon, chân rail hiện tên và email. 600–840dp: rail mở rộng nổi trên nội dung, nền đặc, kèm lớp mờ; chạm ra ngoài hoặc Back để thu lại. ≥840dp: rail mở rộng đẩy nội dung. Nội dung rộng tối đa 840dp |
-| Nội dung | `MainDestination` trong root graph chứa `Scaffold`; các tab nằm trong graph lồng `MainGraph`, mỗi tab một destination. Top bar và bottom bar cố định khi đổi tab |
-| Tab mặc định | Đã đăng nhập: **Trang chủ**. Khách: **Khám phá** |
-| Đổi tab | Mỗi tab giữ state riêng (`saveState` / `restoreState`). Back quay về tab mặc định rồi mới thoát app |
-| Offline | Biến thể và thông tin người dùng lấy từ `SessionState` trên máy, không cần mạng |
+| Đầu trang | Mỗi tab có một cảnh vẽ riêng (`MainTabPage`), logo, tiêu đề tab và các phím: công cụ học (nhắc học, bấm giờ), đổi sáng/tối, chuông có số thông báo chưa đọc. Khách thấy nút "Đăng nhập" thay cho chuông. Trang chủ của thành viên có thêm avatar, bấm vào thì sang tab Cá nhân |
+| Bottom bar | 5 tab: **Trang chủ · Từ vựng · Luyện tập · Lớp học · Cá nhân** trên cửa sổ dưới 600dp. Luyện tập là phím tròn nổi ở giữa |
+| Navigation rail | Cửa sổ từ 600dp (`WindowWidth` trong `core/ui`). Bấm ☰ để mở rộng. Rail mở rộng luôn nằm đè lên nội dung kèm lớp mờ, chạm ra ngoài hoặc Back để thu lại |
+| Nút nổi sổ từ | `FloatingKey` màu cam trên cả 5 tab, mở "Sổ từ của tôi". Kéo được, thả ra thì bám cạnh trái hoặc phải, sau 3 giây không chạm thì mờ nhẹ. Trang báo không có nút này mà có icon sổ từ ở góc phải đầu trang |
+| Nội dung | `MainDestination` trong root graph chứa `Scaffold`; các tab nằm trong graph lồng `MainGraph`, mỗi tab một destination |
+| Tab mặc định | **Trang chủ** cho cả khách và thành viên |
+| Đổi tab | Mỗi tab giữ state riêng (`saveState` / `restoreState`). Back quay về Trang chủ rồi mới thoát app |
+| Mất mạng | Tên và loại người dùng lấy từ `SessionState` trên máy. Từ vựng, báo ([ADR-0007](adr/0007-offline-content-in-room.md)) và chủ đề ngữ pháp đã mở vẫn đọc được. Có mạng lại thì trang đang báo lỗi tự tải lại |
 
-Tìm kiếm, thông báo, bộ lọc nâng cao, bấm vào trung tâm và xóa tài khoản hiện snackbar "Tính năng đang được phát triển" (`rememberComingSoonAction`) cho tới khi có API.
+Dòng Điều khoản và Chính sách ở tab Cá nhân mới chỉ hiện snackbar "Tính năng đang được phát triển" (`rememberComingSoonAction`).
 
-### 5.2 Ba biến thể của tab Trang chủ
+### 5.2 Nội dung từng tab
 
-Biến thể được suy ra từ `SessionState` (qua `Viewer` trong `MainViewModel`), không phải từ một cờ cứng:
+Khách mở được cả 5 tab. Biến thể khách hay thành viên suy ra từ `SessionState` (qua `Viewer` trong `MainViewModel`).
 
-| Biến thể | Điều kiện | Nội dung | Trạng thái |
-|---|---|---|---|
-| **Guest** | `user == null`, `isGuest` | Hero chào mừng (`oy2_hello`, nút "Bắt đầu ngay" → Đăng ký), hàng 4 lợi ích cuộn ngang, card "Trang chủ đang chờ bạn!" với nút Đăng ký / Đã có tài khoản và link "Khám phá trước đã" | ✅ Đã làm |
-| **Registered** | Đã đăng nhập, chưa ghi danh lớp nào | Card chuỗi ngày học (`PearlStreakCard`, chuỗi mẫu `SAMPLE_STREAK_DAYS` = 2 ngày: ngày đã học hiện mascot, hôm nay là vòng vàng), "Trang sổ hôm nay" liệt kê bài kiểm tra đầu vào, lớp học chính thức, tài nguyên miễn phí, cả card gắn nhãn "Sắp ra mắt" | ✅ Khung đã làm, chờ API streak, placement test, lớp học, practice-sets |
-| **Enrolled** | Đã đăng nhập, có ít nhất một lớp | Streak, Tiếp tục học, Khoá học của tôi, Nhiệm vụ hằng ngày, banner Deadline | ❌ Chưa có API cho học viên |
-
-Bảng chi tiết phần nào làm thật, phần nào dùng dữ liệu mẫu nằm ở [api-integration.md](api-integration.md#8-mockup-cần-gì-backend-có-gì). Section chưa có backend hiện "Sắp ra mắt", không hiện số liệu giả.
-
-### 5.3 Các tab khác
-
-Khách chỉ dùng được tab **Khám phá**. Các tab còn lại hiện lời mời đăng ký / đăng nhập (`SignInRequiredState`, mascot `oy2_locked`), không chuyển màn tự động.
-
-| Tab | Khách | Đã đăng nhập |
+| Tab | Khách | Thành viên |
 |---|---|---|
-| Khám phá | Card chuỗi ngày học (tuần T2–CN, nút "Bắt đầu chuỗi ngày học" → Đăng ký), "Trung tâm nổi bật", "Gói học" kèm nút Đăng ký | Như khách, card gói "Tự học miễn phí" ghi "Gói bạn đang dùng" |
-| Luyện tập | Lời mời đăng nhập | `ComingSoonState` |
-| Từ vựng | Lời mời đăng nhập | `ComingSoonState` |
-| Cá nhân | Card mời đăng ký / đăng nhập, nhóm Ứng dụng và Hỗ trợ | Card hồ sơ (avatar có nút máy ảnh, tên, email, chip mục tiêu và trình độ), nhóm Tài khoản (Thông tin tài khoản, Đổi mật khẩu), Ứng dụng (Thông báo), Hỗ trợ (Điều khoản, Chính sách, Phiên bản), Đăng xuất, Xoá tài khoản |
+| Trang chủ | Card mời đăng ký, các trò để học thử, khóa học nổi bật | Chuỗi ngày ôn từ, màn nghe chép đang dở, "Nhiệm vụ hôm nay" (từ đến hạn ôn, khóa học đang học, lớp của tôi), các trò, khóa học nổi bật |
+| Từ vựng | Các chặng và bộ từ, không có tiến độ | Thêm thẻ từ đến hạn ôn, ôn bằng cách gõ từ, tiến độ từng chặng |
+| Luyện tập | Phòng thi thử và các trò: nghe chép, từ vựng, báo, ngữ pháp, video | Thêm màn nghe chép đang dở |
+| Lớp học | Card mời đăng nhập, khóa học nổi bật | Buổi học sắp tới, bài tập được giao, danh sách lớp, khóa học gần đây |
+| Cá nhân | Card mời đăng ký, giao diện, thông báo, hỗ trợ | Hồ sơ, khóa học và lớp của tôi, thông tin tài khoản, đổi mật khẩu, đăng ký làm giáo viên, giao diện, thông báo, đăng xuất |
 
-Tab Khám phá có hàng lọc: nút bộ lọc và các chip Tất cả · Online · Offline (lọc thật theo `StudyMode` trong `ExploreViewModel`). Card trung tâm không gắn mục tiêu điểm vì trung tâm nào cũng dạy đủ các band; chip hình thức học có màu cố định (Online xanh, Offline hồng). Cửa sổ ≥600dp xếp card thành 2 hàng, vẫn cuộn ngang.
+Bản debug có thêm nhóm "Công cụ dành cho dev" ở tab Cá nhân: gửi crash thử, ghi lỗi thử, sao chép FCM token.
 
-Trung tâm trong tab Khám phá là **dữ liệu mẫu** (`SampleExploreRepository`, có nhãn "Dữ liệu mẫu" trên UI). Khi backend có API danh sách trung tâm, chỉ cần đổi binding trong `ExploreDataModule`. Chuỗi ngày học của thành viên là chuỗi mẫu 2 ngày (`streakWeek`), khách luôn là 0 ngày; khi có API streak chỉ cần bỏ `SAMPLE_STREAK_DAYS`.
+### 5.3 Các trang mở từ tab
+
+Các trang dưới đây nằm trong root graph, che cả thanh tab. "Khách" là phần dùng được khi chưa đăng nhập.
+
+| Nhóm | Trang | Khách |
+|---|---|---|
+| Khóa học (`course`, `lesson`, `enrollment`) | Danh sách có bộ lọc, chi tiết và giáo trình, trình học (video, chữ, tệp), khóa học của tôi | Xem danh sách, chi tiết và bài học thử |
+| Thanh toán (`checkout`) | Xem giá, nhập mã giảm giá, tạo đơn, mã QR chuyển khoản, tự cập nhật trạng thái. App không tự quyết định đơn đã trả: backend xác nhận qua webhook | Không, được đưa tới Đăng nhập |
+| Phòng thi thử (`exam`) | Đề thi thử có giờ, luyện theo part, làm bài, kết quả, xem lại đáp án, lịch sử. Hết giờ thì tự nộp. Đáp án được gửi lên ngay khi chọn. Lựa chọn chưa gửi được chỉ giữ trong bộ nhớ và gửi lại trước khi nộp | Xem danh sách, đăng nhập để làm bài |
+| Nghe chép (`dictation`) | Bản đồ chặng, màn chơi chế độ thường và Nâng cao | Chơi thử, không lưu lên tài khoản |
+| Ngữ pháp (`grammar`) | Lộ trình, chủ đề (lý thuyết, từ vựng, bài tập), bài kiểm tra chặng, bình luận, sổ lỗi | Đọc được, đăng nhập để dùng sổ lỗi và bình luận |
+| Báo song ngữ (`news`) | Danh sách, trang đọc (nghe, đổi ngôn ngữ, tra từ, kiểu giấy), nghe chép câu | Đọc được |
+| Video song ngữ (`video`) | Danh mục, video của tôi (thêm bằng link YouTube), lộ trình nghe, trang xem có phụ đề song ngữ, bài điền từ và viết lại | Xem danh mục, đăng nhập để xem video |
+| Từ vựng (`vocabulary`) | Chi tiết bộ từ, flashcard, phiên ôn | Xem bộ từ và flashcard |
+| Sổ từ của tôi (`vocabulary`) | Từ đã lưu gom theo nơi lưu (từ vựng, báo...), thư mục, từ hay sai, ghi chú, thêm từ, nhập nhiều từ, điền nhanh bằng AI | Không, trang mời đăng nhập |
+| Lớp học (`classes`) | Tổng quan, chi tiết lớp (buổi học, link Google Meet, điểm danh), bài tập, bảng tin cập nhật trực tiếp, tài liệu, kết quả | Không |
+| Thông báo (`notification`) | Danh sách, bấm vào thì mở đúng trang. Xem [push-notifications.md](push-notifications.md) | Không |
+| Công cụ học (`studytools`) | Lịch nhắc học, bộ đếm giờ. Xem [study-tools.md](study-tools.md) | Chỉ bộ đếm giờ, không chọn bài |
+
+Nơi lưu của từ trong sổ (`WordOriginStore`) chỉ nằm trên máy vì backend chưa có trường này, nên cài lại app hoặc đổi máy là mất nhóm.
+
+**Chưa có trong app:** đăng nhập Google, bài kiểm tra đầu vào, lộ trình học cá nhân, xóa tài khoản, bản tiếng Anh của giao diện.
 
 ### 5.4 Thông tin tài khoản
 
-Màn full-screen trong root graph (`feature/profile/navigation`), mở từ dòng "Thông tin tài khoản" ở tab Cá nhân. Chưa có màn Cài đặt riêng: khi có Giao diện, Ngôn ngữ (cần story) thì tách lại.
+Màn full-screen trong root graph (`feature/profile/navigation`), mở từ dòng "Thông tin tài khoản" ở tab Cá nhân. Chưa có màn Cài đặt riêng: chọn giao diện sáng, tối nằm ngay ở tab Cá nhân.
 
 | Chế độ | Nội dung |
 |---|---|
 | Xem | Avatar có nút máy ảnh: chọn ảnh, chỉnh trong khung tròn rồi tải lên (xem bên dưới). Nhóm Thông tin cá nhân: Họ và tên, Email, Số điện thoại, Ngày sinh, Giới tính, Giới thiệu bản thân. Nhóm Mục tiêu học: Mục tiêu điểm, Trình độ hiện tại. Trường trống hiện "Chưa cập nhật" |
 | Sửa (nút ✏️) | Một form cho mọi trường, gửi một lần vì `PUT /users/me` thay toàn bộ hồ sơ. Email chỉ xem. Ngày sinh chọn bằng lịch (chỉ ngày trong quá khứ). Giới tính, Mục tiêu điểm, Trình độ chọn bằng chip. Kiểm tra giống `UpdateProfileValidator` (họ tên ≤100 ký tự, số di động Việt Nam, giới thiệu ≤300 ký tự). Back hoặc Huỷ đóng form |
 
-Dữ liệu lấy từ `GET /users/me` mỗi lần mở tab Cá nhân hoặc màn này (`ProfileRepositoryImpl`, cache trong bộ nhớ). Trước khi tải xong hoặc khi offline, màn hình hiện họ tên và email lưu trong session. Lưu gửi `PUT /users/me`: thành công thì đóng form và báo "Đã lưu", lỗi thì giữ form để thử lại. Đổi họ tên cũng cập nhật tên trong session (top bar). Avatar đi luồng riêng, độc lập với form, mở từ nút máy ảnh ở tab Cá nhân hoặc ở màn này: chọn ảnh bằng Photo Picker (không cần quyền bộ nhớ) → bảng "Chỉnh ảnh đại diện" (`AvatarCropSheet`) để kéo, xoay, phóng to; "Xác nhận" dùng vị trí vừa chỉnh, "Hủy thay đổi" dùng ảnh ở vị trí mặc định, nút X giữ ảnh cũ và không tải gì → cắt vuông quanh khung tròn, thu về tối đa 512px, nén WebP (`AndroidAvatarImageEncoder`) → `POST /users/me/avatar` với `contentType: image/webp` lấy link upload ký sẵn (15 phút, key cố định `avatars/user-{id}`) → `PUT` ảnh thẳng lên Cloudflare R2 bằng client không gắn token → `PUT /users/me` với `avatarUrl` mới và các trường còn lại. URL công khai ghép giống web: `AVATAR_CDN_URL` (trong `local.properties`, cùng giá trị `VITE_AVATAR_CDN_URL`) + key lấy từ link upload + `?v=<thời gian>` để ảnh cũ không bị cache. Trong lúc tải, avatar ở cả hai nơi hiện vòng xoay; xong thì snackbar "Đã cập nhật ảnh đại diện." hoặc lý do lỗi. Ảnh hiển thị bằng Coil, lỗi hoặc offline thì giữ icon mặc định.
+Dữ liệu lấy từ `GET /users/me` mỗi lần mở tab Cá nhân hoặc màn này (`ProfileRepositoryImpl`, cache trong bộ nhớ). Trước khi tải xong hoặc khi offline, màn hình hiện họ tên và email lưu trong session. Lưu gửi `PUT /users/me`: thành công thì đóng form và báo "Đã lưu", lỗi thì giữ form để thử lại. Đổi họ tên cũng cập nhật tên trong session (lời chào ở Trang chủ). Avatar đi luồng riêng, độc lập với form, mở từ nút máy ảnh ở tab Cá nhân hoặc ở màn này: chọn ảnh bằng Photo Picker (không cần quyền bộ nhớ) → bảng "Chỉnh ảnh đại diện" (`AvatarCropSheet`) để kéo, xoay, phóng to; "Xác nhận" dùng vị trí vừa chỉnh, "Hủy thay đổi" dùng ảnh ở vị trí mặc định, nút X giữ ảnh cũ và không tải gì → cắt vuông quanh khung tròn, thu về tối đa 512px, nén WebP (`AndroidAvatarImageEncoder`) → `POST /users/me/avatar` với `contentType: image/webp` lấy link upload ký sẵn (15 phút, key cố định `avatars/user-{id}`) → `PUT` ảnh thẳng lên Cloudflare R2 bằng client không gắn token → `PUT /users/me` với `avatarUrl` mới và các trường còn lại. URL công khai ghép giống web: `AVATAR_CDN_URL` (trong `local.properties`, cùng giá trị `VITE_AVATAR_CDN_URL`) + key lấy từ link upload + `?v=<thời gian>` để ảnh cũ không bị cache. Trong lúc tải, avatar ở cả hai nơi hiện vòng xoay; xong thì snackbar "Đã cập nhật ảnh đại diện." hoặc lý do lỗi. Ảnh hiển thị bằng Coil, lỗi hoặc offline thì giữ icon mặc định.
 
 ### 5.5 Đổi mật khẩu
 

@@ -29,6 +29,7 @@ Giá trị viết thẳng chỉ được có trong `theme/`, trong `private val`
 | `SkyTone`, `MintTone`, `LilacTone`, `PeachTone`, `BlushTone` | Nhãn và ô icon: nền nhạt kèm màu chữ cùng tông |
 
 - `BrandGradientBrush` cho nút chính và mục đang chọn. Nút phụ có viền, nền trắng.
+- `FloatingKeyBrush` màu cam chỉ dành cho phím nổi, để tách khỏi trang nền xanh.
 - `HeroBrushes` cho thẻ lớn, mỗi chủ đề một màu. Nút trắng trên thẻ dùng chữ `HeroInks` cùng màu.
 - Gradient giống nhau ở cả hai giao diện vì luôn mang chữ trắng (`OnHero`).
 - Mỗi loại đề (TOEIC, IELTS...) có một màu riêng. Không dùng thẻ nền vàng.
@@ -76,7 +77,9 @@ Cảnh tự thu gọn khi bàn phím mở hoặc cửa sổ chia đôi quá th�
 | `EvenButtonRow` | Hàng nút cao bằng nhau, nhãn một dòng. Chữ to quá thì nút xuống hàng chứ không vỡ nhãn |
 | `ListenButton` | Mọi nút nghe: có hiệu ứng chạm và trạng thái đang phát |
 | `ToeicSearchField`, `SearchToggleKey` | Ô tìm kiếm và phím mở ô tìm. Tìm trong dữ liệu đã tải dùng `matchesSearch`, không phân biệt dấu |
-| `ScrollToTopButton` | Danh sách dài, hiện khi đã cuộn qua hai mục |
+| `ScrollToTopButton` | Danh sách dài, hiện khi đã cuộn qua hai mục. `showsAtOnce = true` để hiện ngay khi bắt đầu cuộn, cho danh sách có thể rất ngắn |
+| `ToeicIconButton` | Phím icon vuông, có chấm hoặc số. `fill` đổi nền sang gradient đậm, icon tự chuyển trắng |
+| `FloatingKey` | Phím nổi kéo được, bám cạnh trái hoặc phải. Mỗi trang tối đa một phím, đặt cuối `Box` |
 | `AskSheet` | Hỏi lại trước việc khó hoàn tác (xóa, hủy, nộp, thoát), thay cho hộp thoại giữa màn |
 | `ToeicSheet` | Khung của mọi tờ trượt từ đáy: viền, tay kéo hoặc Oysteic ngồi trên mép. Nút xác nhận đặt trong `footer` để không bị thanh điều hướng che |
 | `ToeicTextField` | Gợi ý đặt trong `hints`: khi bàn phím mở, trang cuộn để thấy cả ô nhập và gợi ý |

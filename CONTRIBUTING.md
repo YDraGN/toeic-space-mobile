@@ -37,7 +37,7 @@ Theo [Conventional Commits](https://www.conventionalcommits.org), viết bằng 
 | `chore` | Việc lặt vặt khác |
 | `perf` | Cải thiện hiệu năng |
 
-`scope` là tên feature hoặc vùng core: `splash`, `onboarding`, `auth`, `home`, `designsystem`, `network`, `datastore`, `navigation`, `deps`, `docs`.
+`scope` là tên feature (`auth`, `home`, `classes`, `course`, `exam`, `vocabulary`, `grammar`, `dictation`, `news`, `video`, `checkout`, `notification`, `studytools`, `profile`...) hoặc vùng dùng chung (`main`, `navigation`, `designsystem`, `ui`, `network`, `media`, `offline`, `deps`, `docs`).
 
 Ví dụ:
 
@@ -70,16 +70,13 @@ Nên giữ PR dưới khoảng 400 dòng thay đổi. Tính năng lớn thì chi
 
 Dùng template có sẵn: **Bug report**, **Feature request**, **Task**.
 
+Dùng label có sẵn trên GitHub:
+
 | Label | Ý nghĩa |
 |---|---|
-| `type: bug` / `type: feature` / `type: task` / `type: docs` | Loại công việc |
-| `priority: high` / `priority: medium` / `priority: low` | Mức ưu tiên |
-| `area: auth` / `area: onboarding` / `area: designsystem` / ... | Vùng code |
-| `status: needs-info` / `status: blocked` | Trạng thái |
-| `good first issue` | Phù hợp cho người mới |
+| `bug` / `enhancement` / `documentation` / `accessibility` | Loại công việc |
+| `dependencies` / `github_actions` | Dependabot tự gắn |
+| `review_request` / `changes_request` | Trạng thái review |
+| `good first issue` / `help wanted` | Cần người nhận |
 
 Tiêu đề issue viết ngắn gọn, mô tả kết quả mong muốn, ví dụ "Sign-in screen shows backend validation errors under each field".
-
-## 5. Phiên bản & release
-
-Xem [docs/release.md](docs/release.md).
