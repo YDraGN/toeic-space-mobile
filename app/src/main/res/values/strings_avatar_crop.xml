@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="avatar_crop_title">Chỉnh ảnh đại diện</string>
+    <string name="avatar_crop_body_drag">Kéo ảnh để đặt đúng chỗ trong khung tròn.</string>
+    <string name="avatar_crop_body_cancel">Hủy thay đổi vẫn dùng ảnh này, ở vị trí mặc định.</string>
+    <string name="avatar_crop_action_cancel">Hủy thay đổi</string>
+    <string name="avatar_crop_action_confirm">Xác nhận</string>
+    <string name="avatar_crop_action_move_left">Dời ảnh sang trái</string>
+    <string name="avatar_crop_action_move_right">Dời ảnh sang phải</string>
+    <string name="avatar_crop_action_move_up">Dời ảnh lên</string>
+    <string name="avatar_crop_action_move_down">Dời ảnh xuống</string>
+    <string name="avatar_crop_label_rotation">Xoay</string>
+    <string name="avatar_crop_label_zoom">Phóng to</string>
+    <string name="avatar_crop_label_degrees">%1$d°</string>
+    <string name="avatar_crop_label_percent">%1$d%%</string>
+    <string name="avatar_crop_cd_close">Đóng, giữ ảnh cũ</string>
+    <string name="avatar_crop_cd_frame">Khung cắt ảnh, kéo để đổi vị trí</string>
+    <string name="avatar_crop_cd_loading">Đang mở ảnh</string>
+    <string name="avatar_crop_cd_degrees">%1$d độ</string>
+    <!-- Where the photo sits, in percent of the frame; negative is left or up. -->
+    <string name="avatar_crop_cd_position">Lệch ngang %1$d%%, lệch dọc %2$d%%</string>
+</resources>

@@ -3,6 +3,7 @@ package com.toeicspace.android.feature.profile.presentation
 import com.toeicspace.android.core.common.AppError
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.feature.auth.domain.FieldError
+import com.toeicspace.android.feature.profile.domain.AvatarCrop
 import com.toeicspace.android.feature.profile.domain.EnglishLevel
 import com.toeicspace.android.feature.profile.domain.UserProfile
 import com.toeicspace.android.testing.FakeProfileRepository
@@ -26,6 +27,8 @@ class AccountInfoViewModelTest {
             targetScore = 650,
             currentLevel = EnglishLevel.INTERMEDIATE,
         )
+
+    private val crop = AvatarCrop(rotation = 15f, zoom = 2f)
 
     private fun viewModel(repository: FakeProfileRepository = FakeProfileRepository(profile)) =
         AccountInfoViewModel(repository)
@@ -134,9 +137,10 @@ class AccountInfoViewModelTest {
             val repository = FakeProfileRepository(profile)
             val viewModel = viewModel(repository)
 
-            viewModel.onAvatarPicked("content://picked/1")
+            viewModel.onAvatarCropped("content://picked/1", crop)
 
             assertEquals("content://picked/1", repository.uploadedImageUri)
+            assertEquals(crop, repository.uploadedCrop)
             val state = viewModel.uiState.value
             assertEquals(ProfileMessage.AvatarSaved, state.message)
             assertEquals("https://cdn.test/avatars/user-1?v=1", state.profile?.avatarUrl)
@@ -151,7 +155,7 @@ class AccountInfoViewModelTest {
                 }
             val viewModel = viewModel(repository)
 
-            viewModel.onAvatarPicked("content://picked/1")
+            viewModel.onAvatarCropped("content://picked/1", crop)
 
             val state = viewModel.uiState.value
             assertEquals(ProfileMessage.AvatarFailed(AppError.Network), state.message)
@@ -164,7 +168,7 @@ class AccountInfoViewModelTest {
             val repository = FakeProfileRepository(profile).apply { uploadingAvatar.value = true }
             val viewModel = viewModel(repository)
 
-            viewModel.onAvatarPicked("content://picked/1")
+            viewModel.onAvatarCropped("content://picked/1", crop)
 
             assertNull(repository.uploadedImageUri)
         }

@@ -61,6 +61,8 @@ import com.toeicspace.android.feature.profile.domain.EnglishLevel
 import com.toeicspace.android.feature.profile.domain.Gender
 import com.toeicspace.android.feature.profile.domain.ProfileFormValidator
 import com.toeicspace.android.feature.profile.domain.UserProfile
+import com.toeicspace.android.feature.profile.presentation.avatar.AvatarCropRoute
+import com.toeicspace.android.feature.profile.presentation.avatar.AvatarCropViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -69,6 +71,7 @@ import java.time.ZoneOffset
 internal fun AccountInfoRoute(
     onBackClick: () -> Unit,
     viewModel: AccountInfoViewModel = hiltViewModel(),
+    cropViewModel: AvatarCropViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Only members reach this screen; if the session ends while it is open, leave.
@@ -82,6 +85,7 @@ internal fun AccountInfoRoute(
         return
     }
 
+    AvatarCropRoute(viewModel = cropViewModel, onCropped = viewModel::onAvatarCropped)
     AccountInfoScreen(
         profile = profile,
         form = uiState.form,
@@ -102,7 +106,7 @@ internal fun AccountInfoRoute(
                 onLevelChange = viewModel::onLevelChange,
                 onSaveClick = viewModel::onSaveClick,
                 onMessageShown = viewModel::onMessageShown,
-                onAvatarPicked = viewModel::onAvatarPicked,
+                onAvatarPicked = cropViewModel::onPhotoPicked,
             ),
     )
 }
@@ -126,7 +130,7 @@ internal data class AccountInfoActions(
 /**
  * Account details. Viewing shows every field of the profile; the pencil opens one form for all of
  * them, sent together because `PUT /users/me` replaces the whole profile. The avatar has its own
- * flow: picking a photo uploads it at once and saves the new URL, independent of the form.
+ * flow: a picked photo is framed, uploaded and saved on its own, independent of the form.
  */
 @Composable
 internal fun AccountInfoScreen(

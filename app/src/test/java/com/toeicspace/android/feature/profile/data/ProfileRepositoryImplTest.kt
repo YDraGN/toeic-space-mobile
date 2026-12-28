@@ -14,6 +14,7 @@ import com.toeicspace.android.feature.profile.data.remote.ProfileApiService
 import com.toeicspace.android.feature.profile.data.remote.UpdateProfileRequestDto
 import com.toeicspace.android.feature.profile.data.remote.UserProfileDto
 import com.toeicspace.android.feature.profile.data.repository.ProfileRepositoryImpl
+import com.toeicspace.android.feature.profile.domain.AvatarCrop
 import com.toeicspace.android.feature.profile.domain.EnglishLevel
 import com.toeicspace.android.feature.profile.domain.Gender
 import com.toeicspace.android.testing.FakeSessionRepository
@@ -107,7 +108,7 @@ class ProfileRepositoryImplTest {
         api: ProfileApiService = FakeProfileApi(serverProfile),
         session: SessionRepository = signedInSession(),
         tokenStore: FakeSessionTokenStore = FakeSessionTokenStore(),
-        encoder: AvatarImageEncoder = AvatarImageEncoder { ImageBytes },
+        encoder: AvatarImageEncoder = AvatarImageEncoder { _, _ -> ImageBytes },
     ) = ProfileRepositoryImpl(
         profileApiService = api,
         sessionRepository = session,
@@ -132,9 +133,20 @@ class ProfileRepositoryImplTest {
                                 "/toeic-space-media/avatars/user-1?X-Amz-Signature=abc",
                             ).toString()
                 }
-            val repository = repository(api = api)
+            val crop = AvatarCrop(rotation = 30f, zoom = 2f)
+            val encoded = mutableListOf<Pair<String, AvatarCrop>>()
+            val repository =
+                repository(
+                    api = api,
+                    encoder = { uri, cut ->
+                        encoded += uri to cut
+                        ImageBytes
+                    },
+                )
 
-            val result = repository.updateAvatar("content://picked/1")
+            val result = repository.updateAvatar("content://picked/1", crop)
+
+            assertEquals(listOf("content://picked/1" to crop), encoded)
 
             val upload = storage.takeRequest()
             assertEquals("PUT", upload.method)
@@ -163,7 +175,7 @@ class ProfileRepositoryImplTest {
                     uploadUrl = storage.url("/bucket/avatars/user-1").toString()
                 }
 
-            val result = repository(api = api).updateAvatar("content://picked/1")
+            val result = repository(api = api).updateAvatar("content://picked/1", AvatarCrop())
 
             assertEquals(AppResult.Failure(AppError.Server(code = null, status = 403)), result)
             assertNull(api.lastRequest)
@@ -174,7 +186,9 @@ class ProfileRepositoryImplTest {
         runTest {
             val api = FakeProfileApi(serverProfile)
 
-            val result = repository(api = api, encoder = { null }).updateAvatar("content://broken")
+            val result =
+                repository(api = api, encoder = { _, _ -> null })
+                    .updateAvatar("content://broken", AvatarCrop())
 
             assertEquals(AppResult.Failure(AppError.Unknown), result)
             assertEquals(0, api.avatarUploadRequests)

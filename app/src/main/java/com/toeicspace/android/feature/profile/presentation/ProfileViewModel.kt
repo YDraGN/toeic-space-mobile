@@ -9,6 +9,7 @@ import com.toeicspace.android.core.data.repository.ThemeRepository
 import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.notifications.NoOpPushTokenProvider
 import com.toeicspace.android.core.notifications.PushTokenProvider
+import com.toeicspace.android.feature.profile.domain.AvatarCrop
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
 import com.toeicspace.android.feature.profile.domain.UserProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -66,12 +67,15 @@ class ProfileViewModel
             viewModelScope.launch { profileRepository.refresh() }
         }
 
-        /** [imageUri] is the content URI the photo picker returned. */
-        fun onAvatarPicked(imageUri: String) {
+        /** [crop] is the part of the picked photo ([imageUri]) that becomes the avatar. */
+        fun onAvatarCropped(
+            imageUri: String,
+            crop: AvatarCrop,
+        ) {
             if (isUploadingAvatar.value) return
             viewModelScope.launch {
                 _message.value =
-                    when (val result = profileRepository.updateAvatar(imageUri)) {
+                    when (val result = profileRepository.updateAvatar(imageUri, crop)) {
                         is AppResult.Success -> ProfileMessage.AvatarSaved
                         is AppResult.Failure -> ProfileMessage.AvatarFailed(result.error)
                     }

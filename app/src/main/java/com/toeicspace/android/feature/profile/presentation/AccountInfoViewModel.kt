@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.toeicspace.android.core.common.AppResult
 import com.toeicspace.android.feature.auth.domain.FieldError
+import com.toeicspace.android.feature.profile.domain.AvatarCrop
 import com.toeicspace.android.feature.profile.domain.EnglishLevel
 import com.toeicspace.android.feature.profile.domain.Gender
 import com.toeicspace.android.feature.profile.domain.ProfileFormValidator
@@ -130,12 +131,15 @@ class AccountInfoViewModel
             }
         }
 
-        /** [imageUri] is the content URI the photo picker returned. */
-        fun onAvatarPicked(imageUri: String) {
+        /** [crop] is the part of the picked photo ([imageUri]) that becomes the avatar. */
+        fun onAvatarCropped(
+            imageUri: String,
+            crop: AvatarCrop,
+        ) {
             if (_uiState.value.isUploadingAvatar) return
             viewModelScope.launch {
                 val message =
-                    when (val result = profileRepository.updateAvatar(imageUri)) {
+                    when (val result = profileRepository.updateAvatar(imageUri, crop)) {
                         is AppResult.Success -> ProfileMessage.AvatarSaved
                         is AppResult.Failure -> ProfileMessage.AvatarFailed(result.error)
                     }

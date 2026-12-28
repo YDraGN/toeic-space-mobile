@@ -2,12 +2,14 @@ package com.toeicspace.android.feature.profile.data
 
 import com.toeicspace.android.BuildConfig
 import com.toeicspace.android.feature.profile.data.avatar.AndroidAvatarImageEncoder
+import com.toeicspace.android.feature.profile.data.avatar.AndroidAvatarPhotoLoader
 import com.toeicspace.android.feature.profile.data.avatar.AvatarImageEncoder
 import com.toeicspace.android.feature.profile.data.avatar.AvatarStorageConfig
 import com.toeicspace.android.feature.profile.data.remote.ProfileApiService
 import com.toeicspace.android.feature.profile.data.remote.TeacherApplicationApiService
 import com.toeicspace.android.feature.profile.data.repository.ProfileRepositoryImpl
 import com.toeicspace.android.feature.profile.data.repository.TeacherApplicationRepositoryImpl
+import com.toeicspace.android.feature.profile.domain.AvatarPhotoLoader
 import com.toeicspace.android.feature.profile.domain.ProfileRepository
 import com.toeicspace.android.feature.profile.domain.TeacherApplicationRepository
 import dagger.Binds
@@ -32,6 +34,9 @@ internal abstract class ProfileDataModule {
 
     @Binds
     abstract fun bindAvatarImageEncoder(impl: AndroidAvatarImageEncoder): AvatarImageEncoder
+
+    @Binds
+    abstract fun bindAvatarPhotoLoader(impl: AndroidAvatarPhotoLoader): AvatarPhotoLoader
 
     companion object {
         @Provides
