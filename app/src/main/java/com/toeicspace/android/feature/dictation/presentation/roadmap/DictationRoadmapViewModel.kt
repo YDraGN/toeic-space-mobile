@@ -47,6 +47,9 @@ class DictationRoadmapViewModel
 
         init {
             load()
+            viewModelScope.launch {
+                repository.learnerStateSaved.collect { onResume() }
+            }
         }
 
         /** Back from a stage: progress and stars may have changed. */

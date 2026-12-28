@@ -21,6 +21,7 @@ import com.toeicspace.android.feature.dictation.domain.HintMode
 import com.toeicspace.android.feature.dictation.domain.SkeletonWord
 import com.toeicspace.android.feature.dictation.domain.StageState
 import com.toeicspace.android.feature.dictation.domain.WordStatus
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 fun testStage(
@@ -114,6 +115,8 @@ fun testCheck(
 
 /** Serves the fields below; set one to a failure to make that call fail. */
 class FakeDictationRepository : DictationRepository {
+    override val learnerStateSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     var config: AppResult<DictationConfig> =
         AppResult.Success(
             DictationConfig(
@@ -237,6 +240,7 @@ class FakeDictationRepository : DictationRepository {
         voice: String?,
     ): AppResult<Unit> {
         savedStates += SavedState(stars, dailySeconds, voice)
+        if (stars.isNotEmpty() || dailySeconds.isNotEmpty()) learnerStateSaved.tryEmit(Unit)
         return AppResult.Success(Unit)
     }
 

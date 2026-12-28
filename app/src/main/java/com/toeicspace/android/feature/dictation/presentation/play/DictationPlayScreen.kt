@@ -1,11 +1,6 @@
 package com.toeicspace.android.feature.dictation.presentation.play
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,6 +95,9 @@ import com.toeicspace.android.core.ui.WindowWidth
 import com.toeicspace.android.core.ui.components.BottomActionBar
 import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.EvenButtonRow
+import com.toeicspace.android.core.ui.components.ListenButton
+import com.toeicspace.android.core.ui.components.ListenIconButton
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.MAX_STARS
 import com.toeicspace.android.core.ui.components.MascotTip
@@ -113,13 +111,15 @@ import com.toeicspace.android.core.ui.components.ScreenPreviews
 import com.toeicspace.android.core.ui.components.SecondaryButton
 import com.toeicspace.android.core.ui.components.SegmentMark
 import com.toeicspace.android.core.ui.components.SegmentStrip
+import com.toeicspace.android.core.ui.components.SoundIcon
 import com.toeicspace.android.core.ui.components.StarRow
 import com.toeicspace.android.core.ui.components.StatTile
 import com.toeicspace.android.core.ui.components.ToeicCard
-import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.core.ui.components.ToeicSnackbarHost
+import com.toeicspace.android.core.ui.components.gameKey
 import com.toeicspace.android.core.ui.components.pageBackground
+import com.toeicspace.android.core.ui.components.rememberListenFeedback
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AccentBlue
 import com.toeicspace.android.core.ui.theme.AppTextStyles
@@ -397,16 +397,16 @@ private fun PlaySidePanel(
         ) {
             PlayTopBar(state = state, actions = actions, isReady = true)
             Spacer(modifier = Modifier.height(Spacing.xl))
-            ListenButton(
+            RoundListenButton(
                 isPlaying = state.isPlaying,
                 onClick = actions.onPlay,
                 size = PanelListenSize,
             )
-            SecondaryButton(
+            ListenButton(
                 text = stringResource(R.string.dictation_action_slow),
                 onClick = actions.onPlaySlow,
                 compact = true,
-                leadingIcon = { SmallIcon(R.drawable.ic_snail) },
+                idleIcon = R.drawable.ic_snail,
             )
             MascotView(
                 mascotResId = R.drawable.oy2_listening,
@@ -448,6 +448,7 @@ private fun PlayTopBar(
                 VoicePicker(
                     voices = state.voices,
                     selected = state.voice,
+                    isPlaying = state.isPlaying,
                     onSelect = actions.onVoiceSelect,
                     onPreview = actions.onVoicePreview.takeIf { state.current != null },
                 )
@@ -719,7 +720,7 @@ private fun SentenceCard(
         if (state.showSupport && skeleton.translation.isNotBlank()) {
             Text(
                 text = skeleton.translation,
-                style = MaterialTheme.typography.titleMedium,
+                style = AppTextStyles.TranslationLarge,
                 color = OceanicInk,
             )
         }
@@ -744,12 +745,12 @@ private fun ListenControls(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.smd),
     ) {
-        ListenButton(isPlaying = isPlaying, onClick = onPlay)
-        SecondaryButton(
+        RoundListenButton(isPlaying = isPlaying, onClick = onPlay)
+        ListenButton(
             text = stringResource(R.string.dictation_action_slow),
             onClick = onPlaySlow,
             compact = true,
-            leadingIcon = { SmallIcon(R.drawable.ic_snail) },
+            idleIcon = R.drawable.ic_snail,
         )
         Spacer(modifier = Modifier.weight(1f))
         MascotView(
@@ -760,70 +761,39 @@ private fun ListenControls(
     }
 }
 
+/** The big round key of the sentence: it sinks when pressed and shows moving bars while playing. */
 @Composable
-private fun ListenButton(
+private fun RoundListenButton(
     isPlaying: Boolean,
     onClick: () -> Unit,
     size: Dp = ListenSize,
 ) {
     val colors = LocalToeicColors.current
-    val listening = stringResource(R.string.dictation_cd_listening)
-    val listen = stringResource(R.string.dictation_action_listen)
+    val feedback = rememberListenFeedback(isPlaying, onClick)
+    val description =
+        stringResource(
+            if (feedback.isActive) {
+                R.string.dictation_cd_listening
+            } else {
+                R.string.dictation_action_listen
+            },
+        )
     Box(
         modifier =
             Modifier
-                .size(width = size, height = size + ListenLip)
-                .background(colors.buttonShadow, CircleShape)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = if (isPlaying) listening else listen },
+                .padding(bottom = ListenLip)
+                .size(size)
+                .gameKey(
+                    onClick = feedback.onClick,
+                    shape = CircleShape,
+                    background = BrandDiagonalBrush,
+                    borderColor = colors.line,
+                    lipColor = colors.buttonShadow,
+                    lip = ListenLip,
+                ).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(size)
-                    .background(BrandDiagonalBrush, CircleShape)
-                    .border(Dimens.strokeThin, colors.line, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isPlaying) {
-                SoundBars()
-            } else {
-                Icon(
-                    painter = painterResource(R.drawable.ic_volume),
-                    contentDescription = null,
-                    tint = OnHero,
-                    modifier = Modifier.size(ListenIcon),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SoundBars() {
-    val transition = rememberInfiniteTransition(label = "SoundBars")
-    val delays = listOf(0, 120, 240)
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
-        delays.forEach { delay ->
-            val height by transition.animateFloat(
-                initialValue = 0.3f,
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        tween(durationMillis = 360, delayMillis = delay),
-                        RepeatMode.Reverse,
-                    ),
-                label = "Bar$delay",
-            )
-            Box(
-                modifier =
-                    Modifier
-                        .width(6.dp)
-                        .height(26.dp * height)
-                        .background(OnHero, CircleShape),
-            )
-        }
+        SoundIcon(isPlaying = feedback.isActive, size = ListenIcon, tint = OnHero)
     }
 }
 
@@ -892,7 +862,7 @@ private fun WordSlot(
     look: SlotLook,
     room: Dp,
 ) {
-    val style = MaterialTheme.typography.titleLarge
+    val style = AppTextStyles.SlotLetter
     val letters = maxOf(slot.length, look.text.length, 1)
     val density = LocalDensity.current
     val wanted = with(density) { (style.fontSize * LETTER_WIDTH).toDp() }
@@ -913,7 +883,7 @@ private fun WordSlot(
             repeat(letters) { index ->
                 Text(
                     text = look.text.getOrNull(index)?.toString() ?: " ",
-                    style = style.copy(fontSize = fontSize, fontWeight = FontWeight.Bold),
+                    style = style.copy(fontSize = fontSize),
                     color = look.color,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -987,22 +957,18 @@ private fun AnswerField(
 }
 
 /** Three ways out of a hard word, from a small push to the whole sentence. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HintKeys(
     state: DictationPlayUiState,
     actions: DictationPlayActions,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
+    EvenButtonRow {
         SecondaryButton(
             text = stringResource(R.string.dictation_action_hint_letter),
             onClick = { actions.onHint(HintMode.FIRST_LETTER) },
             enabled = !state.isHinting,
             compact = true,
-            modifier = Modifier.weight(1f),
+            dense = true,
             leadingIcon = { SmallIcon(R.drawable.ic_lightbulb) },
         )
         SecondaryButton(
@@ -1010,7 +976,7 @@ private fun HintKeys(
             onClick = { actions.onHint(HintMode.REVEAL_WORD) },
             enabled = !state.isHinting,
             compact = true,
-            modifier = Modifier.weight(1f),
+            dense = true,
             leadingIcon = { SmallIcon(R.drawable.ic_eye) },
         )
         SecondaryButton(
@@ -1018,7 +984,7 @@ private fun HintKeys(
             onClick = actions.onReveal,
             enabled = state.canReveal,
             compact = true,
-            modifier = Modifier.weight(1f),
+            dense = true,
             leadingIcon = { SmallIcon(R.drawable.ic_file_text) },
         )
     }
@@ -1118,19 +1084,17 @@ private fun SentenceActions(
                 modifier = Modifier.fillMaxWidth(),
             )
         SentencePhase.REVEALED ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+            EvenButtonRow(spacing = Spacing.smd) {
                 // Another open sentence can be written meanwhile; this one stays to do.
                 if (state.isReplay || (next >= 0 && next != state.index)) {
                     SecondaryButton(
                         text = nextLabel,
                         onClick = actions.onNext,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 PrimaryButton(
                     text = stringResource(R.string.dictation_action_write_again),
                     onClick = actions.onWriteAgain,
-                    modifier = Modifier.weight(1f),
                 )
             }
     }
@@ -1266,7 +1230,13 @@ private fun InterludeWords(words: List<DictationVocabWord>) {
             color = InkSoft,
         )
     }
-    words.forEach { word -> InterludeWord(word = word, onListen = { speaker.speak(word.word) }) }
+    words.forEach { word ->
+        InterludeWord(
+            word = word,
+            isSpeaking = speaker.speaking == word.word,
+            onListen = { speaker.speak(word.word) },
+        )
+    }
     MascotTip(
         text = stringResource(R.string.dictation_tip_interlude),
         mascotResId = R.drawable.oy2_listening,
@@ -1276,6 +1246,7 @@ private fun InterludeWords(words: List<DictationVocabWord>) {
 @Composable
 private fun InterludeWord(
     word: DictationVocabWord,
+    isSpeaking: Boolean,
     onListen: () -> Unit,
 ) {
     ToeicCard(
@@ -1312,12 +1283,11 @@ private fun InterludeWord(
                     )
                 }
             }
-            ToeicIconButton(
+            ListenIconButton(
                 onClick = onListen,
                 contentDescription = stringResource(R.string.dictation_cd_listen_word, word.word),
-            ) {
-                Icon(painter = painterResource(R.drawable.ic_volume), contentDescription = null)
-            }
+                isPlaying = isSpeaking,
+            )
         }
     }
 }

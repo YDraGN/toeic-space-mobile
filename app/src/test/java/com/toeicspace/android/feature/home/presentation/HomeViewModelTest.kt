@@ -24,6 +24,7 @@ import com.toeicspace.android.testing.testRoadmap
 import com.toeicspace.android.testing.testStage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -230,4 +231,14 @@ class HomeViewModelTest {
         learned = 10,
         activeReview = null,
     )
+
+    @Test
+    fun `the dictation card follows a stage saved after leaving it`() {
+        val vm = viewModel()
+        dictation.roadmap = AppResult.Success(startedRoadmap())
+
+        dictation.learnerStateSaved.tryEmit(Unit)
+
+        assertNotNull(vm.uiState.value.dictation)
+    }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -23,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -104,8 +107,8 @@ private const val HALF_SCREENS_SHOWN = 3
 
 /**
  * The level as a place to walk through: a road over the painted map with one node per stage. Only
- * the part near the screen is in memory. Phones short of memory, and levels whose number of stages
- * the painting does not know, get the same road drawn on squared paper.
+ * the part near the screen is in memory. Phones short of memory, and levels with more stages than
+ * their painting has room for, get the same road drawn on squared paper.
  *
  * [locateRequest] scrolls to the learner's stage each time it grows. [topInset] and [bottomInset]
  * are the parts covered by the bars.
@@ -146,9 +149,10 @@ internal fun StageMap(
         val bottom = (step + HALF_SCREENS_SHOWN + HALF_SCREENS_AHEAD) * half / unitPx
 
         Box(modifier = Modifier.verticalScroll(scroll).padding(bottom = bottomInset)) {
-            Box(modifier = Modifier.width(width).height(unit * layout.height)) {
+            Box(modifier = Modifier.width(width).height(unit * layout.height).clipToBounds()) {
                 if (isPainted) {
-                    MapPainting(level.level, layout, unit, top, bottom)
+                    // A new level starts with its own slices, never with those of the last one.
+                    key(level.level) { MapPainting(level.level, layout, unit, top, bottom) }
                 } else {
                     MapRoad(layout)
                 }
@@ -190,8 +194,8 @@ private fun BoxScope.MapPainting(
     Box(modifier = Modifier.matchParentSize().drawBehind { drawRect(ground.copy(alpha = 0.35f)) })
     mapSlices(level).forEachIndexed { index, sliceRes ->
         val sliceTop = index * StageMapLayout.SLICE_HEIGHT
-        val sliceHeight = minOf(StageMapLayout.SLICE_HEIGHT, layout.height - sliceTop)
-        if (sliceTop <= bottom && sliceTop + sliceHeight >= top) {
+        val sliceHeight = minOf(StageMapLayout.SLICE_HEIGHT, layout.paintingHeight - sliceTop)
+        if (sliceTop <= minOf(bottom, layout.height) && sliceTop + sliceHeight >= top) {
             MapSlice(
                 sliceRes = sliceRes,
                 filter = filter,
@@ -199,6 +203,7 @@ private fun BoxScope.MapPainting(
                     Modifier
                         .offset(y = unit * sliceTop)
                         .fillMaxWidth()
+                        .wrapContentHeight(align = Alignment.Top, unbounded = true)
                         .height(unit * sliceHeight),
             )
         }

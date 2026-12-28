@@ -23,6 +23,12 @@ class PracticeViewModel
         private val _dictation = MutableStateFlow<DictationContinue?>(null)
         val dictation: StateFlow<DictationContinue?> = _dictation.asStateFlow()
 
+        init {
+            viewModelScope.launch {
+                dictationRepository.learnerStateSaved.collect { onResume() }
+            }
+        }
+
         /** Back from a stage, the progress has moved on. A failed reload keeps the last one. */
         fun onResume() {
             viewModelScope.launch {

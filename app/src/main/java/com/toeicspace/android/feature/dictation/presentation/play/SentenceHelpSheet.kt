@@ -37,6 +37,7 @@ import com.toeicspace.android.core.ui.components.SheetTitle
 import com.toeicspace.android.core.ui.components.ThemePreviews
 import com.toeicspace.android.core.ui.components.ToeicIconButton
 import com.toeicspace.android.core.ui.components.ToeicSheet
+import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.CardBorder
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.MintTone
@@ -107,7 +108,7 @@ private fun HelpBody(
             HelpTab.MEANING ->
                 Text(
                     text = skeleton.translation,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTextStyles.TranslationLarge,
                     color = OceanicInk,
                 )
             HelpTab.KEYWORDS -> KeywordChips(skeleton.keywords)
