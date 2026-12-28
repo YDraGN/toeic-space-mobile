@@ -1,14 +1,12 @@
 package com.toeicspace.android.feature.news.presentation.list
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,15 +18,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -42,13 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,6 +54,9 @@ import com.toeicspace.android.core.ui.components.EmptyState
 import com.toeicspace.android.core.ui.components.ErrorState
 import com.toeicspace.android.core.ui.components.LoadingState
 import com.toeicspace.android.core.ui.components.OfflineBanner
+import com.toeicspace.android.core.ui.components.ScrollToTopButton
+import com.toeicspace.android.core.ui.components.SearchFieldLook
+import com.toeicspace.android.core.ui.components.ToeicSearchField
 import com.toeicspace.android.core.ui.components.isConnectivityError
 import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.AppTextStyles
@@ -73,6 +67,8 @@ import com.toeicspace.android.core.ui.theme.ToeicSpaceTheme
 import com.toeicspace.android.feature.news.domain.NewsFilter
 import com.toeicspace.android.feature.news.domain.NewsStage
 import com.toeicspace.android.feature.news.domain.NewsTopic
+import com.toeicspace.android.feature.news.domain.ReaderLook
+import com.toeicspace.android.feature.news.presentation.article.ReaderStyleSheet
 import com.toeicspace.android.feature.news.presentation.components.MetaStrip
 import com.toeicspace.android.feature.news.presentation.components.NewsPaperTheme
 import com.toeicspace.android.feature.news.presentation.components.PaperButton
@@ -98,11 +94,11 @@ data class NewsListActions(
     val onLoadMore: () -> Unit = {},
     val onRetryLoadMore: () -> Unit = {},
     val onArticleClick: (String) -> Unit = {},
+    val onLookChange: (ReaderLook) -> Unit = {},
 )
 
 /** The list never gets wider than two comfortable columns. */
 private val ListMaxWidth = 1040.dp
-private val SearchFieldHeight = 48.dp
 
 /** Start loading the next page when this many items or fewer are left below the screen. */
 private const val LOAD_MORE_THRESHOLD = 4
@@ -133,6 +129,7 @@ internal fun NewsListRoute(
                 onLoadMore = viewModel::onLoadMore,
                 onRetryLoadMore = viewModel::onRetryLoadMore,
                 onArticleClick = onArticleClick,
+                onLookChange = viewModel::onLookChange,
             ),
         windowWidth = currentWindowWidth(),
     )
@@ -147,6 +144,7 @@ internal fun NewsListScreen(
     modifier: Modifier = Modifier,
 ) {
     var isSearching by rememberSaveable { mutableStateOf(state.searchQuery.isNotEmpty()) }
+    var isStyleOpen by rememberSaveable { mutableStateOf(false) }
     NewsPaperTheme(look = state.look, modifier = modifier.fillMaxSize()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             PaperTopBar(onBackClick = actions.onBackClick) {
@@ -157,6 +155,16 @@ internal fun NewsListScreen(
                         tint = LocalReaderPaper.current.ink,
                     )
                 }
+                IconButton(
+                    onClick = { isStyleOpen = true },
+                    modifier = Modifier.testTag(TestTags.NEWS_LIST_STYLE),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_newspaper),
+                        contentDescription = stringResource(R.string.news_cd_style),
+                        tint = LocalReaderPaper.current.ink,
+                    )
+                }
             }
             NewsGrid(
                 state = state,
@@ -164,6 +172,13 @@ internal fun NewsListScreen(
                 isSearching = isSearching || state.searchQuery.isNotEmpty(),
                 columns = if (windowWidth.isAtLeastMedium) 2 else 1,
                 modifier = Modifier.widthIn(max = ListMaxWidth).fillMaxSize(),
+            )
+        }
+        if (isStyleOpen) {
+            ReaderStyleSheet(
+                look = state.look,
+                onLookChange = actions.onLookChange,
+                onDismiss = { isStyleOpen = false },
             )
         }
     }
@@ -249,6 +264,7 @@ private fun NewsGrid(
             }
             newsBody(state = state, actions = actions)
         }
+        ScrollToTopButton(state = gridState)
     }
 }
 
@@ -373,67 +389,23 @@ private fun NewsSearchField(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val focusManager = LocalFocusManager.current
-    val shape = MaterialTheme.shapes.extraSmall
-    val colors = LocalReaderPaper.current
-    BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.ink),
-        cursorBrush = SolidColor(colors.mark),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions =
-            KeyboardActions(onSearch = {
-                onSearch()
-                focusManager.clearFocus()
-            }),
-        modifier = modifier.fillMaxWidth().testTag(TestTags.NEWS_SEARCH),
-        decorationBox = { innerTextField ->
-            Surface(
-                shape = shape,
-                color = colors.sheet,
-                modifier = Modifier.border(Dimens.borderHairline, colors.ink, shape),
-            ) {
-                Row(
-                    modifier =
-                        Modifier
-                            .heightIn(
-                                min = SearchFieldHeight,
-                            ).padding(start = Spacing.md, end = Spacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = colors.inkSoft,
-                        modifier = Modifier.size(Dimens.iconSm),
-                    )
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.news_search_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.inkSoft,
-                                maxLines = 1,
-                            )
-                        }
-                        innerTextField()
-                    }
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_x),
-                                contentDescription = stringResource(R.string.news_cd_clear_search),
-                                tint = colors.inkSoft,
-                                modifier = Modifier.size(Dimens.iconSm),
-                            )
-                        }
-                    }
-                }
-            }
-        },
+    val paper = LocalReaderPaper.current
+    ToeicSearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSearch = onSearch,
+        placeholder = stringResource(R.string.news_search_hint),
+        look =
+            SearchFieldLook(
+                background = paper.sheet,
+                border = BorderStroke(Dimens.borderHairline, paper.ink),
+                ink = paper.ink,
+                inkSoft = paper.inkSoft,
+                cursor = paper.mark,
+                shape = MaterialTheme.shapes.extraSmall,
+            ),
+        testTag = TestTags.NEWS_SEARCH,
+        modifier = modifier.fillMaxWidth(),
     )
 }
 

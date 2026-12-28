@@ -54,14 +54,17 @@ private const val SAMPLE_TITLE = "Old warehouse"
 private const val SAMPLE_BODY = "Last spring, the harbour stood empty."
 private const val SAMPLE_SIZE = 13
 
-/** "Kiểu báo": the language, the paper, its background and the size of the letters. */
+/**
+ * "Kiểu báo": the paper, the language, its background and the size of the letters. The list of
+ * articles is always bilingual, so it opens the sheet without a [mode].
+ */
 @Composable
 internal fun ReaderStyleSheet(
     look: ReaderLook,
-    mode: NewsReadingMode,
     onLookChange: (ReaderLook) -> Unit,
-    onModeSelect: (NewsReadingMode) -> Unit,
     onDismiss: () -> Unit,
+    mode: NewsReadingMode? = null,
+    onModeSelect: (NewsReadingMode) -> Unit = {},
 ) {
     PaperSheet(onDismiss = onDismiss) {
         SheetTitle(title = stringResource(R.string.news_title_style), onDismiss = onDismiss)
@@ -95,7 +98,7 @@ internal fun SheetTitle(
 @Composable
 internal fun ColumnScope.ReaderStyleContent(
     look: ReaderLook,
-    mode: NewsReadingMode,
+    mode: NewsReadingMode?,
     onLookChange: (ReaderLook) -> Unit,
     onModeSelect: (NewsReadingMode) -> Unit,
 ) {
@@ -114,18 +117,20 @@ internal fun ColumnScope.ReaderStyleContent(
             )
         }
     }
-    SettingRow(label = stringResource(R.string.news_label_language)) {
-        val description = stringResource(R.string.news_cd_mode)
-        PaperSwitch(
-            options = NewsReadingMode.entries,
-            selected = mode,
-            label = { stringResource(it.labelRes) },
-            onSelect = onModeSelect,
-            modifier =
-                Modifier
-                    .testTag(TestTags.NEWS_MODE_SWITCH)
-                    .semantics { contentDescription = description },
-        )
+    if (mode != null) {
+        SettingRow(label = stringResource(R.string.news_label_language)) {
+            val description = stringResource(R.string.news_cd_mode)
+            PaperSwitch(
+                options = NewsReadingMode.entries,
+                selected = mode,
+                label = { stringResource(it.labelRes) },
+                onSelect = onModeSelect,
+                modifier =
+                    Modifier
+                        .testTag(TestTags.NEWS_MODE_SWITCH)
+                        .semantics { contentDescription = description },
+            )
+        }
     }
     SettingRow(label = stringResource(R.string.news_label_background)) {
         PaperSwitch(

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -30,8 +31,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.BrandLogo
@@ -115,7 +115,10 @@ internal fun ReaderPaper.paperBody(size: Int): TextStyle =
         color = ink,
     )
 
-/** Back, the logo in the middle, and one action. */
+/** Keeps the logo in the middle of a page without keys of its own. */
+private val BackKeyWidth = 48.dp
+
+/** Back, the logo in the space between, and the page's own keys. */
 @Composable
 internal fun PaperTopBar(
     onBackClick: () -> Unit,
@@ -123,22 +126,23 @@ internal fun PaperTopBar(
     trailing: @Composable () -> Unit = {},
 ) {
     val paper = LocalReaderPaper.current
-    Box(
+    Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBackClick, modifier = Modifier.align(Alignment.CenterStart)) {
+        IconButton(onClick = onBackClick) {
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_left),
                 contentDescription = stringResource(R.string.common_action_back),
                 tint = paper.ink,
             )
         }
-        BrandLogo(modifier = Modifier.align(Alignment.Center))
-        Box(modifier = Modifier.align(Alignment.CenterEnd)) { trailing() }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { BrandLogo() }
+        Row(modifier = Modifier.widthIn(min = BackKeyWidth)) { trailing() }
     }
 }
 

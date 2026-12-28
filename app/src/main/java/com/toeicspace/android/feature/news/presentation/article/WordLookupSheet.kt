@@ -13,8 +13,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -28,6 +26,7 @@ import androidx.compose.ui.text.font.FontStyle
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.TestTags
 import com.toeicspace.android.core.ui.components.ErrorState
+import com.toeicspace.android.core.ui.components.ListenIconButton
 import com.toeicspace.android.core.ui.theme.AppTextStyles
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LocalReaderPaper
@@ -95,16 +94,11 @@ internal fun WordLookupContent(
                 }
             }
             if (canSpeak) {
-                IconButton(
+                ListenIconButton(
                     onClick = { actions.onSpeak(headword) },
+                    contentDescription = stringResource(R.string.news_cd_speak, headword),
                     modifier = Modifier.testTag(TestTags.NEWS_SPEAK),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_volume),
-                        contentDescription = stringResource(R.string.news_cd_speak, headword),
-                        tint = paper.ink,
-                    )
-                }
+                )
             }
             IconButton(onClick = actions.onDismiss) {
                 Icon(
@@ -213,7 +207,7 @@ private fun LookupResultBody(state: WordLookupUiState) {
     val paper = LocalReaderPaper.current
     result.meaningVi?.let { MeaningText(it) }
     result.definitionEn?.let {
-        Text(text = it, style = AppTextStyles.ReadingBody, color = paper.inkSoft)
+        Text(text = it, style = AppTextStyles.TranslationSmall, color = paper.inkSoft)
     }
     if (result.example != null) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -229,7 +223,7 @@ private fun LookupResultBody(state: WordLookupUiState) {
                 color = paper.ink,
             )
             result.exampleVi?.let {
-                Text(text = it, style = AppTextStyles.ReadingBody, color = paper.inkSoft)
+                Text(text = it, style = AppTextStyles.TranslationSmall, color = paper.inkSoft)
             }
         }
     }

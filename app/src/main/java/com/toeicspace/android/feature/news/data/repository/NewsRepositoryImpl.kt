@@ -37,7 +37,11 @@ import com.toeicspace.android.feature.news.domain.NewsReadingState
 import com.toeicspace.android.feature.news.domain.NewsRepository
 import com.toeicspace.android.feature.news.domain.ReaderLook
 import com.toeicspace.android.feature.news.domain.WordLookup
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
@@ -82,6 +86,12 @@ internal class NewsRepositoryImpl
         @param:Named(NEWS_BASE_URL) private val baseUrl: String,
     ) : NewsRepository {
         private val sessionProgress = ConcurrentHashMap<String, NewsProgress>()
+        private val _progressChanges =
+            MutableSharedFlow<Unit>(
+                extraBufferCapacity = 1,
+                onBufferOverflow = BufferOverflow.DROP_OLDEST,
+            )
+        override val progressChanges: SharedFlow<Unit> = _progressChanges.asSharedFlow()
         private val mergeMutex = Mutex()
         private val guestMutex = Mutex()
 
@@ -192,6 +202,7 @@ internal class NewsRepositoryImpl
             state.also {
                 sessionProgress[it.slug] =
                     NewsProgress(done = it.done, readingSeconds = it.readingSeconds)
+                _progressChanges.tryEmit(Unit)
             }
 
         override suspend fun recordGuestReading(
@@ -205,6 +216,7 @@ internal class NewsRepositoryImpl
                     completed = completed || it.completed,
                 )
             }
+            _progressChanges.tryEmit(Unit)
         }
 
         /** The reading clock and the dictation of one article are saved at the same moment. */

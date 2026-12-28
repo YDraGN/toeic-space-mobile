@@ -1144,7 +1144,6 @@
     <!-- News reader (G-1) -->
     <string name="news_label_progress">%1$d/%2$d bài đã đọc</string>
     <string name="news_search_hint">Tìm theo tiêu đề hoặc nguồn báo</string>
-    <string name="news_cd_clear_search">Xoá nội dung tìm kiếm</string>
     <string name="news_filter_all_topics">Tất cả chủ đề</string>
     <string name="news_filter_all_stages">Mọi chặng</string>
     <string name="news_stage_label">TOEIC %1$s</string>

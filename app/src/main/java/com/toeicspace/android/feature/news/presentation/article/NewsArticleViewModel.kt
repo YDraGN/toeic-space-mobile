@@ -245,7 +245,8 @@ class NewsArticleViewModel
             val state = _uiState.value
             if (state.article == null || state.done || completing) return
             completing = true
-            viewModelScope.launch {
+            // Someone who goes back right at the end has still read the article.
+            applicationScope.launch {
                 if (state.isSignedIn) {
                     when (val result = newsRepository.completeArticle(slug)) {
                         is AppResult.Success ->
