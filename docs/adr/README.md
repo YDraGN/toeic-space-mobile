@@ -4,9 +4,9 @@ Mỗi file ghi lại **một** quyết định kỹ thuật quan trọng: bối 
 
 | # | Quyết định | Trạng thái |
 |---|---|---|
-| [0001](0001-single-gradle-module.md) | Dùng một Gradle module, tách package theo feature | Accepted |
+| [0001](0001-single-gradle-module.md) | Dùng một Gradle module, tách package theo feature | Accepted, còn nợ kỹ thuật |
 | [0002](0002-orientation-policy.md) | Khoá dọc trên điện thoại, xoay tự do trên màn ≥600dp | Accepted |
-| [0003](0003-splash-and-branded-loading.md) | System splash kết hợp màn Loading thương hiệu | Accepted |
+| [0003](0003-splash-and-branded-loading.md) | System splash kết hợp màn Loading thương hiệu | Accepted, mới áp dụng một phần |
 | [0004](0004-font-scale-cap.md) | Giới hạn font scale ở mức 1.3 cho UI chung | Superseded by ADR-0006 |
 | [0005](0005-stitch-mockups-as-reference.md) | Mockup Stitch là tham khảo, token là chuẩn | Superseded by ADR-0006 |
 | [0006](0006-game-style-and-full-font-scale.md) | Giao diện kiểu game học tập, cỡ chữ theo hệ thống | Accepted |

@@ -1,6 +1,6 @@
 # ADR-0003: System splash kết hợp màn Loading thương hiệu
 
-- **Trạng thái:** Accepted
+- **Trạng thái:** Accepted, mới áp dụng một phần
 - **Ngày:** 2026-10-25
 
 ## Bối cảnh
@@ -24,3 +24,8 @@ Trên Android 11 trở xuống (máy test API 29), không có system splash. Tha
 - Hành vi khởi động giống nhau từ API 28 đến 37.
 - Không vi phạm hướng dẫn của Google về splash.
 - Khi đổi màu nền brand, phải đổi ở cả theme XML và theme Compose.
+
+## Tình trạng áp dụng (2026-12-28)
+
+- Đã có: màn Loading thương hiệu, tối thiểu 3 giây, chọn màn đầu tiên từ dữ liệu trên máy (mục 3 và 4).
+- Chưa có: `core-splashscreen`, theme `Theme.ToeicSpace.Starting` và `installSplashScreen()` (mục 1 và 2). Trên Android 12 trở lên, người dùng thấy splash mặc định của hệ thống trước màn Loading.

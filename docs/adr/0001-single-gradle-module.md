@@ -1,6 +1,6 @@
 # ADR-0001: Dùng một Gradle module, tách package theo feature
 
-- **Trạng thái:** Accepted
+- **Trạng thái:** Accepted, còn nợ kỹ thuật
 - **Ngày:** 2026-10-25
 
 ## Bối cảnh
@@ -41,3 +41,7 @@ Chỉ cần **một** trong các điều kiện sau xảy ra:
 - cần dynamic feature hoặc kiểm tra kiến trúc tự động.
 
 Khi tách, thứ tự đề xuất là: `:core:designsystem` → `:core:network` + `:core:datastore` → `:feature:*`.
+
+## Tình trạng áp dụng (2026-12-28)
+
+Ranh giới giữa các feature chưa được giữ hoàn toàn: `grammar` và `profile` import `classes.data`, nhiều feature import component trong `presentation` của feature khác. Chi tiết ở [architecture.md](../architecture.md#11-chỗ-code-còn-lệch). Cần đưa các phần dùng chung lên `core` trước khi tách module.
