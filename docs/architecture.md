@@ -1,6 +1,6 @@
 # Kiến trúc
 
-> Tài liệu mô tả kiến trúc **đích** của app. Phần nào code chưa theo kịp được đánh dấu **(chưa áp dụng)**. Khi refactor xong, xoá dấu đó.
+> Tài liệu mô tả kiến trúc hiện tại của app. Chỗ code còn lệch với quy tắc được ghi ở mục 11.
 
 ## 1. Tổng quan
 
@@ -33,7 +33,7 @@
 
 | Lớp | Chứa | Được phụ thuộc vào |
 |---|---|---|
-| `presentation` | `XxxRoute`, `XxxScreen`, `XxxViewModel`, `XxxUiState`, component riêng của feature | `domain`, `core.designsystem` |
+| `presentation` | `XxxRoute`, `XxxScreen`, `XxxViewModel`, `XxxUiState`, component riêng của feature | `domain`, `core.ui` |
 | `domain` | Model, `XxxRepository` (interface), `XxxUseCase` | Không phụ thuộc lớp nào khác |
 | `data` | `XxxRepositoryImpl`, `XxxApiService`, `XxxDto`, mapper, local data source | `domain`, `core.network`, `core.datastore` |
 
@@ -48,35 +48,41 @@ Quy tắc:
 
 ```text
 com.toeicspace.android/
-├── ToeicSpaceApplication.kt          # @HiltAndroidApp              (chưa áp dụng: đang tên ToeicSpaceApp)
-├── MainActivity.kt                   # installSplashScreen + setContent
-├── MainActivityViewModel.kt          # quan sát SessionRepository   (chưa áp dụng)
+├── ToeicSpaceApp.kt                  # @HiltAndroidApp, khởi động việc chạy nền của app
+├── MainActivity.kt                   # setContent, giao diện sáng/tối, nhận lần bấm thông báo
 ├── ui/
-│   ├── ToeicSpaceApp.kt              # Scaffold gốc, chọn BottomBar/NavigationRail theo kích thước cửa sổ
-│   └── ToeicSpaceNavHost.kt          # ghép graph của các feature
+│   ├── ToeicSpaceNavHost.kt          # ghép graph của các feature
+│   ├── OpenTappedNotification.kt     # mở trang từ thông báo đẩy
+│   └── StudyToolsHost.kt             # đồng hồ nhỏ và bảng hết giờ trên mọi trang
 ├── core/
-│   ├── common/                       # AppResult, AppError, UiText, Dispatcher qualifier
-│   ├── designsystem/
-│   │   ├── theme/                    # Color, Type, Shape, Spacing, Dimens, Theme
-│   │   └── component/                # ToeicButton, ToeicIconButton, ToeicTopBar, ...
+│   ├── analytics/ · crash/           # Firebase Analytics, Crashlytics
+│   ├── common/                       # AppResult, AppError, Clock, Dispatcher qualifier
+│   ├── data/                         # SessionRepository, ThemeRepository, offlineFirst(...)
 │   ├── database/                     # Room: nội dung đã mở để đọc offline (ADR-0007)
-│   ├── datastore/                    # PreferencesDataSource, TokenStorage (mã hoá)
-│   ├── network/                      # Retrofit, OkHttp, AuthInterceptor, TokenAuthenticator
-│   ├── data/                         # NetworkMonitor, repository dùng chung
-│   └── di/                           # NetworkModule, DataStoreModule, DispatchersModule
+│   ├── datastore/                    # UserPreferencesDataSource, SessionTokenStore (mã hoá)
+│   ├── di/                           # các module Hilt dùng chung
+│   ├── media/                        # ForegroundPlayer: dừng tiếng khi rời app
+│   ├── model/                        # SessionState, AuthUser, ThemePreference
+│   ├── network/                      # OkHttp, AuthInterceptor, TokenAuthenticator, safeApiCall
+│   ├── notifications/                # FCM, kênh thông báo, thẻ thông báo trong app
+│   ├── realtime/                     # kết nối SignalR
+│   └── ui/                           # theme, components, markdown, WindowWidth, TestTags
 └── feature/
-    ├── splash/        presentation/
-    ├── onboarding/    navigation/ presentation/
-    ├── auth/          data/ domain/ navigation/ presentation/{signin,signup,verifyemail,passwordreset}/
-    ├── home/          data/ domain/ navigation/ presentation/   # biến thể Guest / Registered / Enrolled
-    ├── classes/       # tab Lớp học        → Classroom (lớp, buổi học, bài tập)
-    ├── practice/      # tab Luyện tập      → Assessment
-    ├── vocabulary/    # tab Từ vựng        → Content (chưa có API)
-    ├── studytools/    # lịch nhắc học, bộ đếm giờ → chỉ trên máy (ADR-0008)
-    └── profile/       # tab Cá nhân        → Identity (users/me, avatar, change-password)
+    ├── splash/ · onboarding/ · auth/
+    ├── main/                         # khung tab: đầu trang, thanh dưới, rail, nút nổi sổ từ
+    ├── home/ · practice/             # tab Trang chủ, Luyện tập (ghép từ feature khác)
+    ├── vocabulary/                   # tab Từ vựng, flashcard, phiên ôn, sổ từ → Content
+    ├── classes/                      # tab Lớp học, bài tập, bảng tin, tài liệu → Classroom
+    ├── profile/                      # tab Cá nhân, avatar, đơn làm giáo viên → Identity
+    ├── course/ · enrollment/ · lesson/   # khóa học, ghi danh, trình học → Content
+    ├── checkout/                     # thanh toán khóa học → Payment
+    ├── exam/                         # đề thi, luyện theo part → Assessment
+    ├── dictation/ · grammar/ · news/ · video/   # các trò học → Content
+    ├── notification/                 # danh sách thông báo → Notification
+    └── studytools/                   # lịch nhắc học, bộ đếm giờ, chỉ trên máy (ADR-0008)
 ```
 
-> **Hiện trạng:** design system đang nằm ở `core/ui/{theme,components}`. Sẽ đổi tên thành `core/designsystem/{theme,component}` ở bước refactor 2.
+Feature có gọi API thì chia `data/`, `domain/`, `navigation/`, `presentation/`. `home`, `practice`, `main` và `splash` không có lớp `data`.
 
 ## 4. Single Source of Truth cho phiên đăng nhập
 
@@ -107,9 +113,8 @@ interface SessionRepository {
 }
 ```
 
-- `MainActivityViewModel` chuyển `session` thành `StateFlow` (dùng `stateIn(WhileSubscribed(5_000))`).
-- System splash được giữ trên màn hình khi state còn là `Loading`.
-- Start destination của `NavHost` được tính từ `Ready`.
+- `SplashViewModel` đọc `session` rồi chọn màn đầu tiên. `MainViewModel` đổi `session` thành `Viewer` (khách hoặc thành viên) cho các tab.
+- `SessionState` đọc hoàn toàn từ máy, nên mở app lúc mất mạng vẫn vào đúng màn.
 - Khi refresh token thất bại hoặc người dùng đăng xuất, `session` phát giá trị mới và app tự quay về Auth. Màn hình con không tự điều hướng.
 
 ## 5. ViewModel & UI state
@@ -129,7 +134,7 @@ class SignInViewModel @Inject constructor(
 - Mỗi màn hình có một `XxxUiState`: dùng `data class` cho form, `sealed interface` cho các trạng thái loại trừ nhau (Loading / Content / Error).
 - Composable thu state bằng `collectAsStateWithLifecycle()`, không dùng `collectAsState()`.
 - **Event một lần** (điều hướng, snackbar) được ưu tiên mô hình hoá thành state. Điều hướng do người dùng bấm thì Screen gọi thẳng callback (`onNavigateToSignUp`), không cần đi vòng qua ViewModel.
-- ViewModel không giữ `String` hiển thị. Text cho UI được trả về dạng `UiText` hoặc `@StringRes`.
+- ViewModel không giữ `String` hiển thị. ViewModel trả về enum, `AppError` hoặc `@StringRes`, composable đọc chuỗi bằng `stringResource`.
 - Coroutine chạy trong `viewModelScope`. Dispatcher được inject (`@Dispatcher(IO)`), không hardcode `Dispatchers.IO`.
 
 ## 6. Navigation
@@ -161,10 +166,11 @@ fun NavGraphBuilder.onboardingScreen(
 
 | Module | Provide |
 |---|---|
-| `NetworkModule` | `Json`, `OkHttpClient`, `Retrofit`, các `XxxApiService` |
-| `DataStoreModule` | `DataStore<Preferences>`, `TokenStorage` |
-| `DispatchersModule` | `@Dispatcher(IO)`, `@Dispatcher(Default)` |
-| `RepositoryModule` (theo feature) | `@Binds XxxRepositoryImpl → XxxRepository` |
+| `NetworkModule` | `Json`, hai `OkHttpClient`, `Retrofit`, `SessionApiService`, `DeviceApiService` |
+| `DataStoreModule`, `DatabaseModule` | `DataStore<Preferences>` cho cài đặt và phiên, Room và các DAO |
+| `DispatchersModule`, `CoroutineScopesModule` | `@Dispatcher(IO)`, `@Dispatcher(Default)`, `@ApplicationScope` |
+| `DataModule`, `FirebaseModule`, `RealtimeModule` | `@Binds` cho phần dùng chung của `core` |
+| `XxxDataModule` (theo feature) | `XxxApiService`, `@Binds XxxRepositoryImpl → XxxRepository` |
 
 Các đối tượng dùng chung toàn app (Retrofit, DataStore, Room) có scope `@Singleton`. Dùng `hiltViewModel()` từ artifact `androidx.hilt:hilt-lifecycle-viewmodel-compose`.
 
@@ -177,7 +183,8 @@ sealed interface AppResult<out T> {
 }
 
 sealed interface AppError {
-    data object Network : AppError                          // timeout, không có mạng
+    data object Network : AppError                          // máy không có mạng
+    data object ServerUnreachable : AppError                // có mạng nhưng server không trả lời
     data object Unauthorized : AppError                     // 401 sau khi refresh thất bại
     data class Validation(val fields: Map<String, List<String>>) : AppError
     data class Server(val code: String?, val status: Int) : AppError
@@ -189,27 +196,24 @@ sealed interface AppError {
 - Loading **không** nằm trong `AppResult`. Loading là trạng thái của UI.
 - Mapper ở lớp `data` chuyển `ProblemDetails` của backend thành `AppError`. Xem [api-integration.md](api-integration.md).
 
-## 9. Dữ liệu giả khi backend chưa có API
+## 9. Khi backend chưa có API
 
-Nhiều phần của mockup chưa có API (streak, nhiệm vụ hằng ngày, khoá học của học viên, từ vựng). Xem bảng ở [api-integration.md](api-integration.md#8-mockup-cần-gì-backend-có-gì). Quy ước:
-
-```text
-feature/home/data/
-├── remote/                 # HomeApiService, DTO (khi backend có)
-├── fake/FakeStudyProgressRepository.kt
-└── repository/StudyProgressRepositoryImpl.kt
-```
-
-- Interface ở `domain` không thay đổi dù dùng bản giả hay bản thật. Khi backend xong, chỉ đổi phần `@Binds`.
-- Bản giả chỉ được bind trong source set `debug`. Ở `release`, section tương ứng hiện `ComingSoonState` hoặc bị ẩn.
-- Dữ liệu giả được dùng chung cho cả Preview và test.
+- Phần chưa có backend thì ẩn, không hiện số giả ([ADR-0006](adr/0006-game-style-and-full-font-scale.md)). Danh sách ở [api-integration.md](api-integration.md#8-phần-backend-chưa-có).
+- Code chính không chứa repository giả. Bản giả (`FakeXxx`) chỉ nằm trong `src/test`, dữ liệu mẫu cho preview nằm cạnh màn hình.
 
 ## 10. Kiểm thử
 
 | Loại | Công cụ | Bắt buộc |
 |---|---|---|
-| ViewModel, UseCase, Mapper | JUnit4, `kotlinx-coroutines-test`, Turbine, fake repository | Có |
+| ViewModel, UseCase, Mapper | JUnit4, `kotlinx-coroutines-test`, fake repository | Có |
 | Repository | Fake API, MockWebServer | Khuyến khích |
-| UI | `createComposeRule()`, chỉ cho luồng quan trọng (đăng nhập, nộp bài) | Khuyến khích |
+| Room | `androidTest`, cần máy ảo hoặc máy thật, CI không chạy | Khi đổi schema hoặc câu SQL |
+| UI | `createComposeRule()`, chỉ cho component quan trọng | Khuyến khích |
+| Luồng đầy đủ | [Maestro](../maestro/README.md) trên máy ảo hoặc máy thật | Khuyến khích |
 
 Ưu tiên **fake** (implement interface trong `src/test`) hơn mock. Đặt tên test theo dạng `` `signIn emits error when password is empty`() ``.
+
+## 11. Chỗ code còn lệch
+
+- **Feature import thẳng feature khác.** Theo [ADR-0001](adr/0001-single-gradle-module.md) thì phần dùng chung phải nằm ở `core`. Hiện `grammar` và `profile` dùng `classes.data`, còn nhiều feature dùng component trong `presentation` của `course`, `vocabulary`, `classes`, `notification`. Code mới không thêm trường hợp như vậy; phần cũ chuyển dần lên `core` khi có dịp sửa.
+- **System splash.** [ADR-0003](adr/0003-splash-and-branded-loading.md) chọn `core-splashscreen` nhưng app chưa dùng thư viện này.
