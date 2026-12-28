@@ -1857,7 +1857,7 @@
     <string name="profile_section_theme">Giao diện</string>
     <string name="profile_label_goal">Mục tiêu %1$d+</string>
     <string name="profile_action_edit">Sửa hồ sơ</string>
-    <string name="profile_label_streak">ngày chuỗi ôn từ</string>
+    <string name="profile_label_streak">ngày ôn từ</string>
     <string name="profile_label_stages">màn đã qua</string>
     <string name="profile_label_words">từ đã thuộc</string>
     <string name="profile_title_tab">Hồ sơ của bạn</string>
