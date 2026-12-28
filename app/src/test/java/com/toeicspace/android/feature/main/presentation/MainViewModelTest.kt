@@ -1,11 +1,13 @@
 package com.toeicspace.android.feature.main.presentation
 
 import com.toeicspace.android.core.common.Clock
+import com.toeicspace.android.core.model.ThemePreference
 import com.toeicspace.android.core.model.UserRole
 import com.toeicspace.android.core.ui.components.ToeicScene
 import com.toeicspace.android.feature.profile.domain.UserProfile
 import com.toeicspace.android.testing.FakeProfileRepository
 import com.toeicspace.android.testing.FakeSessionRepository
+import com.toeicspace.android.testing.FakeThemeRepository
 import com.toeicspace.android.testing.MainDispatcherRule
 import com.toeicspace.android.testing.TestUser
 import kotlinx.coroutines.flow.first
@@ -24,6 +26,7 @@ class MainViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val clock = Clock { 0L }
+    private val themes = FakeThemeRepository()
 
     @Test
     fun `signed-in user is a member with name and email`() =
@@ -33,6 +36,7 @@ class MainViewModelTest {
                     FakeSessionRepository(user = TestUser),
                     FakeProfileRepository(initial = null),
                     clock,
+                    themes,
                 )
 
             val state = viewModel.uiState.first { it is MainUiState.Ready } as MainUiState.Ready
@@ -51,6 +55,7 @@ class MainViewModelTest {
                     FakeSessionRepository(user = TestUser.copy(role = UserRole.Teacher)),
                     FakeProfileRepository(initial = null),
                     clock,
+                    themes,
                 )
 
             val state = viewModel.uiState.first { it is MainUiState.Ready } as MainUiState.Ready
@@ -66,6 +71,7 @@ class MainViewModelTest {
                     FakeSessionRepository(isGuest = true),
                     FakeProfileRepository(initial = null),
                     clock,
+                    themes,
                 )
 
             val state = viewModel.uiState.first { it is MainUiState.Ready } as MainUiState.Ready
@@ -74,10 +80,29 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `the header key keeps the chosen look`() =
+        runTest {
+            val viewModel =
+                MainViewModel(
+                    FakeSessionRepository(isGuest = true),
+                    FakeProfileRepository(initial = null),
+                    clock,
+                    themes,
+                )
+
+            viewModel.onThemeToggle(isDark = true)
+            assertEquals(ThemePreference.DARK, themes.theme.value)
+
+            viewModel.onThemeToggle(isDark = false)
+            assertEquals(ThemePreference.LIGHT, themes.theme.value)
+        }
+
+    @Test
     fun `signing out ends the session`() =
         runTest {
             val repository = FakeSessionRepository(user = TestUser)
-            val viewModel = MainViewModel(repository, FakeProfileRepository(initial = null), clock)
+            val viewModel =
+                MainViewModel(repository, FakeProfileRepository(initial = null), clock, themes)
             backgroundScope.launch(
                 UnconfinedTestDispatcher(testScheduler),
             ) { viewModel.uiState.collect {} }
@@ -92,7 +117,8 @@ class MainViewModelTest {
     fun `session expiring on the server ends the session`() =
         runTest {
             val repository = FakeSessionRepository(user = TestUser)
-            val viewModel = MainViewModel(repository, FakeProfileRepository(initial = null), clock)
+            val viewModel =
+                MainViewModel(repository, FakeProfileRepository(initial = null), clock, themes)
             backgroundScope.launch(
                 UnconfinedTestDispatcher(testScheduler),
             ) { viewModel.uiState.collect {} }
@@ -113,6 +139,7 @@ class MainViewModelTest {
                     FakeSessionRepository(user = TestUser),
                     FakeProfileRepository(initial = null),
                     clock,
+                    themes,
                 )
 
             assertTrue(viewModel.uiState.value is MainUiState.Ready)
@@ -129,7 +156,8 @@ class MainViewModelTest {
                         avatarUrl = "https://cdn.test/a.webp",
                     ),
                 )
-            val viewModel = MainViewModel(FakeSessionRepository(user = TestUser), profiles, clock)
+            val viewModel =
+                MainViewModel(FakeSessionRepository(user = TestUser), profiles, clock, themes)
 
             val state = viewModel.uiState.first { it is MainUiState.Ready } as MainUiState.Ready
 
@@ -152,6 +180,7 @@ class MainViewModelTest {
                         .toInstant()
                         .toEpochMilli()
                 },
+                themeRepository = themes,
             )
         val morning = viewModel.uiState.value as MainUiState.Ready
         assertEquals(TimeOfDay.MORNING, morning.timeOfDay)

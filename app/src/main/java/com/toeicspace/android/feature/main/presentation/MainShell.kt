@@ -155,6 +155,7 @@ internal fun MainRoute(
                 classes = classes,
                 studyTools = studyTools,
                 unreadCount = unreadCount,
+                onThemeToggle = viewModel::onThemeToggle,
             )
         // The session is read from local storage, so this lasts a frame or two.
         else -> Box(modifier = modifier.fillMaxSize().pageBackground())
@@ -197,6 +198,7 @@ internal fun MainShell(
     classes: ClassesTabEntry = ClassesTabEntry(),
     studyTools: StudyToolsEntry? = null,
     unreadCount: Int = 0,
+    onThemeToggle: (isDark: Boolean) -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     // The tabs have their own nav controller, so their screen views are logged here.
@@ -301,6 +303,7 @@ internal fun MainShell(
                                 homeScene = state.homeScene,
                                 unreadCount = unreadCount,
                                 onNotificationsClick = onNotificationsClick,
+                                onThemeToggle = onThemeToggle,
                                 onSignInClick = onSignInClick,
                                 onSignUpClick = onSignUpClick,
                                 onAvatarClick = { onTabSelected(BottomNavTab.PROFILE) },
