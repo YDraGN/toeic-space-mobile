@@ -323,6 +323,7 @@ fun ToeicSpaceNavHost(
         // --- News reader (G-1) ---
         newsScreens(
             onBack = { navController.popBackStack() },
+            onLibraryClick = { navController.navigateToLibrary() },
             onArticleClick = { navController.navigateToNewsArticle(it) },
             onDictationClick = { navController.navigateToNewsDictation(it) },
             onSignInClick = { navController.navigateToSignIn() },

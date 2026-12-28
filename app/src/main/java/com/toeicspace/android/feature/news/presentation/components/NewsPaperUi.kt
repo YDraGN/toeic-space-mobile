@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -41,10 +40,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toeicspace.android.R
 import com.toeicspace.android.core.ui.components.BrandLogo
+import com.toeicspace.android.core.ui.currentWindowWidth
 import com.toeicspace.android.core.ui.theme.BeVietnamPro
 import com.toeicspace.android.core.ui.theme.Dimens
 import com.toeicspace.android.core.ui.theme.LocalReaderPaper
@@ -115,23 +114,25 @@ internal fun ReaderPaper.paperBody(size: Int): TextStyle =
         color = ink,
     )
 
-/** Keeps the logo in the middle of a page without keys of its own. */
-private val BackKeyWidth = 48.dp
-
-/** Back, the logo in the space between, and the page's own keys. */
+/**
+ * Back at the start and the word book at the end, the logo in the space between; the page's own
+ * [trailing] keys stand before the word book. On a tablet the bar keeps clear of the edges.
+ */
 @Composable
 internal fun PaperTopBar(
     onBackClick: () -> Unit,
+    onLibraryClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
     val paper = LocalReaderPaper.current
+    val side = if (currentWindowWidth().isAtLeastMedium) Spacing.md else Spacing.sm
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                .padding(horizontal = side, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBackClick) {
@@ -142,7 +143,14 @@ internal fun PaperTopBar(
             )
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { BrandLogo() }
-        Row(modifier = Modifier.widthIn(min = BackKeyWidth)) { trailing() }
+        trailing()
+        IconButton(onClick = onLibraryClick) {
+            Icon(
+                painter = painterResource(R.drawable.ic_book_marked),
+                contentDescription = stringResource(R.string.library_title),
+                tint = paper.ink,
+            )
+        }
     }
 }
 

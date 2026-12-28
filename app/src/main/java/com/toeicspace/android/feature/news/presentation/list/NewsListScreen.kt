@@ -87,6 +87,7 @@ import java.time.LocalDate
 /** Everything the list can ask its host to do. */
 data class NewsListActions(
     val onBackClick: () -> Unit = {},
+    val onLibraryClick: () -> Unit = {},
     val onSearchQueryChange: (String) -> Unit = {},
     val onSearchSubmit: () -> Unit = {},
     val onTopicSelect: (NewsTopic?) -> Unit = {},
@@ -109,6 +110,7 @@ private const val LOAD_MORE_THRESHOLD = 4
 @Composable
 internal fun NewsListRoute(
     onBackClick: () -> Unit,
+    onLibraryClick: () -> Unit,
     onArticleClick: (String) -> Unit,
     viewModel: NewsListViewModel = hiltViewModel(),
 ) {
@@ -122,6 +124,7 @@ internal fun NewsListRoute(
         actions =
             NewsListActions(
                 onBackClick = onBackClick,
+                onLibraryClick = onLibraryClick,
                 onSearchQueryChange = viewModel::onSearchQueryChange,
                 onSearchSubmit = viewModel::onSearchSubmit,
                 onTopicSelect = viewModel::onTopicSelect,
@@ -150,7 +153,10 @@ internal fun NewsListScreen(
     var isStyleOpen by rememberSaveable { mutableStateOf(false) }
     NewsPaperTheme(look = state.look, modifier = modifier.fillMaxSize()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            PaperTopBar(onBackClick = actions.onBackClick) {
+            PaperTopBar(
+                onBackClick = actions.onBackClick,
+                onLibraryClick = actions.onLibraryClick,
+            ) {
                 IconButton(onClick = { isSearching = !isSearching }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_search),

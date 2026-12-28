@@ -106,6 +106,7 @@ import java.time.ZoneId
 /** Everything the reader can ask its host to do. */
 data class NewsArticleActions(
     val onBackClick: () -> Unit = {},
+    val onLibraryClick: () -> Unit = {},
     val onSignInClick: () -> Unit = {},
     val onSignUpClick: () -> Unit = {},
     val onRetry: () -> Unit = {},
@@ -144,6 +145,7 @@ private const val END_KEY = "end"
 @Composable
 internal fun NewsArticleRoute(
     onBackClick: () -> Unit,
+    onLibraryClick: () -> Unit,
     onSignInClick: () -> Unit,
     onSignUpClick: () -> Unit,
     onDictationClick: (slug: String) -> Unit,
@@ -165,6 +167,7 @@ internal fun NewsArticleRoute(
         actions =
             NewsArticleActions(
                 onBackClick = onBackClick,
+                onLibraryClick = onLibraryClick,
                 onSignInClick = onSignInClick,
                 onSignUpClick = onSignUpClick,
                 onRetry = viewModel::onRetry,
@@ -252,7 +255,10 @@ internal fun NewsArticleScreen(
     NewsPaperTheme(look = state.look, modifier = modifier.fillMaxSize()) {
         Row {
             Column(modifier = Modifier.weight(1f)) {
-                PaperTopBar(onBackClick = actions.onBackClick)
+                PaperTopBar(
+                    onBackClick = actions.onBackClick,
+                    onLibraryClick = actions.onLibraryClick,
+                )
                 state.staleError?.let { error ->
                     OfflineBanner(
                         error = error,

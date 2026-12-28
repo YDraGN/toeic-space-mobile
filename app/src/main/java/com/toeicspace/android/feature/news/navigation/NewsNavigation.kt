@@ -63,17 +63,23 @@ fun NavController.returnToNewsArticleAfterSignIn(): Boolean {
 
 fun NavGraphBuilder.newsScreens(
     onBack: () -> Unit,
+    onLibraryClick: () -> Unit,
     onArticleClick: (slug: String) -> Unit,
     onDictationClick: (slug: String) -> Unit,
     onSignInClick: () -> Unit,
     onSignUpClick: () -> Unit,
 ) {
     composable<NewsListDestination> {
-        NewsListRoute(onBackClick = onBack, onArticleClick = onArticleClick)
+        NewsListRoute(
+            onBackClick = onBack,
+            onLibraryClick = onLibraryClick,
+            onArticleClick = onArticleClick,
+        )
     }
     composable<NewsArticleDestination> {
         NewsArticleRoute(
             onBackClick = onBack,
+            onLibraryClick = onLibraryClick,
             onSignInClick = onSignInClick,
             onSignUpClick = onSignUpClick,
             onDictationClick = onDictationClick,
